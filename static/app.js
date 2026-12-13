@@ -37,6 +37,15 @@ function clearStartTimer() {
   clearTimeout(startTimer)
   startTimer = null
 }
+let resultLock
+function lockResults(locked) {
+  clearTimeout(resultLock)
+  main.inert = bar.inert = locked
+  if (locked) {
+    dialog.close()
+    resultLock = setTimeout(() => lockResults(false), 1000)
+  }
+}
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`)
   ws.onopen = () => ws.send(JSON.stringify({ ...profile, token: sessionStorage.token }))
@@ -89,6 +98,10 @@ function connect() {
       if (room) sessionStorage.roomCode = room.code
       else delete sessionStorage.roomCode
       const next = room?.phase || 'home'
+      // Lock once, including the final flight. Ready updates must not restart it.
+      if (next === 'result' && (previous?.phase !== 'result' || previous.round !== room.round)) {
+        lockResults(true)
+      }
       if (next === 'result' && previous?.phase === 'play') {
         const landing = board?.update(room, m.hand, m.event)
         sound('win')
@@ -126,6 +139,7 @@ function header() {
     `<nav>${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', 'How to play')}</nav>`
 }
 function openScreen(next) {
+  if (next !== 'result' && main.inert) lockResults(false)
   const changed = screen !== next
   if (changed) {
     dialog.close()

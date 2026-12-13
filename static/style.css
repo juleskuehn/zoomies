@@ -364,6 +364,9 @@ h1 img + img {
 .row .bot {
   color: #777081;
 }
+.result main[inert] .result-actions, .result header[inert] {
+  opacity: 0.55;
+}
 .results {
   grid-template-columns: minmax(0, 1fr);
   gap: 14px;

@@ -282,7 +282,8 @@ with test_server() as url, sync_playwright() as pw:
             tap(a, "start")  # First rematch starts without a Ready signal.
             winner.locator(".table").wait_for()
             winner.locator(".countdown").wait_for(state="detached")
-            winner.locator(".reserve").tap()
+            expect(winner.locator(".rival.last-card")).to_have_count(1)
+            winner.locator(".reserve.last-card").tap()
             cell(winner, 0).tap()
             expect(winner.locator(".finish h2")).to_have_text("You win!")
     expect(b.locator(".score-label")).to_have_text("Round scores")

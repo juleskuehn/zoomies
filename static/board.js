@@ -152,6 +152,7 @@ export class Board {
     for (const { player, seat } of rivals) {
       const el = arena.querySelector(`.rival.${seat}`)
       el.classList.toggle('offline', !player.online)
+      el.classList.toggle('last-card', player.left === 1)
       paint(el, rivalHand(player))
       if (event?.kind === 'draw' && event.who === player.id) {
         pulse(
@@ -187,6 +188,7 @@ export class Board {
     }
     const points = room.players.find((p) => p.id === this.id).played
     paint($('#total'), `+${points}`)
+    srcEl(3).classList.toggle('last-card', h.left === 1)
     paint(srcEl(3), (h.reserve == null ? '' : face(h.reserve)) + `${badge(h.left)}<label>Reserve</label>`)
     this.paintDiscard(h, event?.who === this.id && event.kind === 'draw')
     paint($('.wood'), `<div class="back">${icon('turn')}</div>${badge(h.wood)}<label>Wood</label>`)

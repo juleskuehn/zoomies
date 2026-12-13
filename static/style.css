@@ -964,6 +964,21 @@ body.play {
   font-variant-numeric: tabular-nums;
   pointer-events: none;
 }
+/* The same gold marker on every seat signals a one-card reserve. */
+.rival.last-card .rival-tag,
+.reserve.last-card .count-badge {
+  background: var(--yellow);
+  color: var(--ink);
+}
+.rival.last-card .rival-tag strong {
+  color: #902b16;
+}
+.reserve.last-card .count-badge {
+  animation: last-card .6s ease-out twice;
+}
+@keyframes last-card {
+  50% { box-shadow: 0 0 0 .18em #ffeb8080; }
+}
 .stock {
   display: flex;
   gap: var(--gap);

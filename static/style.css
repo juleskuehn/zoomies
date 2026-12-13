@@ -41,12 +41,24 @@ img {
   z-index: -2;
   inset: 0;
   background: url('art/park.png') center/100% 100% no-repeat;
+  --sky: url('art/clouds.png');
+  overflow: hidden;
   image-rendering: pixelated;
 }
 @media (max-aspect-ratio: 1/1) {
   #park {
     background-image: url('art/park-m.png');
+    --sky: url('art/clouds-m.png');
   }
+}
+body:not(.play) #park .sky {
+  position: absolute;
+  inset: 0 -100% 0 0;
+  background: var(--sky) 0 0 / 50% 100% repeat-x;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .home .sky { animation: breeze 155s linear infinite; }
+  @keyframes breeze { to { transform: translateX(-50%); } }
 }
 button,
 input {

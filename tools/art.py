@@ -141,6 +141,7 @@ def house(x, y):
 
 
 def field(w, h, mobile):
+    global im, d
     new(w, h)
     base = h - 73
     for i in range(h):
@@ -156,11 +157,20 @@ def field(w, h, mobile):
         )
     for i in range(25):
         box(ri(0, w), ri(5, base - 45), ri(4, 15), 1, "#89d5ff")
+    # A seamless row of high clouds, separate from the distant horizon.
+    sky = im
+    new(w, h)
     for x, y, s in [
         (5, 39, 1),
         (int(w * 0.22), 23, 0.57),
         (w - 35, 48, 1.08),
         (w - 85, 19, 0.5),
+    ]:
+        for offset in (-w, 0, w):
+            cloud(x + offset, y, s)
+    save("clouds-m" if mobile else "clouds")
+    im, d = sky, ImageDraw.Draw(sky)
+    for x, y, s in [
         (int(w * 0.17), base - 63, 0.8),
         (w - 10, base - 43, 1.6),
         (28, base - 22, 1.65),

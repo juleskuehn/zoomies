@@ -1115,7 +1115,11 @@ body.play {
   pointer-events: none;
 }
 .held {
-  filter: drop-shadow(0 7px 5px #1713316e);
+  filter: drop-shadow(1px 10px 6px #17133175);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .slot .face { transition: transform 85ms ease-out; }
+  .slot.selected .face { box-shadow: 0 .14em .11em #10243988, inset 0 0 0 .07em var(--paper), inset 0 -.15em var(--dark), inset 0 .15em var(--lite); }
 }
 .spark {
   width: 18px;

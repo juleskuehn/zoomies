@@ -224,7 +224,12 @@ export class Board {
           buzz(9)
           if (event.dst >= 3) burst(target.querySelector('.pile'), cue)
         }
-        pulse(target.querySelector('.face'), [{ transform: 'scale(1.06)' }, { transform: 'none' }], 180)
+        // Settle just the artwork; the next tap still targets the same slot.
+        pulse(target.querySelector('.face'), [
+          { transform: 'translateY(-5%) scale(1.07)' },
+          { transform: 'scale(.98)', offset: .62 },
+          { transform: 'none' },
+        ], 155)
       }
     } else if (event?.kind === 'move' && event.dst >= 3) {
       if (this.drag && rank(event.card) > 1 && this.selected.card === event.card) {
@@ -415,6 +420,11 @@ export class Board {
       g.style.width = srcEl(this.selected.src).offsetWidth + 'px'
       g.innerHTML = face(this.selected.card)
       document.body.append(g)
+      pulse(g.firstElementChild, [
+        { transform: 'scale(.96)' },
+        { transform: 'scale(1.07)' },
+        { transform: 'none' },
+      ], 140)
     }
     const dst = this.destination(document.elementFromPoint(x, y), x, y)
     const aim = dst >= 3 && this.legal(dst) ? dst : undefined

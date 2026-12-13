@@ -1402,3 +1402,8 @@ button.reaction {
   .lesson .dog { display: none; }
   .lesson h2 { font-size: 1.2em; }
 }
+.install { margin-top: 18px; color: #57408a; }
+.install summary { cursor: pointer; margin-bottom: 10px; }
+@media (display-mode: standalone), (display-mode: fullscreen) {
+  .install { display: none; }
+}

@@ -1,0 +1,17 @@
+{
+  "name": "Dog Blitz",
+  "short_name": "Dog Blitz",
+  "description": "Race friends or bots through five fast rounds of cards in the dog park.",
+  "id": "/",
+  "scope": "/",
+  "start_url": "/",
+  "display_override": ["fullscreen", "standalone"],
+  "display": "standalone",
+  "theme_color": "#49affb",
+  "background_color": "#49affb",
+  "icons": [
+    { "src": "art/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "art/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "art/icon-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

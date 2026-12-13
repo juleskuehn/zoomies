@@ -685,6 +685,11 @@ async def home(request):
     return web.FileResponse(STATIC / "index.html")
 
 
+async def worker(request):
+    # Serve from the root so the app shell at / is within its scope.
+    return web.FileResponse(STATIC / "sw.js", headers={"Cache-Control": "no-cache"})
+
+
 async def invite_qr(request):
     # Generate locally. A room code never goes to a third-party QR service.
     # TLS may terminate at the tunnel rather than at this server.
@@ -701,6 +706,7 @@ async def invite_qr(request):
 app = web.Application()
 app.cleanup_ctx.append(background)
 app.router.add_get("/", home)
+app.router.add_get("/sw.js", worker)
 app.router.add_get("/ws", socket)
 app.router.add_get(r"/invite/{code:[A-Z2-9]{5}}.svg", invite_qr)
 app.router.add_static("/static/", STATIC)

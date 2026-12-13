@@ -813,3 +813,34 @@ for suffix, face in [("", dog), ("-blink", sleep)]:
         box(x - 3, 54, 1, 4, "#c6794b")
         box(x + 2, 54, 1, 4, "#c6794b")
     save("logo" + suffix)
+
+
+# High-contrast home-screen tile. Keep the maskable design inside Android's
+# central 80% safe circle so different launcher masks never crop the ears.
+def app_icons():
+    for size, scale, name in [
+        (180, 0.9, "apple"),
+        (192, 0.9, "192"),
+        (512, 0.9, "512"),
+        (512, 0.7, "maskable"),
+    ]:
+        new(80, 80, "#48b6fb")
+        for y, c in [
+            (24, "#69cfff"),
+            (51, "#94eaff"),
+            (63, "#68ce71"),
+            (68, "#35a577"),
+        ]:
+            box(0, y, 80, 80 - y, c)
+        for x, y in [(9, 30), (71, 30), (40, 8), (14, 59), (66, 59)]:
+            box(x, y - 2, 1, 5, cream)
+            box(x - 1, y, 3, 1, cream)
+        w = round(80 * scale)
+        head = dog.resize((w, round(w * 5 / 6)), Image.Resampling.NEAREST)
+        im.alpha_composite(head, (40 - w // 2, 40 - head.height // 2))
+        im.convert("RGB").resize((size, size), Image.Resampling.NEAREST).save(
+            f"static/art/icon-{name}.png", optimize=True
+        )
+
+
+app_icons()

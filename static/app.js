@@ -31,7 +31,7 @@ function send(op, args = {}) {
     }
   } else {
     board?.reset()
-    toast('Connecting… Please try again in a moment.')
+    toast(navigator.onLine ? 'Connecting… Please try again in a moment.' : 'Games need internet. Try the practice hand in Help.')
   }
 }
 function clearStartTimer() {
@@ -58,6 +58,11 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('pagehide', pauseInBackground)
 
 function connect() {
+  if (!navigator.onLine) {
+    if (screen === 'home') toast('Offline · You can still practice in Help.')
+    window.addEventListener('online', connect, { once: true })
+    return
+  }
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`)
   ws.onopen = () => ws.send(JSON.stringify({ ...profile, token: sessionStorage.token }))
   ws.onclose = (e) => {
@@ -70,7 +75,7 @@ function connect() {
       return
     }
     if (room?.solo && room.phase === 'play') openScreen('paused')
-    toast('Reconnecting…')
+    if (screen !== 'practice') toast('Reconnecting…')
     setTimeout(connect, 1100)
   }
   ws.onmessage = ({ data }) => {
@@ -290,7 +295,11 @@ function help() {
     <div class="example">${face(7)} → ${face(16)} → ${face(25)}</div>
     Your stacks go down by one. Alternate bones and paws. An empty stack refills from your reserve.
     <p>Each card played on the shared table earns one point. Most points over five rounds wins. The crown is for first out, the bone for top round score.</p>
-    <p>Tap the purple deck to flip three. A pulsing pile means another player is reaching for it.</p></div>`)
+    <p>Tap the purple deck to flip three. A pulsing pile means another player is reaching for it.</p>
+    <details class="install"><summary>Add to home screen</summary>
+    On an iPhone, open Safari’s Share menu and choose Add to Home Screen. On Android, open Chrome’s menu and choose Add to Home screen or Install app.
+    <p>Practice works offline after the game downloads. Live games, even with bots, need a connection.</p>
+    </details></div>`)
 }
 function edit() {
   avatar = profile.avatar
@@ -439,10 +448,15 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'edit') {
     profile = { avatar, name: value || 'Biscuit' }
     localStorage.profile = JSON.stringify(profile)
-    send('profile', profile)
+    if (ready) send('profile', profile)
     dialog.close()
     header()
   } else send('join', { code: value })
 })
 openScreen('home')
 connect()
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js').catch(() => {
+    // Private browsing or a partial download must not block a live game.
+  })
+}

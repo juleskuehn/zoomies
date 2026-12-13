@@ -116,7 +116,7 @@ def listing():
 
 
 class Room:
-    def __init__(self, owner):
+    def __init__(self, owner, public=True, level=1, quick_bots=0):
         while True:
             self.code = "".join(
                 secrets.choice("ABCDEFGHJKLMNPQRSTUVWXYZ23456789") for _ in range(5)
@@ -124,10 +124,10 @@ class Room:
             if self.code not in rooms:
                 break
         rooms[self.code] = self
-        self.public = True
+        self.public = public
         self.owner = owner
         self.players = []
-        self.level = 1
+        self.level = level
         self.phase = "lobby"
         self.round = 0
         self.winner = None
@@ -138,7 +138,12 @@ class Room:
         self.start = 0
         self.paused_at = None
         self.stall = None
-        self.add(owner)
+        self.add(owner, notify=not quick_bots)
+        if quick_bots:
+            # Deal in one step: never publish a transient lobby or partial roster.
+            for _ in range(quick_bots):
+                self.add_bot(notify=False)
+            self.begin()
 
     @property
     def solo(self):
@@ -168,7 +173,12 @@ class Room:
             if player.intent:
                 player.intent.started += elapsed
 
-    def add(self, p):
+    def add_bot(self, notify=True):
+        names = ["Pip", "Mocha", "Scout", "Snow", "Maple", "Rusty"]
+        a = random.choice([i for i in range(6) if all(q.avatar != i for q in self.players)])
+        self.add(Player(names[a], a, True), notify)
+
+    def add(self, p, notify=True):
         if self.phase != "lobby" or len(self.players) >= 4:
             p.send(error="Room full or in play")
             return
@@ -176,8 +186,9 @@ class Room:
         p.room = self
         p.score = p.crowns = p.bones = 0
         p.ready = False
-        self.sync()
-        listing()
+        if notify:
+            self.sync()
+            listing()
 
     def remove(self, p):
         self.players.remove(p)
@@ -480,8 +491,17 @@ def handle(p, msg):
     op = msg.get("op")
     r = p.room
     if not r:
-        if op == "create":
-            Room(p)
+        if op in ("create", "quick"):
+            level = msg.get("level")
+            if type(level) is not int or level not in range(len(LEVELS)):
+                level = 1
+            bots = msg.get("bots")
+            if type(bots) is not int or bots not in range(1, 4):
+                bots = 3
+            if op == "quick":
+                Room(p, public=False, level=level, quick_bots=bots)
+            else:
+                Room(p, public=msg.get("public") is not False, level=level)
         elif op == "join":
             room = rooms.get(str(msg.get("code", "")).upper())
             if room:
@@ -555,11 +575,7 @@ def handle(p, msg):
         listing()
     elif r.phase == "lobby":
         if op == "bot" and len(r.players) < 4:
-            names = ["Pip", "Mocha", "Scout", "Snow", "Maple", "Rusty"]
-            a = random.choice(
-                [i for i in range(6) if all(q.avatar != i for q in r.players)]
-            )
-            r.add(Player(names[a], a, True))
+            r.add_bot()
         elif op == "remove":
             q = next((q for q in r.players if q.id == msg.get("id") and q.bot), None)
             if q:

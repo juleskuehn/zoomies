@@ -558,3 +558,17 @@ def test_paw_fives_are_per_sender_recipient_and_round():
     handle(a, dict(msg, round=2))
     assert r.fives == {(a, b)}
     rooms.clear()
+
+
+@pytest.mark.parametrize('settings,count,level', [({}, 3, 1), ({'bots': 1, 'level': 0}, 1, 0), ({'bots': 9, 'level': None}, 3, 1)])
+def test_quick_play_private_deal(settings, count, level):
+    p = Player('A', 1)
+    p.ws = object()
+    events = []
+    p.send = lambda **m: events.append(m)
+    handle(p, {'op': 'quick', **settings})
+    r = p.room
+    assert r.phase == 'play' and r.round == 1 and r.solo and not r.public
+    assert len(events) == 1 and len(r.players) == count + 1
+    assert r.level == level and len(set(q.avatar for q in r.players)) == count + 1
+    rooms.clear()

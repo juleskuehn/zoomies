@@ -144,6 +144,13 @@ function connect() {
     }
   }
 }
+const levels = ['Easy', 'Medium', 'Hard']
+function choices(op, list, active, disabled = false) {
+  return `<div class="levels">${list.map((l, i) =>
+    btn(op + ':' + i, l, 'plain ' + (active === i ? 'active' : ''))
+      .replace('<button', `<button aria-pressed="${active === i}" ${disabled ? 'disabled' : ''}`),
+  ).join('')}</div>`
+}
 const mini = (op, key, title) => btn(op, icon(key), 'mini', title)
 function header() {
   bar.innerHTML =
@@ -182,7 +189,7 @@ function openScreen(next) {
   if (screen === 'home')
     main.innerHTML = `<section class="welcome${changed ? ' slide-in' : ''}">
       <h1 aria-label="Dog Blitz"><img alt="Dog Blitz" draggable="false" src="/static/art/logo.png"><img alt="" draggable="false" src="/static/art/logo-blink.png"></h1>
-      <div class="menu">${btn('create', icon('plus') + 'Create room', 'primary')}${btn('browse', icon('people') + 'Browse rooms')}</div>
+      <div class="menu">${btn('create', icon('plus') + 'Create room', 'primary')}${btn('browse', icon('people') + 'Browse rooms')}${btn('quick', icon('paw') + 'Quick play', 'quick')}</div>
     </section>`
   if (screen === 'browse') {
     main.innerHTML = `<section class="panel"><h2>Browse rooms</h2>
@@ -199,7 +206,7 @@ function openScreen(next) {
       ${btn('privacy', room.public ? icon('people') + 'Public' : icon('lock') + 'Private', 'small').replace('<button', host ? '<button' : '<button disabled')}
       </div><div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
       ${full ? '' : host ? btn('bot', icon('plus') + 'Add bot', 'empty') : '<div class="empty">…</div>'}</div>
-      ${bots ? `<div class="levels">${['Easy', 'Medium', 'Hard'].map((l, i) => btn('level:' + i, l, 'plain ' + (room.level === i ? 'active' : '')).replace('<button', host ? '<button' : '<button disabled')).join('')}</div>` : ''}
+      ${bots ? choices('level', levels, room.level, !host) : ''}
       ${host ? btn('start', 'Start · 5 rounds', 'primary wide').replace('<button', room.players.length < 2 || room.players.some((p) => !p.online) ? '<button disabled' : '<button') : `<div class="waiting">Waiting for ${esc(room.players[0].name)}…</div>`}
       </section>`
   }
@@ -254,6 +261,22 @@ function popup(contents) {
   dialog.innerHTML = `<section class="panel">${mini('close', 'cross', 'Close')}${contents}</section>`
   if (!dialog.open) dialog.showModal()
 }
+function quickPlay(button) {
+  const start = button.getBoundingClientRect()
+  popup(`<h2>Quick play</h2>
+    ${choices('bots', ['1 bot', '2 bots', '3 bots'], Number(localStorage.bots || 3) - 1)}
+    ${choices('difficulty', levels, Number(localStorage.level ?? 1))}
+    ${btn('deal', 'Start · 5 rounds', 'wide primary')}`)
+  // Align the second tap vertically and horizontally, even in landscape.
+  const go = dialog.querySelector('[data-op="deal"]').getBoundingClientRect()
+  const box = dialog.getBoundingClientRect()
+  const align = (a, b, size, dimension, available) =>
+    Math.max(0, Math.min(available - box[dimension], box[size] + a[size] - b[size] + (a[dimension] - b[dimension]) / 2))
+  dialog.style.margin = '0'
+  dialog.style.left = align(start, go, 'left', 'width', innerWidth) + 'px'
+  dialog.style.top = align(start, go, 'top', 'height', innerHeight) + 'px'
+}
+dialog.addEventListener('close', () => dialog.removeAttribute('style'))
 function help() {
   popup(`<h2>How to play</h2><div class="guide">
     <h3>Empty your reserve first.</h3>
@@ -323,6 +346,32 @@ document.addEventListener('click', (e) => {
     case 'home':
       openScreen(op)
       break
+    case 'quick':
+      quickPlay(b)
+      break
+    case 'bots':
+    case 'difficulty':
+      for (const option of b.parentElement.children) {
+        option.classList.toggle('active', option === b)
+        option.setAttribute('aria-pressed', option === b)
+      }
+      break
+    case 'deal': {
+      const [bots, level] = Array.from(dialog.querySelectorAll('.active'), (el) => +el.dataset.op.split(':')[1])
+      localStorage.bots = bots + 1
+      localStorage.level = level
+      dialog.close()
+      send('quick', { bots: bots + 1, level })
+      break
+    }
+    case 'create':
+      send('create', { public: !localStorage.privateRoom, level: Number(localStorage.level ?? 1) })
+      break
+    case 'privacy':
+      if (room.public) localStorage.privateRoom = '1'
+      else delete localStorage.privateRoom
+      send('privacy')
+      break
     case 'profile':
       edit()
       break
@@ -372,6 +421,7 @@ document.addEventListener('click', (e) => {
       send(op, { id: v })
       break
     case 'level':
+      localStorage.level = v
       send('level', { level: +v })
       break
     default:

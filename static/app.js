@@ -137,7 +137,7 @@ function openScreen(next) {
         .sort((a, b) => b.score - a.score)
         .map((p) => playerRow(p, `<span class="gain">+${p.played}</span><strong>${p.score}</strong>`))
         .join('')}</div>
-      ${host ? btn('start', 'Play again?', 'primary wide') + btn('lobby', 'Back to room', 'plain wide') : btn('leaveNow', 'Leave room', 'wide')}</section>`
+      ${resultActions()}</section>`
   }
 }
 function playerRow(p, end) {
@@ -156,6 +156,10 @@ function renderList() {
       )
       .join('') ||
     `<div class="blank">${icon('people')}No public rooms</div>${btn('create', icon('plus') + 'Create room', 'wide')}`
+}
+function resultActions() {
+  if (room.owner === me) return btn('start', 'Play again?', 'primary wide') + btn('lobby', 'Back to room', 'plain wide')
+  return btn('leaveNow', 'Leave room', 'wide')
 }
 function popup(contents) {
   dialog.innerHTML = `<section class="panel">${mini('close', 'cross', 'Close')}${contents}</section>`

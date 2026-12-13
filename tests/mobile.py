@@ -276,7 +276,7 @@ with test_server() as url, sync_playwright() as pw:
     tap(b, "browse")
     tap(b, "join:" + code)
     expect(a.locator(".player")).to_have_count(2)
-    deals = [Hand([0], [[5], [7], [9]], [], played=n) for n in (4, 0, 0, 0)]
+    deals = [Hand([0], [[5], [7], [9]], [], played=n) for n in (4, 0, 2, 0)]
     with patch.object(Hand, "deal", side_effect=deals):
         for winner in (a, b):
             tap(a, "start")  # First rematch starts without a Ready signal.
@@ -286,21 +286,22 @@ with test_server() as url, sync_playwright() as pw:
             cell(winner, 0).tap()
             expect(winner.locator(".finish h2")).to_have_text("You win!")
     expect(b.locator(".score-label")).to_have_text("Round scores")
-    expect(b.locator(".player .gain")).to_have_text(["+1", "+0"])
+    expect(b.locator(".player .gain")).to_have_text(["+1", "+2"])
     expect(b.locator(".player strong")).to_have_count(0)
     expect(b.locator(".player").first).to_contain_text("Second")
-    if b.locator('[data-op="ready"]').count():
-        expect(b.locator(".waiting")).to_contain_text("next round")
-        expect(b.locator('main [data-op="leaveNow"]')).to_have_count(0)
-        tap(b, "ready")
-        expect(a.locator(".ready-check")).to_have_count(1)
+    expect(a.locator(".finish h2")).to_have_text("You win!")
+    expect(b.locator(".award")).to_have_text(["First out", "Top score"])
+    expect(b.locator(".waiting")).to_contain_text("next round")
+    expect(b.locator('main [data-op="leaveNow"]')).to_have_count(0)
+    tap(b, "ready")
+    expect(b.locator(".ready-done")).to_be_disabled()
+    expect(a.locator(".ready-check")).to_have_count(1)
     expect(b.locator(".score-label")).to_have_text("Total scores")
-    expect(b.locator(".player strong")).to_have_text(["5", "1"])
+    expect(b.locator(".player strong")).to_have_text(["7", "1"])
     expect(b.locator(".player").last).to_contain_text("Second")
     expect(b.locator(".finish h2")).to_have_text("You win!")
     tap(b, "leave")
-    if b.locator('dialog[open]').count():
-        tap(b, "leaveNow")
+    tap(b, "leaveNow")
     expect(b.locator(".welcome")).to_be_visible()
     assert not errors, errors
     print(

@@ -150,11 +150,11 @@ function openScreen(next) {
     main.querySelector('.result-actions').innerHTML = resultActions()
   }
 }
-function playerRow(p, end) {
+function playerRow(p, end, award = '') {
   const crown = room.phase === 'result' ? room.winner : room.owner
   const ready = room.phase === 'result' && p.ready && p.online && p.id !== room.owner
   const check = ready ? `<span class="ready-check" role="img" aria-label="Ready">${icon('check')}</span>` : ''
-  return `<div class="row player ${p.online ? '' : 'offline'}">${dog(p.avatar)}<span>${esc(p.name)}</span>${p.id === crown ? icon('crown') : ''}${p.bot ? icon('bot') : ''}${check}<i></i>${end}</div>`
+  return `<div class="row player ${p.online ? '' : 'offline'}">${dog(p.avatar)}<span>${esc(p.name)}${award}</span>${p.id === crown ? icon('crown') : ''}${p.bot ? icon('bot') : ''}${check}<i></i>${end}</div>`
 }
 function renderList() {
   document.querySelector('#list').innerHTML =

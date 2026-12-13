@@ -387,24 +387,22 @@ h1 img + img {
   position: relative;
   animation: winner-pop .45s ease-out;
 }
-.celebration::before, .celebration::after {
-  content: '';
+.award {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 17px;
+  color: #754707;
+}
+.prize-bit {
   position: absolute;
+  left: 18px;
+  color: #e16a24;
+  font-size: 19px;
   pointer-events: none;
-  width: 7px;
-  height: 7px;
-  top: 14px;
-  background: #ffa521;
-  box-shadow: 14px -8px #ee6456, -7px 17px #28bd88, 31px 5px #54aff3, 6px -24px #f8cb30;
-  animation: confetti 1.1s ease-out both;
+  z-index: 1;
 }
-.celebration::before { left: 4%; }
-.celebration::after { right: 4%; scale: -1 1; }
-@keyframes confetti {
-  from { transform: translateY(35px) scale(0); }
-  40% { transform: translateY(-8px) scale(1.5); }
-  to { transform: translateY(32px); opacity: 0; }
-}
+.prize-bit:has(.bone) { color: #7460c9; }
 @keyframes winner-pop {
   from { transform: scale(.7); }
   60% { transform: scale(1.08); }
@@ -414,12 +412,18 @@ h1 img + img {
   border-radius: 6px;
   background: #f9e6b7;
 }
-.scoreboard .player:has(.crown) {
+.scoreboard .player:has(.award) {
   border-radius: 8px;
   background: #ffec8a;
 }
 .scoreboard .player {
+  position: relative;
   padding-inline: 5px;
+}
+@media (max-width: 370px) {
+  .scoreboard .player { gap: 4px; font-size: 22px; }
+  .scoreboard .dog { width: 34px; }
+  .scoreboard .award { font-size: 15px; }
 }
 .scoreboard .gain {
   flex: none;
@@ -1190,7 +1194,7 @@ body.play {
   * {
     animation: none !important;
   }
-  .celebration::before, .celebration::after, h1 img + img {
+  h1 img + img {
     display: none;
   }
 }

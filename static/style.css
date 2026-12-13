@@ -1297,3 +1297,18 @@ body.play {
   43%, 74% { background-position-x: 60%; }
   50% { background-position-x: 40%; }
 }
+button.reaction {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+.paw-five {
+  position: fixed;
+  inset: 0 auto auto 0;
+  pointer-events: none;
+  z-index: 6;
+  color: #ff7376;
+  font-size: 44px;
+  line-height: 0;
+  filter: drop-shadow(2px 3px var(--ink)) drop-shadow(-2px -2px var(--paper));
+}

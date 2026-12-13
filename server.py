@@ -130,6 +130,7 @@ class Room:
         self.round = 0
         self.winner = None
         self.result = None
+        self.fives = set()
         self.lanes = [0] * CELLS
         self.finishes = {}  # (pile, card) -> (winner, time), at most one cue per race
         self.start = 0
@@ -236,6 +237,7 @@ class Room:
         if self.round == ROUNDS:
             self.reset_series()
         self.paused_at = self.result = None
+        self.fives.clear()
         self.round += 1
         self.phase = "play"
         self.winner = None
@@ -521,6 +523,13 @@ def handle(p, msg):
             r.draw(p)
         elif op == "move":
             r.move(p, src, dst, card, ver)
+        return
+    if op == "five" and r.phase == "result" and msg.get("round") == r.round:
+        target = next((q for q in r.players if q.id == msg.get("id")), None)
+        if target and target != p and (target.bot or target.ws) and (p, target) not in r.fives:
+            r.fives.add((p, target))
+            for q in r.players:
+                q.send(five=[p.id, target.id], round=r.round)
         return
     if r.owner != p:
         if op == "start":

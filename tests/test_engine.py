@@ -532,3 +532,29 @@ def test_five_round_podium_is_points_only_and_replay_resets():
     handle(a, {'op': 'lobby'})
     assert room.round == 0 and room.phase == 'lobby' and room.result is None
     rooms.clear()
+
+
+def test_paw_fives_are_per_sender_recipient_and_round():
+    a, b = Player('Sam', 3), Player('Charles', 4)
+    a.ws = b.ws = object()
+    r = Room(a)
+    r.add(b)
+    r.begin()
+    msg = {'op': 'five', 'round': 1, 'id': b.id}
+    handle(a, msg)
+    assert not r.fives
+    r.finish(a.id)
+    received = []
+    b.send = lambda **m: received.append(m)
+    handle(a, msg)
+    handle(a, msg)
+    handle(b, msg)
+    handle(a, dict(msg, id='nonplayer'))
+    assert received == [{'five': [a.id, b.id], 'round': 1}]
+    r.begin()
+    r.finish(b.id)
+    handle(a, msg)
+    assert not r.fives
+    handle(a, dict(msg, round=2))
+    assert r.fives == {(a, b)}
+    rooms.clear()

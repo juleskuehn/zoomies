@@ -1,8 +1,33 @@
 import { esc, icon } from './ui.js'
 
-function portrait(p, happy) {
-  return `<span class="dog reaction ${happy ? 'happy' : 'curious'}" data-player="${p.id}"
-    style="--breed:${p.avatar}; --offset:${p.avatar * 117}ms"></span>`
+function portrait(p, happy, me, online = p.online) {
+  const send = p.id !== me && online
+  const tag = send ? 'button' : 'span'
+  const action = send ? `data-op="five:${p.id}" aria-label="Paw-five ${esc(p.name)}"` : ''
+  return `<${tag} ${action} class="dog reaction ${happy ? 'happy' : 'curious'}" data-player="${p.id}"
+    style="--breed:${p.avatar}; --offset:${p.avatar * 117}ms"></${tag}>`
+}
+
+export function pawFive([from, to]) {
+  const find = (id) => document.querySelector(`.reaction[data-player="${id}"]`)
+  const left = find(from), right = find(to)
+  if (!left || !right) return
+  const a = left.getBoundingClientRect(), b = right.getBoundingClientRect()
+  const paw = document.createElement('div')
+  paw.className = 'paw-five'
+  paw.innerHTML = icon('paw')
+  document.body.append(paw)
+  const pos = (r) => `translate(${r.x + r.width / 2}px,${r.y + r.height / 2}px) translate(-50%,-50%)`
+  const frames = matchMedia('(prefers-reduced-motion: reduce)').matches
+    ? [{ transform: pos(b) }, { transform: pos(b), opacity: 0 }]
+    : [
+        { transform: pos(a) + ' scale(.4)' },
+        { transform: pos(a) + ' rotate(-15deg)' , offset: .15 },
+        { transform: pos({x: (a.x+b.x)/2+19, y: (a.y+b.y)/2-30, width: a.width, height: a.height}) },
+        { transform: pos(b) + ' rotate(15deg) scale(1.25)', offset: .76 },
+        { transform: pos(b) + ' scale(1.5)', opacity: 0 },
+      ]
+  paw.animate(frames, {duration: 700, easing: 'ease-out'}).onfinish = () => paw.remove()
 }
 
 // Keep the round celebration running through Ready, reconnects and host changes.
@@ -51,7 +76,7 @@ export function renderScores(panel, room, me, playerRow) {
       const top = p.played > 0 && p.played === Number(panel.dataset.high)
       const label = first && top ? 'First + top' : first ? 'First out' : 'Top score'
       const award = first || top ? `<small class="award">${top ? icon('bone') : ''}${label}</small>` : ''
-      return playerRow(p, points + (totals ? `<strong>${p.score}</strong>` : ''), award, portrait(p, first || top))
+      return playerRow(p, points + (totals ? `<strong>${p.score}</strong>` : ''), award, portrait(p, first || top, me))
     })
     .join('')
   if (fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -123,7 +148,7 @@ function showPodium(panel, room, me) {
     const check = active?.ready && active.online && p.id !== room.owner
     const seat = standings.length >= 3 && champs.length === 1 && index < 2 ? 1 - index : index
     return `<div class="place rank-${rank}" style="order:${seat}">
-      <div class="podium-dog">${portrait(p, rank === 1)}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>
+      <div class="podium-dog">${portrait(p, rank === 1, me, !!active?.online)}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>
       <div class="podium-name">${esc(p.name)}</div>
       <div class="medals" aria-label="${p.crowns} first out, ${p.bones} top scores">${p.crowns ? icon('crown') + p.crowns : ''}${p.bones ? icon('bone') + p.bones : ''}</div>
       <div class="plinth"><b>${rank}</b><strong>${p.score} pts</strong></div>

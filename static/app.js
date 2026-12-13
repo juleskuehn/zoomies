@@ -1,6 +1,6 @@
 import { button as btn, icon, dog, esc, face, sound, unlock } from './ui.js'
 import { Board } from './board.js'
-import { renderScores } from './results.js'
+import { renderScores, pawFive } from './results.js'
 
 const main = document.querySelector('main'),
   bar = document.querySelector('header'),
@@ -100,6 +100,7 @@ function connect() {
     }
     if (m.error || m.room?.phase === 'play' || m.room === null) clearStartTimer()
     if (m.error) toast(m.error, 5500)
+    if (m.five && screen === 'result' && room.round === m.round) pawFive(m.five)
     if (m.motion && room?.round === m.round) board?.ghosts.show(m.motion, m.drag)
     if (m.race != null && room?.round === m.round) board?.winRace(m.race)
     if ('reject' in m) board?.reject(m.reject)
@@ -342,8 +343,9 @@ document.addEventListener('click', (e) => {
     case 'join':
       send('join', { code: v })
       break
+    case 'five':
     case 'remove':
-      send('remove', { id: v })
+      send(op, { id: v })
       break
     case 'level':
       send('level', { level: +v })

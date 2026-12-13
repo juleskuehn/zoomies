@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from aiohttp import WSMsgType, web
+from qrcode import QRCode
+from qrcode.image.svg import SvgPathImage
 
 from engine import (
     CELLS,
@@ -667,10 +669,24 @@ async def home(request):
     return web.FileResponse(STATIC / "index.html")
 
 
+async def invite_qr(request):
+    # Generate locally. A room code never goes to a third-party QR service.
+    # TLS may terminate at the tunnel rather than at this server.
+    scheme = 'https' if request.query.get('secure') == '1' else 'http'
+    code = request.match_info['code']
+    if len(request.host) > 255:
+        raise web.HTTPBadRequest()
+    qr = QRCode()
+    qr.add_data(f'{scheme}://{request.host}/?room={code}')
+    svg = qr.make_image(image_factory=SvgPathImage).to_string()
+    return web.Response(body=svg, content_type='image/svg+xml')
+
+
 app = web.Application()
 app.cleanup_ctx.append(background)
 app.router.add_get("/", home)
 app.router.add_get("/ws", socket)
+app.router.add_get(r"/invite/{code:[A-Z2-9]{5}}.svg", invite_qr)
 app.router.add_static("/static/", STATIC)
 if __name__ == "__main__":
     web.run_app(app, host="0.0.0.0", port=int(os.getenv("PORT", "8080")))

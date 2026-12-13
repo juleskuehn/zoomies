@@ -1327,3 +1327,19 @@ button.reaction {
   pointer-events: none;
   text-shadow: 1px 2px #143432;
 }
+.room-head { gap: 4px; }
+.room-head .mini { margin-right: auto; flex: none; }
+.room-head .mini .icon { width: 22px; height: 22px; }
+@media (max-width: 360px) {
+  .room-head .code { font-size: 26px; }
+  .room-head .small { padding-inline: 7px; }
+}
+.qr {
+  margin: auto;
+  width: min(64vw, 265px, 42dvh);
+  height: auto;
+  aspect-ratio: 1;
+  background: white;
+  border-radius: 9px;
+}
+.invite-code { font-size: 38px; text-align: center; letter-spacing: .1em; }

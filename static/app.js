@@ -195,6 +195,7 @@ function openScreen(next) {
       bots = room.players.some((p) => p.bot)
     main.innerHTML = `<section class="panel"><div class="row room-head">
       ${btn('copy', room.code + icon('copy'), 'plain code', 'Copy invite link')}
+      ${mini('invite', 'share', 'Invite friends')}
       ${btn('privacy', room.public ? icon('people') + 'Public' : icon('lock') + 'Private', 'small').replace('<button', host ? '<button' : '<button disabled')}
       </div><div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
       ${full ? '' : host ? btn('bot', icon('plus') + 'Add bot', 'empty') : '<div class="empty">…</div>'}</div>
@@ -251,7 +252,7 @@ function resultActions() {
 }
 function popup(contents) {
   dialog.innerHTML = `<section class="panel">${mini('close', 'cross', 'Close')}${contents}</section>`
-  dialog.showModal()
+  if (!dialog.open) dialog.showModal()
 }
 function help() {
   popup(`<h2>How to play</h2><div class="guide">
@@ -269,10 +270,27 @@ function edit() {
   popup(`<h2>Profile</h2><form id="edit"><div class="dogs">${[0, 1, 2, 3, 4, 5].map((n) => btn('dog:' + n, dog(n), 'plain ' + (avatar === n ? 'active' : ''), ['Shiba Inu', 'Great Dane', 'German Shepherd', 'Samoyed', 'King Charles Spaniel', 'Bloodhound'][n])).join('')}</div>
     <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(profile.name)}" autocomplete="off"><button class="primary wide">Save</button></form>`)
 }
+const inviteLink = () => location.origin + '/?room=' + room.code
+function inviteFriends() {
+  const secure = location.protocol === 'https:' ? 1 : 0
+  popup(`<h2>Invite friends</h2>
+    <img class="qr" alt="Scan to join room ${room.code}" src="/invite/${room.code}.svg?secure=${secure}">
+    <div class="invite-code">${room.code}</div>
+    ${navigator.share ? btn('share', icon('share') + 'Share invite', 'primary wide') : ''}
+    ${btn('copy', icon('copy') + 'Copy link', 'wide')}`)
+}
+async function share() {
+  try {
+    await navigator.share({ title: 'Dog Blitz', text: 'Join my Dog Blitz room!', url: inviteLink() })
+  } catch (e) {
+    if (e.name !== 'AbortError') copy()
+  }
+}
 async function copy() {
-  const link = location.origin + '/?room=' + room.code
+  const link = inviteLink()
   try {
     await navigator.clipboard.writeText(link)
+    dialog.close()
     toast('Link copied')
     sound('copy')
   } catch {
@@ -321,6 +339,12 @@ document.addEventListener('click', (e) => {
       break
     case 'close':
       dialog.close()
+      break
+    case 'invite':
+      inviteFriends()
+      break
+    case 'share':
+      share()
       break
     case 'copy':
       copy()

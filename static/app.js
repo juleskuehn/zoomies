@@ -1,5 +1,6 @@
 import { button as btn, icon, dog, esc, face, sound, unlock } from './ui.js'
 import { Board } from './board.js'
+import { renderScores } from './results.js'
 
 const main = document.querySelector('main'),
   bar = document.querySelector('header'),
@@ -130,14 +131,11 @@ function openScreen(next) {
       </section>`
   }
   if (screen === 'result') {
-    const winner = room.players.find((p) => p.id === room.winner)
-    main.innerHTML = `<section class="panel"><h2>Round ${room.round}</h2>
-      ${winner ? '' : '<center>No moves left</center>'}
-      <div class="seats">${[...room.players]
-        .sort((a, b) => b.score - a.score)
-        .map((p) => playerRow(p, `<span class="gain">+${p.played}</span><strong>${p.score}</strong>`))
-        .join('')}</div>
-      ${resultActions()}</section>`
+    if (!main.querySelector('.scoreboard')) {
+      main.innerHTML = `<section class="panel results"><div class="scoreboard"></div><div class="result-actions"></div></section>`
+    }
+    renderScores(main.querySelector('.scoreboard'), room, me, playerRow)
+    main.querySelector('.result-actions').innerHTML = resultActions()
   }
 }
 function playerRow(p, end) {

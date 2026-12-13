@@ -46,6 +46,16 @@ function lockResults(locked) {
     resultLock = setTimeout(() => lockResults(false), 1000)
   }
 }
+// Ask the server to freeze bots before the OS suspends this tab. Returning
+// to the page never sends resume: the player must tap Resume game.
+function pauseInBackground() {
+  if (screen === 'play' && room?.solo && ready) send('pause')
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseInBackground()
+})
+window.addEventListener('pagehide', pauseInBackground)
+
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`)
   ws.onopen = () => ws.send(JSON.stringify({ ...profile, token: sessionStorage.token }))
@@ -125,6 +135,10 @@ function connect() {
       if (next === 'play') {
         if (previous?.solo !== room.solo) header()
         board.update(room, m.hand, m.event)
+        // The start or resume acknowledgement may arrive after the app switch.
+        if (document.hidden && (previous?.phase !== 'play' || previous.paused || !previous.solo)) {
+          pauseInBackground()
+        }
       }
     }
   }

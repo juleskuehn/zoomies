@@ -55,6 +55,16 @@ def touch(page, action, el=None):
     )
 
 
+def switch_apps(page):
+    # Headless pages don't reliably hide when another window takes focus.
+    page.evaluate("""() => {
+      Object.defineProperty(document, 'hidden', {value:true, configurable:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+      delete document.hidden;
+      document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+
+
 def tap(p, op):
     p.locator('[data-op="' + op + '"]').tap()
 
@@ -109,6 +119,7 @@ with test_server() as url, sync_playwright() as pw:
     tap(a, "start")
     a.locator(".table").wait_for()
     expect(a.locator('[data-op="pause"]')).to_have_count(0)
+    switch_apps(a)  # Multiplayer must remain live for the following moves.
     a.locator(".countdown").wait_for(state="detached")
 
     def cell(p, index):
@@ -326,6 +337,10 @@ with test_server() as url, sync_playwright() as pw:
     expect(a.locator("dialog")).not_to_be_visible()
     a.locator(".countdown").wait_for(state="detached")
     cards = a.locator(".hand .face b").all_text_contents()
+    switch_apps(a)
+    expect(a.locator("dialog h2")).to_have_text("Game paused")
+    tap(a, "resume")
+    expect(a.locator(".hand .face b")).to_have_text(cards)
     a.reload()
     expect(a.locator("dialog h2")).to_have_text("Game paused")
     tap(a, "resume")

@@ -1,4 +1,4 @@
-import { Ghosts } from './ghosts.js'
+import { Ghosts, opponents } from './ghosts.js'
 import { icon, dog, face, esc, color, rank, cardName, sound, buzz } from './ui.js'
 const $ = (s) => document.querySelector(s)
 const srcEl = (i) => $(`[data-src="${i}"]`)
@@ -65,6 +65,19 @@ function rebound(card, from, slot) {
     { duration: 245, easing: 'ease-out' },
   ).onfinish = () => ghost.remove()
 }
+const badge = (n) => `<span class="count-badge">${n}</span>`
+function rivalHand(p) {
+  // Reserve, three stacks, then the discard and face-down stock in local hand order.
+  const cards = [3, 0, 1, 2, 4]
+    .map((i) => {
+      const c = p.cards[i]
+      return `<div class="mini-slot" aria-label="${c == null ? 'Empty' : cardName(c)}">${c == null ? '' : face(c)}</div>`
+    })
+    .join('')
+  return `<div class="rival-tag">${dog(p.avatar)}<span>${esc(p.name)}</span><strong>${p.left}</strong></div>
+    <div class="rival-cards">${cards}<div class="mini-stock back" aria-label="Wood ${p.wood}">${p.wood}</div></div>`
+}
+
 export class Board {
   constructor(main, send, id) {
     this.id = id
@@ -72,8 +85,8 @@ export class Board {
     this.main = main
     this.ctrl = new AbortController()
     this.hints = new Map()
-    main.innerHTML = `<section class="table"><div class="rivals"></div>
-      <div class="lanes" aria-label="Shared table">${cells.map((i) => `<button class="lane" data-dst="${i + 3}"><div class="pile"></div></button>`).join('')}</div>
+    main.innerHTML = `<section class="table"><div class="arena"><div class="rivals"></div>
+      <div class="lanes" aria-label="Shared table">${cells.map((i) => `<button class="lane" data-dst="${i + 3}"><div class="pile"></div></button>`).join('')}</div></div>
       <div class="divider"><span id="total"></span></div>
       <div class="hand">
         <button class="slot reserve" data-src="3"></button>
@@ -131,17 +144,24 @@ export class Board {
       this.timer = setInterval(update, 65)
       update()
     }
-    this.ghosts.update(room.players)
-    const rivals = room.players.filter((p) => p.id !== this.id)
-    paint(
-      $('.rivals'),
-      rivals
-        .map(
-          (p) =>
-            `<div class="rival ${p.online ? '' : 'offline'}" id="p${p.id}">${dog(p.avatar)}<div><span>${esc(p.name)}</span><div class="meter"><i style="width:${p.left * 10}%"></i></div></div><strong>${p.left}</strong></div>`,
+    const rivals = opponents(room.players, this.id)
+    this.ghosts.update(rivals)
+    const arena = $('.arena')
+    arena.classList.toggle('sides', rivals.length >= 2)
+    arena.classList.toggle('across', rivals.length !== 2)
+    paint($('.rivals'), rivals.map(({ seat }) => `<div class="rival ${seat}"></div>`).join(''))
+    for (const { player, seat } of rivals) {
+      const el = arena.querySelector(`.rival.${seat}`)
+      el.classList.toggle('offline', !player.online)
+      paint(el, rivalHand(player))
+      if (event?.kind === 'draw' && event.who === player.id) {
+        pulse(
+          el.querySelector('.mini-slot:nth-child(5) .face'),
+          [{ transform: 'translateX(100%) rotateY(78deg)' }, { transform: 'none' }],
+          190,
         )
-        .join(''),
-    )
+      }
+    }
     for (const i of cells) {
       const lane = dstEl(i + 3),
         value = room.lanes[i],
@@ -167,15 +187,19 @@ export class Board {
     }
     const points = room.players.find((p) => p.id === this.id).played
     paint($('#total'), `+${points}`)
-    paint(srcEl(3), (h.reserve == null ? '' : face(h.reserve)) + `<label>Reserve <b>${h.left}</b></label>`)
+    paint(srcEl(3), (h.reserve == null ? '' : face(h.reserve)) + `${badge(h.left)}<label>Reserve</label>`)
     this.paintDiscard(h, event?.who === this.id && event.kind === 'draw')
-    paint($('.wood'), `<div class="back">${icon('turn')}<span>${h.wood}</span></div><label>Wood</label>`)
+    paint($('.wood'), `<div class="back">${icon('turn')}</div>${badge(h.wood)}<label>Wood</label>`)
     $('.wood').setAttribute('aria-label', `Draw three · ${h.wood} left`)
     for (let i = 0; i < 5; i++) {
       const c = top(h, i)
       srcEl(i).setAttribute('aria-label', c == null ? 'Empty' : cardName(c))
       this.hint(i, targets(c, room.lanes).length ? c : undefined)
     }
+    srcEl(3).setAttribute(
+      'aria-label',
+      `Reserve · ${h.left} left${h.reserve == null ? '' : ' · ' + cardName(h.reserve)}`,
+    )
     if (event?.kind === 'cut') {
       this.clear()
       pulse($('.wood'), [{ transform: 'rotate(-16deg)' }, { transform: 'none' }])
@@ -229,6 +253,8 @@ export class Board {
       under.setAttribute('aria-hidden', 'true')
       pile.prepend(under)
     }
+    // On the first draw the backing edge must not appear on bare felt.
+    if (!under) incoming.classList.add('landing')
     const flip = incoming.animate(
       [
         { transform: 'translateX(96%) rotateY(78deg) rotate(5deg)' },
@@ -237,7 +263,10 @@ export class Board {
       ],
       { duration: 190, easing: 'ease-out' },
     )
-    flip.onfinish = flip.oncancel = () => under?.remove()
+    flip.onfinish = flip.oncancel = () => {
+      incoming.classList.remove('landing')
+      under?.remove()
+    }
   }
   hint(src, card) {
     const previous = this.hints.get(src)

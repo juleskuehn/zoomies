@@ -81,6 +81,9 @@ class Player:
         if playing:
             data.update(
                 left=len(self.hand.reserve),
+                # Public surface only: no reserve order, face-down stock or buried discards.
+                cards=[self.hand.top(i) for i in SOURCES],
+                wood=len(self.hand.wood),
                 played=self.hand.played,
                 aim=self.intent.dst if self.intent else None,
                 drag=self.drag,

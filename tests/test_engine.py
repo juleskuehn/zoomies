@@ -389,3 +389,18 @@ def test_bot_preview_precedes_commit_and_is_not_a_reservation(monkeypatch):
     room.tick()
     assert bot.drag is None and room.lanes[dst - 3] == 1 and room.lanes.count(31) == 1
     rooms.clear()
+
+
+def test_opponents_only_see_exposed_cards_and_counts():
+    p = Player("Rival", 1)
+    p.hand = Hand([25, 34], [[16, 5], [0], [13]], [37, 26, 24], [3, 19])
+    before = p.view(True)
+    assert before["cards"] == [5, 0, 13, 34, 19]
+    assert before["wood"] == 3 and before["left"] == 2
+    p.hand.wood.reverse()
+    p.hand.reserve[0] = 10
+    p.hand.discard[0] = 2
+    assert p.view(True) == before
+    assert "cards" not in p.view(False)
+    p.hand.draw()
+    assert p.view(True)["cards"][4] == 37

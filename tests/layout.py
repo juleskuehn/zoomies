@@ -13,8 +13,12 @@ with sync_playwright() as pw:
     page.evaluate("""async()=>{
       const {Board}=await import('/static/board.js');
       document.body.className='play';
+      // Swap out the home profile for the compact back control used in a round.
+      const profile=document.querySelector('header .profile');
+      profile.className='mini';
+      profile.textContent='←';
       const board=new Board(document.querySelector('main'),()=>{},'a');
-      const players=[0,1,4,5].map((avatar,i)=>({avatar,id:'abcd'[i],left:10,played:0,online:true,name:'LongNickname'}));
+      const players=[0,1,4,5].map((avatar,i)=>({avatar,id:'abcd'[i],left:10,played:0,online:true,name:'LongNickname',cards:[11,24,35,3,12],wood:24}));
       const lanes=[31,11,6,31,13,20,25,21,33,36,29,8,31,2,19,31];
       const hand={stacks:[[36,25,14,3],[11],[32]],reserve:31,left:10,wood:24,discard:4,used:1};
       board.update({players,lanes,delay:0},hand);
@@ -40,7 +44,7 @@ with sync_playwright() as pw:
         page.set_viewport_size({"width": w, "height": h})
         page.wait_for_timeout(70)
         page.evaluate("""()=>{
-          const cards=[...document.querySelectorAll('.face,.wood .back')];
+          const cards=[...document.querySelectorAll('.lanes .face,.hand .face,.wood .back')];
           if(cards.length!==22)throw Error('not all visible');
           const rects=cards.map(c=>c.getBoundingClientRect());
           for (const [i,r] of rects.entries()){
@@ -50,6 +54,32 @@ with sync_playwright() as pw:
             for(const p of rects.slice(0,i)){
               if(Math.min(p.right,r.right)-Math.max(p.left,r.left)>1 && Math.min(p.bottom,r.bottom)-Math.max(p.top,r.top)>1)throw Error('overlap '+i);
             }
+          }
+        }""")
+
+        page.evaluate("""()=>{
+          const bounds = el=>el.getBoundingClientRect();
+          const grid=bounds(document.querySelector('.lanes'));
+          const controls=[...document.querySelectorAll('header button')].map(bounds);
+          const rivals=[...document.querySelectorAll('.rival')];
+          if(rivals.length!==3)throw Error('missing seat');
+          for(const seat of rivals){
+            const cards=[...seat.querySelectorAll('.face,.back')].map(bounds);
+            if(cards.length!==6)throw Error('missing opponent card');
+            const [first,last]=[cards[0],cards[5]];
+            if(seat.classList.contains('left') && !(first.top<last.top && first.right<=grid.left))throw Error('left rotation');
+            if(seat.classList.contains('right') && !(first.top>last.top && first.left>=grid.right))throw Error('right rotation');
+            if(seat.classList.contains('top') && !(first.left>last.left && first.bottom<=grid.top))throw Error('top rotation');
+            for(const r of [...cards,bounds(seat.querySelector('.rival-tag'))]){
+              if(r.left<0 || r.top<0 || r.right>innerWidth || r.bottom>innerHeight)throw Error('clipped seat');
+              for(const b of controls){
+                if(r.left<b.right && b.left<r.right && r.top<b.bottom && b.top<r.bottom)throw Error('control over '+seat.className+' at '+innerWidth);
+              }
+            }
+          }
+          for (const badge of document.querySelectorAll('.hand .count-badge')){
+            const r=bounds(badge),slot=bounds(badge.parentElement);
+            if(Math.abs(slot.right-r.right)>6 || Math.abs(slot.bottom-r.bottom)>9 || r.right>innerWidth)throw Error('misplaced count');
           }
         }""")
 

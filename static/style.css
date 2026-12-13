@@ -546,7 +546,7 @@ body.play {
   overflow: hidden;
 }
 .play #park {
-  background: radial-gradient(ellipse at 50% 52%, #248665, #14625e 70%, #103e4f);
+  background: #176c5b;
 }
 .play #park:after {
   content: '';
@@ -575,8 +575,7 @@ body.play {
 }
 .table {
   position: relative;
-  width: min(97vw, 690px);
-  --hud: max(78px, calc(env(safe-area-inset-top) + 62px));
+  width: min(97vw, 820px);
   --foot: max(9px, env(safe-area-inset-bottom));
   height: min(100dvh, 1000px);
   font-size: var(--cf);
@@ -598,64 +597,105 @@ body.play {
   transform: none;
   box-shadow: none;
 }
+.arena {
+  position: absolute;
+  --side: 0px;
+  --mini: min(6.8vw, 5.4dvh, 42px);
+  width: min(calc(100% - var(--side) * 2), 66dvh);
+  left: 50%;
+  transform: translateX(-50%);
+  top: max(58px, calc(env(safe-area-inset-top) + 50px));
+  bottom: calc(var(--foot) + var(--cw) * 1.39 + 58px + 7dvh);
+  container-type: size;
+}
+.arena.sides {
+  --side: calc(var(--mini) * 1.39 + 7px);
+}
+.arena.across {
+  top: calc(max(1.8dvh, env(safe-area-inset-top)) + 56px + var(--mini) * 1.39);
+}
 .rivals {
   position: absolute;
-  left: 0;
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  gap: 2.5%;
-  top: max(1.7dvh, env(safe-area-inset-top));
-  align-items: center;
+  inset: 0;
+  pointer-events: none;
   color: var(--paper);
 }
 .rival {
+  position: absolute;
   display: flex;
   align-items: center;
-  gap: 5px;
-  min-width: 0;
-  max-width: 32%;
-  background: #102c3d91;
-  border-radius: 8px;
-  padding: 6px;
-  font-size: clamp(19px, 2.9dvh, 26px);
+  width: max-content;
+  gap: 7px;
+  --angle: 0deg;
+  --size: min(var(--mini), 10cqh);
+  --border: clamp(1px, calc(var(--size) * 0.052), 2px);
 }
-.rival .dog {
-  width: 0.76em;
-  font-size: var(--cf);
+.rival.left,
+.rival.right {
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(var(--angle)) translateY(calc(50% + 5px));
 }
-.rival > div {
-  min-width: 0;
-  flex: 1;
+.rival.left {
+  left: 0;
+  --angle: 90deg;
 }
-.rival span {
-  display: block;
+.rival.right {
+  left: 100%;
+  --angle: -90deg;
+  flex-direction: row-reverse;
 }
-.rival strong {
-  font-weight: normal;
-  font-size: 1.24em;
+.rival.top {
+  left: 50%;
+  top: -7px;
+  transform: translate(-50%, -100%);
+  flex-direction: column;
+  gap: 4px;
+}
+.rival.top .rival-cards {
+  transform: rotate(180deg);
+}
+.rival-tag {
+  display: flex;
+  align-items: center;
+  background: #104849;
+  border-radius: 5px;
+  padding: 2px 5px;
+  gap: 4px;
+  max-width: min(32cqh, 150px);
+  font-size: clamp(15px, calc(var(--size) * 0.77), 23px);
+  line-height: 1;
+}
+.rival.top .rival-tag {
+  max-width: min(33vw, calc(100vw - 234px), 166px);
+}
+.rival-tag .dog {
+  width: min(32px, var(--size));
+  transform: rotate(calc(-1 * var(--angle)));
+}
+.rival-tag strong {
+  font-weight: 400;
   color: var(--yellow);
 }
-.meter {
-  margin-top: 4px;
-  border-radius: 1px;
-  background: #113e46;
-  width: 100%;
-  min-width: 32px;
-  height: 5px;
+.rival-cards {
+  display: flex;
+  gap: calc(var(--size) * 0.08);
+  font-size: calc(var(--size) * 0.67);
 }
-.meter i {
-  display: block;
-  height: 100%;
-  background: var(--yellow);
+.mini-slot {
+  width: var(--size);
+  aspect-ratio: 0.72;
 }
-
+.mini-slot:first-child,
+.mini-slot:nth-child(4) {
+  margin-right: calc(var(--size) * 0.12);
+}
+.rival-cards .mini-stock {
+  width: var(--size);
+  font-size: 1em;
+}
 .lanes {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: var(--hud);
-  bottom: calc(var(--foot) + var(--cw) * 1.39 + 58px + 7dvh);
+  inset: 0;
   container-type: size;
   display: grid;
   grid-template: repeat(4, 1fr) / repeat(4, 1fr);
@@ -687,7 +727,7 @@ body.play {
   pointer-events: none;
   position: relative;
 }
-.discard.deep::before,
+.discard.deep:not(:has(.landing))::before,
 .lane.deep .pile::before,
 .reserve::before {
   content: '';
@@ -779,9 +819,19 @@ body.play {
   content: 'Stacks';
   color: #cfefd7;
 }
-.hand label b {
-  font-weight: 400;
+.hand .count-badge {
+  position: absolute;
+  right: -0.16em;
+  bottom: -0.28em;
+  background: var(--ink);
   color: var(--yellow);
+  padding: 0.07em 0.16em 0.12em;
+  border-radius: 0.2em;
+  min-width: 1.15em;
+  font-size: clamp(17px, calc(var(--cw) * 0.36), 26px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
 }
 .stock {
   display: flex;
@@ -795,14 +845,6 @@ body.play {
 }
 .stock .discard:disabled {
   visibility: hidden;
-}
-.stock .wood .back {
-  gap: 0.11em;
-}
-.wood span {
-  font-size: 0.66em;
-  line-height: 0.9;
-  font-variant-numeric: tabular-nums;
 }
 .divider {
   display: flex;
@@ -846,7 +888,8 @@ body.play {
   --fg: #122d36;
 }
 .face,
-.wood .back {
+.wood .back,
+.mini-stock {
   aspect-ratio: 0.72;
   width: 100%;
   border: var(--border, 2px) solid var(--ink);
@@ -888,7 +931,8 @@ body.play {
   padding-left: 10%;
   border: 2px solid var(--ink);
 }
-.wood .back {
+.wood .back,
+.mini-stock {
   --card: #6042a3;
   --dark: #412c80;
   --lite: #b08dff;
@@ -975,47 +1019,11 @@ body.play {
   overflow: hidden;
   line-height: 0.85;
 }
-@media (max-width: 870px) {
-  .table {
-    --hud: calc(max(8px, env(safe-area-inset-top)) + 102px);
-  }
-  .play header {
-    top: max(8px, env(safe-area-inset-top));
-  }
-  .rivals {
-    top: calc(var(--hud) - 45px);
-    gap: 1%;
-  }
-  .rival {
-    font-size: clamp(16px, 4.6vw, 22px);
-    gap: 4px;
-    padding: 4px;
-  }
-  .rival .dog {
-    width: clamp(27px, 8.7vw, 40px);
-  }
-  .meter {
-    height: 4px;
-  }
-}
 @media (max-height: 620px) {
-  .table {
-    --hud: calc(max(6px, env(safe-area-inset-top)) + 84px);
-  }
   .play .mini {
     width: 36px;
     height: 34px;
     font-size: 26px;
-  }
-  .rivals {
-    top: calc(var(--hud) - 33px);
-  }
-  .rival {
-    padding: 2px 4px;
-    font-size: 16px;
-  }
-  .rival .dog {
-    width: 26px;
   }
 }
 @media (orientation: landscape) and (max-height: 540px) {
@@ -1026,10 +1034,17 @@ body.play {
     width: 96vw;
     max-width: none;
   }
-  .lanes {
-    top: 54px;
+  .arena {
+    left: 24.5%;
+    width: calc(49% - 2 * var(--side));
+    top: 46px;
     bottom: 9px;
-    right: 51%;
+  }
+  .arena.across {
+    top: calc(42px + var(--mini) * 1.39);
+  }
+  .rival.top .rival-tag {
+    max-width: 25vw;
   }
   .hand {
     left: 75%;
@@ -1039,40 +1054,9 @@ body.play {
     bottom: calc(50% + var(--cw) * 0.6 - 38px + 6dvh);
     left: 51%;
   }
-  .rivals {
-    top: 10px;
-    left: 15%;
-    width: 66%;
-    gap: 2%;
-  }
-  .rival {
-    padding: 4px;
-    font-size: 16px;
-  }
-  .rival .dog {
-    width: 27px;
-  }
   .stacks:after,
   .hand label {
     font-size: 16px;
-  }
-  .play .mini {
-    width: 36px;
-    height: 34px;
-  }
-}
-@media (min-width: 871px) and (min-height: 541px) {
-  .lanes {
-    width: min(100%, 63dvh);
-    margin: auto;
-  }
-  .rival {
-    max-width: min(30%, 18vw);
-  }
-}
-@media (max-height: 420px) and (orientation: portrait) {
-  .table {
-    --hud: 76px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

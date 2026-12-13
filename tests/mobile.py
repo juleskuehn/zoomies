@@ -215,15 +215,27 @@ with test_server() as url, sync_playwright() as pw:
         check(p, 3, "Yellow 1")
         check(p, 12, "Green 2")
         check(p, 13, "Green 2")
+    expect(a.locator(".rival.top .mini-stock")).to_have_text("27")
+    expect(a.locator(".rival.top .mini-slot").nth(4).locator(".face")).to_have_count(0)
     deck = b.locator(".wood").bounding_box()
     expect(b.locator(".wood span")).to_have_text("27")
     # Record the live flip rather than relying on a screenshot at exactly 95 ms.
     b.evaluate("""()=>{
       window.flips=[];
+      window.firstFlip=[];
       const pile = document.querySelector('.discard');
       new MutationObserver(()=>{
         const under=pile.querySelector('.under');
         const front=pile.querySelector('.face:not(.under)');
+        if (!under && front?.classList.contains('landing')) {
+          const record = () => {
+            if (front.isConnected && front.classList.contains('landing')) {
+              firstFlip.push(getComputedStyle(pile,'::before').content);
+              requestAnimationFrame(record);
+            }
+          };
+          record();
+        }
         if (under && front.getAnimations().length) {
           flips.push([under.innerText.trim(),front.innerText.trim(),getComputedStyle(under).position]);
         }
@@ -232,6 +244,17 @@ with test_server() as url, sync_playwright() as pw:
     for left in [24, 21, 18, 15, 12, 9, 6, 3, 0, 24]:
         b.locator(".wood").tap()
         expect(b.locator(".wood span")).to_have_text(str(left))
+        expect(a.locator(".rival.top .mini-stock")).to_have_text(str(left))
+        expect(a.locator(".rival.top .mini-slot").nth(4)).to_have_attribute(
+            "aria-label", b.locator(".discard").get_attribute("aria-label")
+        )
+        if left == 24 and not b.evaluate("flips.length"):
+            b.wait_for_function("!document.querySelector('.discard .landing')")
+            frames = b.evaluate("firstFlip")
+            assert frames and set(frames) == {"none"}, frames
+            assert b.evaluate(
+                "getComputedStyle(document.querySelector('.discard'),'::before').content !== 'none'"
+            )
         assert b.locator(".wood").bounding_box() == deck
         expect(b.locator(".discard .face:not(.under)")).to_be_visible()
         expect(b.locator(".discard.deep")).to_have_count(1)

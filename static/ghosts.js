@@ -2,17 +2,13 @@ import { face } from './ui.js'
 
 // Positions are relative to the shared grid, not the sender's screen. The
 // player always sits at the bottom. Other seats wrap around in room order.
-const seats = {
-  1: [[50, 0]],
-  2: [
-    [0, 50],
-    [100, 50],
-  ],
-  3: [
-    [0, 50],
-    [50, 0],
-    [100, 50],
-  ],
+const origins = { left: [0, 50], top: [50, 0], right: [100, 50] }
+const seats = { 1: ['top'], 2: ['left', 'right'], 3: ['left', 'top', 'right'] }
+
+export function opponents(players, id) {
+  const self = players.findIndex((p) => p.id === id)
+  const others = [...players.slice(self + 1), ...players.slice(0, self)]
+  return others.map((player, i) => ({ player, seat: seats[others.length][i] }))
 }
 
 export class Ghosts {
@@ -21,12 +17,10 @@ export class Ghosts {
     this.id = id
     this.cards = new Map()
   }
-  update(players) {
-    const self = players.findIndex((p) => p.id === this.id)
-    const others = [...players.slice(self + 1), ...players.slice(0, self)]
-    this.seats = new Map(others.map((p, i) => [p.id, seats[others.length][i]]))
+  update(others) {
+    this.seats = new Map(others.map(({ player, seat }) => [player.id, origins[seat]]))
     for (const id of this.cards.keys()) if (!this.seats.has(id)) this.hide(id)
-    for (const p of others) this.show(p.id, p.online ? p.drag : null)
+    for (const { player: p } of others) this.show(p.id, p.online ? p.drag : null)
   }
   hide(id) {
     const g = this.cards.get(id)

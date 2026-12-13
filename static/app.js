@@ -72,8 +72,19 @@ function connect() {
       room = m.room
       const next = room?.phase || 'home'
       if (next === 'result' && previous?.phase === 'play') {
-        board?.update(room, m.hand, m.event)
+        const landing = board?.update(room, m.hand, m.event)
         sound('win')
+        if (landing) {
+          // Freeze input, but let the winning card reach its pile before replacing the board.
+          board.destroy()
+          board = null
+          screen = 'finishing'
+          const finish = () => {
+            if (room === m.room) openScreen(next)
+          }
+          landing.finished.then(finish, finish)
+          return
+        }
       }
       if (screen !== next || next !== 'play') {
         openScreen(next)

@@ -71,7 +71,7 @@ function rivalHand(p) {
   const cards = [3, 0, 1, 2, 4]
     .map((i) => {
       const c = p.cards[i]
-      return `<div class="mini-slot" aria-label="${c == null ? 'Empty' : cardName(c)}">${c == null ? '' : face(c)}</div>`
+      return `<div class="mini-slot" data-rival-src="${i}" aria-label="${c == null ? 'Empty' : cardName(c)}">${c == null ? '' : face(c)}</div>`
     })
     .join('')
   return `<div class="rival-tag">${dog(p.avatar)}<span>${esc(p.name)}</span><strong>${p.left}</strong></div>
@@ -145,7 +145,6 @@ export class Board {
       update()
     }
     const rivals = opponents(room.players, this.id)
-    this.ghosts.update(rivals)
     const arena = $('.arena')
     arena.classList.toggle('sides', rivals.length >= 2)
     arena.classList.toggle('across', rivals.length !== 2)
@@ -172,6 +171,7 @@ export class Board {
       lane.setAttribute('aria-label', value ? cardName(c) : 'Open pile')
       paint(lane.querySelector('.pile'), value ? face(c) : '')
     }
+    const landing = this.ghosts.update(rivals, event)
     for (const i of stacks) {
       const stack = h.stacks[i]
       const depth = stack.length - 1
@@ -220,20 +220,12 @@ export class Board {
         pulse(target.querySelector('.face'), [{ transform: 'scale(1.06)' }, { transform: 'none' }], 180)
       }
     } else if (event?.kind === 'move' && event.dst >= 3) {
-      // Draw only the real top card. A second, flying copy makes 1s look duplicated.
-      pulse(
-        dstEl(event.dst).querySelector('.face'),
-        [
-          { transform: 'scale(.94)', filter: 'brightness(1.15)' },
-          { transform: 'none', filter: 'none' },
-        ],
-        145,
-      )
       if (this.drag && rank(event.card) > 1 && this.selected.card === event.card) {
         this.drag.lost.set(event.dst, performance.now())
       }
     }
     this.highlight()
+    return landing
   }
   paintDiscard(hand, drawing) {
     const pile = srcEl(4)

@@ -220,7 +220,7 @@ class Room:
         ):
             card = p.hand.top(src)
             if card is not None:
-                drag = {"card": card, "x": x, "y": y}
+                drag = {"src": src, "card": card, "x": x, "y": y}
         if p.drag == drag:
             return
         p.drag = drag
@@ -369,8 +369,13 @@ class Room:
                 and not p.drag
                 and 0 < p.due - now() <= BOT_REACH
             ):
-                _, dst, card, _ = p.plan
-                p.drag = {"card": card, "dst": dst, "ms": round((p.due - now()) * 1000)}
+                src, dst, card, _ = p.plan
+                p.drag = {
+                    "src": src,
+                    "card": card,
+                    "dst": dst,
+                    "ms": round((p.due - now()) * 1000),
+                }
                 self.sync()
             if p.bot and p.due < now():
                 self.bot_step(p)

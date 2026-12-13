@@ -27,8 +27,17 @@ with sync_playwright() as pw:
       board.update({players,lanes,delay:0},hand);
       if(!document.querySelector('.discard.deep'))throw Error('missing discard stack depth');
       window.preview = enabled => {
-        for(let i=1;i<4;i++)players[i].drag=enabled?{card:lanes[i],dst:i+3,ms:340}:null;
+        for(let i=1;i<4;i++) {
+          const src=[null,3,0,4][i];
+          players[i].drag=enabled?{src,card:players[i].cards[src],dst:i+3,ms:340}:null;
+        }
         board.update({players,lanes,delay:0},hand);
+      };
+      window.land = () => {
+        players.forEach(p=>p.drag=null);
+        const next=lanes.slice();
+        next[14]=4;
+        board.update({players,lanes:next,delay:0},hand,{kind:'move',who:'b',src:3,dst:17,card:3,losers:[]});
       };
       await document.fonts.ready
     }""")
@@ -103,12 +112,40 @@ with sync_playwright() as pw:
           preview(true);
           const cards=[...document.querySelectorAll('.remote-card')];
           if(cards.length!==3)throw Error('expected 3 remote cards');
-          const origins=cards.map(card=>{
+          function same(a,b,msg){
+            if(['left','top','width','height'].some(k=>Math.abs(a[k]-b[k])>.6)){
+              throw Error(`${msg}: ${JSON.stringify(a)} vs ${JSON.stringify(b)}`);
+            }
+          }
+          function sample(face,t){
+            const animation=face.flight ??= face.getAnimations()[0];
+            animation.pause();
+            animation.currentTime=t;
+            return face.getBoundingClientRect();
+          }
+          for(const [i,card] of cards.entries()){
             if(getComputedStyle(card).pointerEvents!=='none')throw Error('blocking remote card');
-            const frame=card.getAnimations()[0].effect.getKeyframes()[0];
-            return [frame.left,frame.top].join(',');
-          });
-          if(origins.join('|')!=='0%,50%|50%,0%|100%,50%') throw Error('wrong origin '+origins);
+            const seat=['left','top','right'][i], src=[3,0,4][i];
+            const slot=document.querySelector(`.rival.${seat} [data-rival-src="${src}"] .face`);
+            const face=card.querySelector('.face');
+            if(face.outerHTML!==slot.outerHTML)throw Error('wrong card');
+            same(sample(face,0),slot.getBoundingClientRect(),'wrong start '+seat);
+            const pile=document.querySelector(`[data-dst="${i+4}"] .face`);
+            same(sample(face,340),pile.getBoundingClientRect(),'wrong target '+seat);
+          }
+          // The accepted cell can change while a preview is still rotating.
+          const inFlight=sample(cards[0].firstElementChild,92);
+          land();
+          const landed=document.querySelector('[data-dst="17"] .face');
+          const target=landed.parentElement.getBoundingClientRect();
+          same(sample(landed,0),inFlight,'jump on accept');
+          same(sample(landed,115),target,'wrong corrected pile');
+          preview(false);
+          land(); // Tap-to-play, no prior drag.
+          const tap=document.querySelector('[data-dst="17"] .face');
+          const source=document.querySelector('.rival.left [data-rival-src="3"]');
+          same(sample(tap,0),source.getBoundingClientRect(),'wrong tap start');
+          same(sample(tap,210),target,'wrong tap target');
           preview(false);
           if(document.querySelector('.remote-card'))throw Error('stale preview');
         }""")

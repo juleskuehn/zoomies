@@ -359,7 +359,7 @@ def test_only_shared_exposed_cards_are_previewed():
         a, {"op": "aim", "src": 0, "dst": 3, "x": 12, "y": 14, "round": 0, "card": 33}
     )
     assert received == [
-        {"motion": a.id, "drag": {"card": 0, "x": 12, "y": 14}, "round": 0}
+        {"motion": a.id, "drag": {"src": 0, "card": 0, "x": 12, "y": 14}, "round": 0}
     ]
     assert not a.intent
     room.move(a, 0, 3, 0, 0)
@@ -382,7 +382,7 @@ def test_bot_preview_precedes_commit_and_is_not_a_reservation(monkeypatch):
     dst = bot.plan[1]
     t = bot.due - 0.25
     room.tick()
-    assert bot.drag == {"card": 30, "dst": dst, "ms": 250}
+    assert bot.drag == {"src": 3, "card": 30, "dst": dst, "ms": 250}
     assert not any(room.lanes)
     room.move(a, 3, dst, 0, 0)
     t = bot.due + 0.01

@@ -832,6 +832,8 @@ body.play {
   height: 100%;
   aspect-ratio: auto;
   min-height: 0;
+}
+.table .lane, .remote-card {
   --pw: min(21cqw, 15.7cqh, 98px);
   font-size: calc(var(--pw) * 0.67);
 }
@@ -839,11 +841,9 @@ body.play {
   position: absolute;
   pointer-events: none;
   z-index: 1;
-  --size: min(17cqw, 12.6cqh, 80px);
-  font-size: calc(var(--size) * 0.67);
-  width: var(--size);
-  transform: translate(-50%, -50%) rotate(-5deg);
-  opacity: 0.38;
+  width: var(--pw);
+  transform: translate(-50%, -50%);
+  opacity: 0.62;
   transition:
     left 85ms linear,
     top 85ms linear;

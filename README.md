@@ -13,7 +13,11 @@ pip install -r requirements.txt
 python server.py
 ```
 
-Open http://localhost:8080. Set `PORT` to change the port. For two players use independent browser windows or a phone and laptop. Pick **Create room**, then add bots or tap the room code to copy an invitation. **Browse rooms** also accepts private codes. The profile in the upper left edits the nickname and portrait. The speaker button toggles audio and haptics together. Vibration depends on browser/device support; iOS Safari generally does not offer the Vibration API.
+Open http://localhost:8080. Set `PORT` to change the port. For two players use independent browser windows or a phone and laptop. Pick **Create room**, then add bots or use the share icon for a QR code, native sharing (where available), or a link. Tapping the room code also copies the link. **Browse rooms** also accepts private codes. The profile in the upper left edits the nickname and portrait. The speaker button toggles audio and haptics together. Vibration depends on browser/device support; iOS Safari generally does not offer the Vibration API.
+
+**Quick play** deals a private game against three medium bots by default. Tap the same spot twice to use the last settings. Bot count, difficulty and room privacy are remembered on this device. For a guided hand, open **? → Try a practice hand**.
+
+On HTTPS or localhost the app supports home-screen installation. On iPhone use Safari → Share → Add to Home Screen; in Chrome on Android use the browser menu → Install app / Add to Home screen. After the first complete download you can practice offline. Live games (including bots) require the server. Use a stable address for installation; a temporary tunnel can expire.
 
 ### Docker and phone testing
 
@@ -31,6 +35,9 @@ Visit `http://<host-LAN-IP>:8080` on the phone using the same Wi-Fi. Open the ho
 `render.yaml` is a [Render Blueprint](https://render.com/docs/blueprint-spec) for one Docker web service on the [free plan](https://render.com/docs/free). Push this directory as the repository root, then create a Blueprint from that repository. Render supplies `PORT` and HTTPS. Free instances can sleep after 15 minutes of inactivity and take time to wake up. Rooms and scores live only in RAM and disappear on restart, sleep or redeploy. Use a single process and instance. Behind another proxy, preserve `Host` and forward WebSocket upgrades on `/ws`.
 
 ## Rules
+
+- A Dog Bowl lasts five rounds. The first deal closes the room to new players, but reconnects work. Only cumulative points determine the podium. Ties share a place; crown and bone counts are decorations. **New championship** keeps the roster and resets points. **Back to room** clears scores and reopens the lobby (with confirmation mid-series).
+- One card left for another player at the finish earns a Photo finish callout. Rapid scoring plays trigger a combo, not bonus points. On the results screen or podium, tap another dog to send a paw-five, once per recipient per round.
 
 - Empty your ten-card reserve before anyone else. Play a single exposed card at a time, by dragging or tapping a card then a destination. A vacated personal stack immediately takes a card from the reserve.
 - The shared table starts empty. Every 1 starts a new pile anywhere on the shared table, even if another player drops the same color at the same time. Each 1 snaps to the closest open spot on an invisible 4×4 grid and stays there. Bots pick random open spots. Each deck is independently shuffled. Only the actual top card shows. Build on a matching color by one, up to 10. For 2–10 the first valid drop received by the server wins the spot. Opponents’ exposed cards turn and grow from their actual seats. The landing follows the confirmed pile, even if two 1s aimed at the same spot. Other players only see your drag over the shared felt, never inside your own hand. These previews do not reserve a pile or block taps. Reduced-motion mode hides them. A pile pulses when you and an opponent both target it. A playable hand card gets a slow glow after three seconds. If a competing play lands mid-drag, you can redirect the card or release on that pile for a puff and snap-back. A close finish gives the winner a short chime and sparkle. The speaker button silences both audio and vibration. Each shared play adds one point to your cumulative score. Round scores appear first, then count up into the running totals. The crown goes to the first player out and the bone goes to everyone tied for the highest positive round score. You can win both!
@@ -51,6 +58,8 @@ pip install pytest playwright
 python -m pytest -q
 # Two clients with controlled opening hands on a temporary server:
 CHROMIUM=/usr/bin/chromium python tests/mobile.py
+# Controlled five-round championship (also requires Playwright WebKit):
+CHROMIUM=/usr/bin/chromium python tests/championship.py
 # With the normal server running:
 CHROMIUM=/usr/bin/chromium python tests/layout.py
 ```

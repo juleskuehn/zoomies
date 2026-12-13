@@ -187,8 +187,12 @@ async function copy() {
     dialog.querySelector('input').select()
   }
 }
+// iOS can withhold audio activation until the tap completes, even when
+// pointerdown fired. Capture touchend before a card handler changes the UI.
 document.addEventListener('pointerdown', unlock, { passive: true })
+document.addEventListener('touchend', unlock, { capture: true, passive: true })
 document.addEventListener('click', (e) => {
+  unlock()
   if (e.target === dialog) dialog.close()
   const b = e.target.closest('button[data-op]')
   if (!b) return

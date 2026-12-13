@@ -40,7 +40,10 @@ let ctx
 export function unlock() {
   if (localStorage.mute || !window.AudioContext) return
   ctx ||= new AudioContext()
-  if (ctx.state === 'suspended') ctx.resume()
+  // WebKit can also interrupt an already-running context on backgrounding.
+  if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
+    ctx.resume().catch(() => {}) // Retry on the next user gesture if activation was denied.
+  }
 }
 export function sound(name) {
   if (!ctx || localStorage.mute) return

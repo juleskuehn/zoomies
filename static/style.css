@@ -668,11 +668,26 @@ body.play {
   --pw: min(21cqw, 15.7cqh, 98px);
   font-size: calc(var(--pw) * 0.67);
 }
+.remote-card {
+  position: absolute;
+  pointer-events: none;
+  z-index: 1;
+  --size: min(17cqw, 12.6cqh, 80px);
+  font-size: calc(var(--size) * 0.67);
+  width: var(--size);
+  transform: translate(-50%, -50%) rotate(-5deg);
+  opacity: 0.38;
+  transition:
+    left 85ms linear,
+    top 85ms linear;
+  filter: drop-shadow(0 4px 2px #10253480);
+}
 .lane .pile {
   width: var(--pw);
   pointer-events: none;
   position: relative;
 }
+.discard.deep::before,
 .lane.deep .pile::before,
 .reserve::before {
   content: '';
@@ -772,6 +787,11 @@ body.play {
   display: flex;
   gap: var(--gap);
   align-items: end;
+}
+.stock .discard .under {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 .stock .discard:disabled {
   visibility: hidden;

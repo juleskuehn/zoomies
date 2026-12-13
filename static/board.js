@@ -1,3 +1,4 @@
+import { Ghosts } from './ghosts.js'
 import { icon, dog, face, esc, color, rank, cardName, sound, buzz } from './ui.js'
 const $ = (s) => document.querySelector(s)
 const srcEl = (i) => $(`[data-src="${i}"]`)
@@ -80,6 +81,7 @@ export class Board {
         <div class="stock"><button class="slot discard" data-src="4"></button><button class="wood" aria-label="Draw three"></button></div>
       </div>
     </section><div class="countdown"></div>`
+    this.ghosts = new Ghosts(main.querySelector('.lanes'), this.id)
     const on = (el, name, cb) => el.addEventListener(name, cb, { signal: this.ctrl.signal })
     on(main, 'pointerdown', (e) => this.down(e))
     on(window, 'pointermove', (e) => this.move(e))
@@ -96,12 +98,14 @@ export class Board {
     })
   }
   destroy() {
+    this.ghosts.clear()
     this.ctrl.abort()
     clearInterval(this.timer)
     for (const hint of this.hints.values()) clearTimeout(hint.timer)
     this.clear()
   }
   reset() {
+    this.ghosts.clear()
     this.pending = false
     this.clear()
   }
@@ -127,6 +131,7 @@ export class Board {
       this.timer = setInterval(update, 65)
       update()
     }
+    this.ghosts.update(room.players)
     const rivals = room.players.filter((p) => p.id !== this.id)
     paint(
       $('.rivals'),
@@ -163,8 +168,7 @@ export class Board {
     const points = room.players.find((p) => p.id === this.id).played
     paint($('#total'), `+${points}`)
     paint(srcEl(3), (h.reserve == null ? '' : face(h.reserve)) + `<label>Reserve <b>${h.left}</b></label>`)
-    paint(srcEl(4), h.discard == null ? '' : face(h.discard))
-    srcEl(4).disabled = h.discard == null
+    this.paintDiscard(h, event?.who === this.id && event.kind === 'draw')
     paint($('.wood'), `<div class="back">${icon('turn')}<span>${h.wood}</span></div><label>Wood</label>`)
     $('.wood').setAttribute('aria-label', `Draw three · ${h.wood} left`)
     for (let i = 0; i < 5; i++) {
@@ -181,7 +185,6 @@ export class Board {
       this.pending = false
       if (event.kind === 'draw') {
         sound('draw')
-        pulse(srcEl(4), [{ transform: 'translateX(75%) rotate(6deg)' }, { transform: 'none' }], 155)
       } else {
         const target = dstEl(event.dst)
         if (event.losers.length) this.winRace(event.dst)
@@ -207,6 +210,34 @@ export class Board {
       }
     }
     this.highlight()
+  }
+  paintDiscard(hand, drawing) {
+    const pile = srcEl(4)
+    const previous = pile.querySelector('.face:not(.under)')
+    paint(pile, hand.discard == null ? '' : face(hand.discard))
+    pile.classList.toggle('deep', hand.used > 1)
+    pile.disabled = hand.discard == null
+    if (!drawing || pile.disabled || reduced()) return
+    const incoming = pile.querySelector('.face:not(.under)')
+    // Animate just the incoming card, never the pile or its tap target.
+    // The previous top remains in place until the new card covers it.
+    pile.querySelector('.under')?.remove()
+    let under
+    if (previous && hand.used > 1) {
+      under = previous.cloneNode(true)
+      under.classList.add('under')
+      under.setAttribute('aria-hidden', 'true')
+      pile.prepend(under)
+    }
+    const flip = incoming.animate(
+      [
+        { transform: 'translateX(96%) rotateY(78deg) rotate(5deg)' },
+        { transform: 'translate(40%, -7%) rotateY(30deg) rotate(4deg)' },
+        { transform: 'none' },
+      ],
+      { duration: 190, easing: 'ease-out' },
+    )
+    flip.onfinish = flip.oncancel = () => under?.remove()
   }
   hint(src, card) {
     const previous = this.hints.get(src)
@@ -359,11 +390,22 @@ export class Board {
     }
     const dst = this.destination(document.elementFromPoint(x, y), x, y)
     const aim = dst >= 3 && this.legal(dst) ? dst : undefined
-    if (!d.reaching || aim !== this.selected.aim) {
-      d.reaching = true
+    const grid = this.ghosts.grid.getBoundingClientRect()
+    const inside = x >= grid.left && x <= grid.right && y >= grid.top && y <= grid.bottom
+    const now = performance.now()
+    // Send precise target changes immediately, sampled positions in between.
+    const changed = aim !== this.selected.aim
+    if (changed || inside !== d.inside || (inside && now - d.sent >= 80)) {
+      d.inside = inside
+      d.sent = now
       this.selected.aim = aim
-      if (rank(this.selected.card) > 1) this.send('aim', { src: this.selected.src, dst: aim ?? -1 })
-      this.highlight()
+      const sample = { src: this.selected.src, dst: aim ?? -1 }
+      if (inside) {
+        sample.x = Math.round((1000 * (x - grid.left)) / grid.width)
+        sample.y = Math.round((1000 * (y - grid.top)) / grid.height)
+      }
+      this.send('aim', sample)
+      if (changed) this.highlight()
     }
     this.ghost.style.transform = `translate(${x}px,${y}px) translate(-50%,-74%) rotate(4deg)`
   }

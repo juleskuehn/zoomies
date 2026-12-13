@@ -334,3 +334,58 @@ def test_only_a_close_bot_finish_is_a_race(monkeypatch, remaining, expected):
     assert events[-1]["losers"] == ([b.id] if expected else [])
     assert b.plan is None and b.hand.played == 0
     rooms.clear()
+
+
+def test_only_shared_exposed_cards_are_previewed():
+    a, b = Player("A", 0), Player("B", 1)
+    room = Room(a)
+    room.add(b)
+    room.phase = "play"
+    a.hand = Hand([12, 27], [[0], [15], [17]], [30, 28, 14])
+    b.hand = Hand.deal()
+    received = []
+    b.send = lambda **msg: received.append(msg)
+    for src, x, y in (
+        (0, None, None),
+        (1, 0, 1001),
+        (1, True, 40),
+        (4, 0, 0),
+        (5, 0, 0),
+    ):
+        handle(a, {"op": "aim", "src": src, "x": x, "y": y, "round": 0})
+        assert a.drag is None
+    assert not received
+    handle(
+        a, {"op": "aim", "src": 0, "dst": 3, "x": 12, "y": 14, "round": 0, "card": 33}
+    )
+    assert received == [
+        {"motion": a.id, "drag": {"card": 0, "x": 12, "y": 14}, "round": 0}
+    ]
+    assert not a.intent
+    room.move(a, 0, 3, 0, 0)
+    assert room.lanes[0] == 1 and not a.drag
+    assert received[-1]["room"]["players"][0]["drag"] is None
+    rooms.clear()
+
+
+def test_bot_preview_precedes_commit_and_is_not_a_reservation(monkeypatch):
+    t = 12
+    monkeypatch.setattr("server.now", lambda: t)
+    a, bot = Player("A", 0), Player("B", 1, True)
+    room = Room(a)
+    room.add(bot)
+    a.hand = Hand([6, 0], [[9], [29], [15]], [])
+    bot.hand = Hand([6, 30], [[9], [29], [15]], [])
+    room.phase = "play"
+    room.tick()
+    assert bot.drag is None
+    dst = bot.plan[1]
+    t = bot.due - 0.25
+    room.tick()
+    assert bot.drag == {"card": 30, "dst": dst, "ms": 250}
+    assert not any(room.lanes)
+    room.move(a, 3, dst, 0, 0)
+    t = bot.due + 0.01
+    room.tick()
+    assert bot.drag is None and room.lanes[dst - 3] == 1 and room.lanes.count(31) == 1
+    rooms.clear()

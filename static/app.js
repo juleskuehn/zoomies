@@ -63,6 +63,7 @@ function connect() {
       if (screen === 'browse') renderList()
     }
     if (m.error) toast(m.error)
+    if (m.motion && room?.round === m.round) board?.ghosts.show(m.motion, m.drag)
     if (m.race != null && room?.round === m.round) board?.winRace(m.race)
     if ('reject' in m) board?.reject(m.reject)
     if ('room' in m) {

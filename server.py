@@ -58,6 +58,7 @@ class Player:
         self.queue = None
         self.gone = now()
         self.intent = None
+        self.drag = None
         self.plan = None
         self.due = 0
 
@@ -82,6 +83,7 @@ class Player:
                 left=len(self.hand.reserve),
                 played=self.hand.played,
                 aim=self.intent.dst if self.intent else None,
+                drag=self.drag,
             )
         return data
 
@@ -136,7 +138,7 @@ class Room:
 
     def remove(self, p):
         self.players.remove(p)
-        p.room = p.intent = None
+        p.room = p.intent = p.drag = None
         p.send(room=None)
         humans = [q for q in self.players if not q.bot]
         if not humans:
@@ -181,7 +183,7 @@ class Room:
         self.stall = None
         for p in self.players:
             p.hand = Hand.deal()
-            p.intent = p.plan = None
+            p.intent = p.plan = p.drag = None
             p.due = self.start + random.uniform(0.1, 0.65) * LEVELS[self.level][0]
         self.sync()
         listing()
@@ -191,12 +193,33 @@ class Room:
         self.winner = winner
         for p in self.players:
             p.score += p.hand.played
-            p.intent = p.plan = None
+            p.intent = p.plan = p.drag = None
 
     def draw(self, p):
-        p.intent = None
+        p.intent = p.drag = None
         p.hand.draw()
         self.sync({"kind": "draw", "who": p.id})
+
+    def preview(self, p, src, x, y):
+        # Only the exposed card currently over the shared felt is public.
+        # Moving it between cells does not require a full room/hand snapshot.
+        drag = None
+        if (
+            src in SOURCES
+            and type(x) is int
+            and type(y) is int
+            and 0 <= x <= 1000
+            and 0 <= y <= 1000
+        ):
+            card = p.hand.top(src)
+            if card is not None:
+                drag = {"card": card, "x": x, "y": y}
+        if p.drag == drag:
+            return
+        p.drag = drag
+        for q in self.players:
+            if q is not p and not q.bot:
+                q.send(motion=p.id, drag=drag, round=self.round)
 
     def aim(self, p, src, dst=-1):
         # Track the reach separately from hovering. Crossing other cells or
@@ -239,7 +262,7 @@ class Room:
             winner.send(race=dst, round=self.round)
 
     def move(self, p, src, dst, card, version):
-        reach, p.intent = p.intent, None
+        reach, p.intent, p.drag = p.intent, None, None
         # An opening is an allocation, never a contest. Two drags or bot
         # plans can have the same stale cell; allocate on the server at commit.
         if (
@@ -269,7 +292,7 @@ class Room:
                     # Only the last part of a bot's thinking time is a reach.
                     if q.due - t <= BOT_REACH:
                         losers.append(q.id)
-                    q.intent = q.plan = None
+                    q.intent = q.plan = q.drag = None
                 elif q.intent and q.intent.dst == dst:
                     q.intent.dst = None
             if not losers and not p.bot:
@@ -331,6 +354,17 @@ class Room:
             if p.intent and now() - p.intent.started > 3:
                 p.intent = None
                 self.sync()
+            # Reveal only public bot moves, once, during the final reach.
+            if (
+                p.bot
+                and p.plan
+                and p.plan[1] >= STACKS
+                and not p.drag
+                and 0 < p.due - now() <= BOT_REACH
+            ):
+                _, dst, card, _ = p.plan
+                p.drag = {"card": card, "dst": dst, "ms": round((p.due - now()) * 1000)}
+                self.sync()
             if p.bot and p.due < now():
                 self.bot_step(p)
                 if self.phase != "play":
@@ -384,8 +418,10 @@ def handle(p, msg):
         if not all(type(v) is int for v in (src, dst, card, ver)):
             return
         if op == "aim":
+            r.preview(p, src, msg.get("x"), msg.get("y"))
             r.aim(p, src, dst)
         elif op == "miss":
+            r.preview(p, -1, None, None)
             r.confirm_miss(p, p.intent, src, dst, card, ver)
             r.aim(p, -1)
         elif op == "draw":
@@ -478,7 +514,7 @@ async def socket(request):
         if task:
             task.cancel()
         if p and p.ws is ws:
-            p.ws = p.queue = p.intent = None
+            p.ws = p.queue = p.intent = p.drag = None
             p.gone = now()
             if p.room:
                 p.room.sync()

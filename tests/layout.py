@@ -16,8 +16,16 @@ with sync_playwright() as pw:
       const board=new Board(document.querySelector('main'),()=>{},'a');
       const players=[0,1,4,5].map((avatar,i)=>({avatar,id:'abcd'[i],left:10,played:0,online:true,name:'LongNickname'}));
       const lanes=[31,11,6,31,13,20,25,21,33,36,29,8,31,2,19,31];
-      board.update({players,lanes,delay:0},
-        {stacks:[[36,25,14,3],[11],[32]],reserve:31,left:10,wood:24,discard:4});
+      const hand={stacks:[[36,25,14,3],[11],[32]],reserve:31,left:10,wood:24,discard:4,used:1};
+      board.update({players,lanes,delay:0},hand);
+      if(document.querySelector('.discard.deep'))throw Error('single discard has stack depth');
+      hand.used=3;
+      board.update({players,lanes,delay:0},hand);
+      if(!document.querySelector('.discard.deep'))throw Error('missing discard stack depth');
+      window.preview = enabled => {
+        for(let i=1;i<4;i++)players[i].drag=enabled?{card:lanes[i],dst:i+3,ms:340}:null;
+        board.update({players,lanes,delay:0},hand);
+      };
       await document.fonts.ready
     }""")
     for w, h in [
@@ -61,6 +69,22 @@ with sync_playwright() as pw:
             assert active == ([] if index == 1 else [index + 3]), (w, h, index, active)
         page.mouse.up()
         assert not page.locator(".lane.valid").count()
+        page.evaluate("""()=>{
+          preview(true);
+          const cards=[...document.querySelectorAll('.remote-card')];
+          if(cards.length!==3)throw Error('expected 3 remote cards');
+          const origins=cards.map(card=>{
+            if(getComputedStyle(card).pointerEvents!=='none')throw Error('blocking remote card');
+            const frame=card.getAnimations()[0].effect.getKeyframes()[0];
+            return [frame.left,frame.top].join(',');
+          });
+          if(origins.join('|')!=='0%,50%|50%,0%|100%,50%') throw Error('wrong origin '+origins);
+          preview(false);
+          if(document.querySelector('.remote-card'))throw Error('stale preview');
+        }""")
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate("preview(true)")
+    assert page.locator(".remote-card").count() == 0
     browser.close()
     print(
         "All 16 shared cards and six hand positions fit and are tappable at seven viewport sizes"

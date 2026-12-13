@@ -134,19 +134,40 @@ with test_server() as url, sync_playwright() as pw:
     # Both attempt to open on exactly the same square. The second 1 must
     # take the closest unused spot instead of overwriting or sorting the first.
     for p in (a, b):
-        expect(p.locator(".lanes .face")).to_have_count(0)
+        expect(p.locator(".lane .face")).to_have_count(0)
         held(p, "Green 1", 12)
         target(p, 12)
+    for p in (a, b):
+        expect(p.locator(".remote-card .c3 b")).to_have_text("1")
+        expect(p.locator(".lane .face")).to_have_count(0)
+        assert cell(p, 12).evaluate(
+            "el=>{const r=el.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2).closest('button')===el}"
+        )
     touch(a, "End")
     check(b, 12, "Green 1")
+    expect(b.locator(".remote-card")).to_have_count(0)
     assert not b.evaluate("cues.some(c=>c.includes('flying'))")
     touch(b, "End")
     for p in (a, b):
-        expect(p.locator(".lanes .face")).to_have_count(2)
+        expect(p.locator(".lane .face")).to_have_count(2)
         check(p, 12, "Green 1")
         check(p, 13, "Green 1")
         expect(p.locator(".lanes img")).to_have_count(0)
         expect(p.locator("#total")).to_have_text("+1")
+
+    # Previews follow the other phone; returning to private space and
+    # canceling clear the ghost without placing a card.
+    held(a, "Green 2", 12)
+    expect(b.locator(".remote-card .c3 b")).to_have_text("2")
+    touch(a, "Move", cell(a, 13))
+    b.wait_for_function(
+        "parseFloat(document.querySelector('.remote-card').style.left)>30"
+    )
+    touch(a, "Move", a.locator(".divider"))
+    expect(b.locator(".remote-card")).to_have_count(0)
+    touch(a, "End")
+    check(b, 12, "Green 1")
+    check(b, 13, "Green 1")
 
     # A third opening by tap, arbitrarily across the board.
     a.locator('.stacks [aria-label="Yellow 1"]').tap()
@@ -196,11 +217,29 @@ with test_server() as url, sync_playwright() as pw:
         check(p, 13, "Green 2")
     deck = b.locator(".wood").bounding_box()
     expect(b.locator(".wood span")).to_have_text("27")
+    # Record the live flip rather than relying on a screenshot at exactly 95 ms.
+    b.evaluate("""()=>{
+      window.flips=[];
+      const pile = document.querySelector('.discard');
+      new MutationObserver(()=>{
+        const under=pile.querySelector('.under');
+        const front=pile.querySelector('.face:not(.under)');
+        if (under && front.getAnimations().length) {
+          flips.push([under.innerText.trim(),front.innerText.trim(),getComputedStyle(under).position]);
+        }
+      }).observe(pile,{childList:true});
+    }""")
     for left in [24, 21, 18, 15, 12, 9, 6, 3, 0, 24]:
         b.locator(".wood").tap()
         expect(b.locator(".wood span")).to_have_text(str(left))
         assert b.locator(".wood").bounding_box() == deck
-        expect(b.locator(".discard .face")).to_be_visible()
+        expect(b.locator(".discard .face:not(.under)")).to_be_visible()
+        expect(b.locator(".discard.deep")).to_have_count(1)
+    expect(b.locator(".discard .under")).to_have_count(0)
+    flips = b.evaluate("flips")
+    assert len(flips) >= 9 and all(
+        old != new and position == "absolute" for old, new, position in flips
+    ), flips
     tap(a, "leave")
     tap(a, "leaveNow")
     expect(b.locator('[data-op="bot"]')).to_have_count(1)

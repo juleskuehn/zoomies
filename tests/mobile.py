@@ -83,6 +83,11 @@ with test_server() as url, sync_playwright() as pw:
         """)
         p.goto(url)
         p.wait_for_timeout(250)
+    for op, panel in (("create", ".room-head"), ("browse", "#join")):
+        tap(a, op)
+        expect(a.locator(panel)).to_be_visible()
+        a.touchscreen.tap(5, 220)
+        expect(a.locator(".welcome")).to_be_visible()
     tap(b, "profile")
     tap(b, "dog:4")
     b.locator("#edit input").fill("Second")

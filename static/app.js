@@ -215,6 +215,11 @@ document.addEventListener('touchend', unlock, { capture: true, passive: true })
 document.addEventListener('click', (e) => {
   unlock()
   if (e.target === dialog) dialog.close()
+  if (e.target === main || e.target === document.body) {
+    if (screen === 'browse') openScreen('home')
+    else if (screen === 'lobby') send('leave')
+    return
+  }
   const b = e.target.closest('button[data-op]')
   if (!b) return
   let [op, v] = b.dataset.op.split(':')

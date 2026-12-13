@@ -1289,29 +1289,42 @@ body.play {
 }
 
 /* reactions.png: each breed has rest / blink / wink / pant / laugh / grin. */
+/* Crop an actual decoded image. WebKit can drop a changing CSS
+   background when seats are rebuilt for Ready or for the podium. */
 .dog.reaction {
+  position: relative;
   display: inline-block;
   aspect-ratio: 6 / 5;
-  background: url('art/reactions.png') 0 calc(var(--breed) * 20%) / 600% 600% no-repeat;
-  image-rendering: pixelated;
+  overflow: hidden;
+  background: transparent;
+  appearance: none;
+  flex: none;
+}
+.reaction img {
+  position: absolute;
+  top: calc(-100% * var(--breed));
+  left: 0;
+  width: 600%;
+  height: 600%;
+  pointer-events: none;
   animation: curious 5.4s steps(1) var(--offset) infinite;
 }
-.dog.happy {
-  background-position-x: 80%;
+.happy img {
+  left: -400%;
   animation-name: cheer;
   animation-duration: 3s;
 }
 @keyframes curious {
-  0%, 18%, 40%, 56%, 79% { background-position-x: 0; }
-  15%, 76% { background-position-x: 20%; }
-  36%, 51% { background-position-x: 60%; }
-  44% { background-position-x: 40%; }
+  0%, 18%, 40%, 56%, 79% { left: 0; }
+  15%, 76% { left: -100%; }
+  36%, 51% { left: -300%; }
+  44% { left: -200%; }
 }
 @keyframes cheer {
-  0%, 23%, 59%, 88% { background-position-x: 80%; }
-  14%, 32%, 67%, 96% { background-position-x: 100%; }
-  43%, 74% { background-position-x: 60%; }
-  50% { background-position-x: 40%; }
+  0%, 23%, 59%, 88% { left: -400%; }
+  14%, 32%, 67%, 96% { left: -500%; }
+  43%, 74% { left: -300%; }
+  50% { left: -200%; }
 }
 button.reaction {
   padding: 0;

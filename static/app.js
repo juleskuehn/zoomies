@@ -14,25 +14,35 @@ let me,
   ws,
   ready = false,
   invite = new URL(location).searchParams.get('room')
-let toastTimer, avatar
-function toast(text) {
+let toastTimer, startTimer, avatar
+function toast(text, duration = 2300) {
   const t = document.querySelector('#toast')
   t.textContent = text
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => (t.textContent = ''), 2300)
+  toastTimer = setTimeout(() => (t.textContent = ''), duration)
 }
 function send(op, args = {}) {
-  if (ready && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ op, round: room?.round, ...args }))
-  else {
+  if (ready && ws.readyState === WebSocket.OPEN) {
+    ws.send(JSON.stringify({ op, round: room?.round, ...args }))
+    // Mobile sockets sometimes still look open after the phone wakes up.
+    if (op === 'start' && !startTimer) {
+      startTimer = setTimeout(() => ws.close(), 6000)
+    }
+  } else {
     board?.reset()
-    toast('Connecting…')
+    toast('Connecting… Please try again in a moment.')
   }
+}
+function clearStartTimer() {
+  clearTimeout(startTimer)
+  startTimer = null
 }
 function connect() {
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`)
   ws.onopen = () => ws.send(JSON.stringify({ ...profile, token: sessionStorage.token }))
   ws.onclose = (e) => {
     ready = false
+    clearStartTimer()
     board?.reset()
     if (e.code === 4001) {
       delete sessionStorage.token
@@ -50,8 +60,13 @@ function connect() {
       sessionStorage.token = m.token
       toast('')
       if (!m.active) {
-        if (room) openScreen('home')
+        const expired = room || sessionStorage.roomCode
         room = null
+        delete sessionStorage.roomCode
+        if (expired) {
+          openScreen('home')
+          if (!invite) toast('That room is no longer available. Create a room or join another one.', 6000)
+        }
         if (invite) {
           send('join', { code: invite })
           invite = null
@@ -63,13 +78,16 @@ function connect() {
       rooms = m.rooms
       if (screen === 'browse') renderList()
     }
-    if (m.error) toast(m.error)
+    if (m.error || m.room?.phase === 'play' || m.room === null) clearStartTimer()
+    if (m.error) toast(m.error, 5500)
     if (m.motion && room?.round === m.round) board?.ghosts.show(m.motion, m.drag)
     if (m.race != null && room?.round === m.round) board?.winRace(m.race)
     if ('reject' in m) board?.reject(m.reject)
     if ('room' in m) {
       const previous = room
       room = m.room
+      if (room) sessionStorage.roomCode = room.code
+      else delete sessionStorage.roomCode
       const next = room?.phase || 'home'
       if (next === 'result' && previous?.phase === 'play') {
         const landing = board?.update(room, m.hand, m.event)
@@ -147,7 +165,13 @@ function openScreen(next) {
       main.innerHTML = `<section class="panel results"><div class="scoreboard"></div><div class="result-actions"></div></section>`
     }
     renderScores(main.querySelector('.scoreboard'), room, me, playerRow)
-    main.querySelector('.result-actions').innerHTML = resultActions()
+    // Don't replace a button under a finger when another guest signals Ready.
+    const controls = main.querySelector('.result-actions')
+    const actions = resultActions()
+    if (controls._html !== actions) {
+      controls.innerHTML = actions
+      controls._html = actions
+    }
   }
 }
 function playerRow(p, end, award = '') {

@@ -598,7 +598,11 @@ dialog .mini {
   color: white;
   padding: 10px 19px;
   border-radius: 8px;
-  white-space: nowrap;
+  width: max-content;
+  max-width: min(92vw, 420px);
+  text-align: center;
+  overflow-wrap: anywhere;
+  pointer-events: none;
 }
 @media (max-width: 560px) {
   .menu {

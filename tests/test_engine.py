@@ -428,3 +428,23 @@ def test_ready_is_optional_and_scoped_to_the_finished_round():
     handle(guest, signal)
     assert not guest.ready
     rooms.clear()
+
+
+def test_rematch_reports_missing_and_disconnected_players():
+    host, guest = Player("Host", 0), Player("Scout", 1)
+    replies = []
+    host.send = lambda **msg: replies.append(msg)
+    handle(host, {"op": "start"})
+    assert replies[-1]["room"] is None and "join another" in replies[-1]["error"]
+    host.ws = guest.ws = object()
+    room = Room(host)
+    room.add(guest)
+    room.begin()
+    room.finish(host.id)
+    guest.ws = None
+    handle(host, {"op": "start"})
+    assert room.phase == "result" and "Scout" in replies[-1]["error"]
+    guest.ws = object()
+    handle(host, {"op": "start"})
+    assert room.phase == "play" and room.round == 2
+    rooms.clear()

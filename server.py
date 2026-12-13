@@ -35,6 +35,8 @@ LEVELS = [(1.8, 3, 5), (1.0, 1.8, 3), (0.5, 0.9, 1.6)]
 MIN_DRAG = 0.08
 MISS_WINDOW = 1.25
 BOT_REACH = 0.35
+RECONNECT_SECONDS = 180
+ROOM_UNAVAILABLE = "That room is no longer available. Create a room or join another one."
 
 
 @dataclass
@@ -176,10 +178,13 @@ class Room:
                 p.send(room=data, hand=p.hand.view() if in_round else None, event=event)
 
     def begin(self):
-        if len(self.players) < 2 or not all(
-            p.bot or p.ws is not None for p in self.players
-        ):
+        if len(self.players) < 2:
+            self.owner.send(error="Add a bot or invite a friend to start a round.")
             return
+        for player in self.players:
+            if not player.bot and player.ws is None:
+                self.owner.send(error=f"Waiting for {player.name} to reconnect. Try again when they're back.")
+                return
         self.round += 1
         self.phase = "play"
         self.winner = None
@@ -412,7 +417,9 @@ def handle(p, msg):
             if room:
                 room.add(p)
             else:
-                p.send(error="Room not found")
+                p.send(error=ROOM_UNAVAILABLE)
+        elif op in ("start", "ready", "lobby"):
+            p.send(error=ROOM_UNAVAILABLE, room=None)
         elif op == "profile":
             p.name, p.avatar = profile(msg)
         return
@@ -442,6 +449,9 @@ def handle(p, msg):
             r.move(p, src, dst, card, ver)
         return
     if r.owner != p:
+        if op == "start":
+            p.send(error="Only the room owner can start the next round.")
+            return
         # A signal for the host, never a prerequisite for the next deal.
         if (
             op == "ready"
@@ -546,7 +556,7 @@ async def ticker():
     while True:
         await asyncio.sleep(0.08)
         for token, p in list(people.items()):
-            if p.ws is None and now() - p.gone > 45:
+            if p.ws is None and now() - p.gone > RECONNECT_SECONDS:
                 if p.room:
                     p.room.remove(p)
                 del people[token]

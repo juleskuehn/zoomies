@@ -1,0 +1,58 @@
+# Dog Blitz
+
+A mobile-first, simultaneous card race for 2–4 players. One Python process serves the browser game and owns all rooms. No accounts, database, Node or frontend build step.
+
+## Local play
+
+From this directory, with Python 3.12:
+
+```sh
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements.txt
+python server.py
+```
+
+Open http://localhost:8080. Set `PORT` to change the port. For two players use independent browser windows or a phone and laptop. Pick **Create room**, then add bots or tap the room code to copy an invitation. **Browse rooms** also accepts private codes. The profile in the upper left edits the nickname and portrait. The speaker button toggles audio and haptics together. Vibration depends on browser/device support; iOS Safari generally does not offer the Vibration API.
+
+### Docker and phone testing
+
+On the host, `docker ps` shows published ports. If the development container already publishes port 8080, open the corresponding host port. Otherwise, from this directory **on the host**, run a separate game container:
+
+```sh
+docker build -t dog-blitz .
+docker run --rm -p 8080:8080 dog-blitz
+```
+
+Visit `http://<host-LAN-IP>:8080` on the phone using the same Wi-Fi. Open the host's game at that LAN address too so invite links don't point to `localhost`. Allow local connections in the host firewall if needed. On plain HTTP the clipboard API may be unavailable; in that case the link is shown for manual copying.
+
+### Hosting
+
+`render.yaml` is a [Render Blueprint](https://render.com/docs/blueprint-spec) for one Docker web service on the [free plan](https://render.com/docs/free). Push this directory as the repository root, then create a Blueprint from that repository. Render supplies `PORT` and HTTPS. Free instances can sleep after 15 minutes of inactivity and take time to wake up. Rooms and scores live only in RAM and disappear on restart, sleep or redeploy. Use a single process and instance. Behind another proxy, preserve `Host` and forward WebSocket upgrades on `/ws`.
+
+## Rules
+
+- Empty your ten-card reserve before anyone else. Play a single exposed card at a time, by dragging or tapping a card then a destination. A vacated personal stack immediately takes a card from the reserve.
+- The shared table starts empty. Every 1 starts a new pile anywhere on the shared table, even if another player drops the same color at the same time. Each 1 snaps to the closest open spot on an invisible 4×4 grid and stays there. Bots pick random open spots. Each deck is independently shuffled. Only the actual top card shows. Build on a matching color by one, up to 10. For 2–10 the first valid drop received by the server wins the spot. A pile pulses when you and an opponent both target it. A playable hand card gets a slow glow after three seconds. If a competing play lands mid-drag, you can redirect the card or release on that pile for a puff and snap-back. A close finish gives the winner a short chime and sparkle. The speaker button silences both audio and vibration. Each shared play adds one point to your cumulative score. The crown identifies who emptied their reserve that round.
+- Your three personal stacks count down by one and alternate symbols. Red and blue always have bones; yellow and green always have paws.
+- Tap the purple wood deck to draw three. The deck stays on the far right beside the discard and shows the number of undrawn cards. When fewer than three are left they precede the recycled discard, oldest discard first. For example, with `A B` left and `C D E` discarded in that order, draw `A B C`, exposing `C`, with `D E` left. If there are fewer than three total cards, draw what's available.
+- If nobody can progress through a complete draw cycle, the server tries a one-card cut, then a second cut to reveal skipped cards. If still blocked, it scores the round without a winner.
+- Bots wait at least 1.8 seconds (Easy), 1 second (Medium) or 0.5 seconds (Hard) after spotting a move. Only the final 350 ms count as reaching for a pile. For a human opponent, the server checks for a drag of at least 80 ms that started before the winning play and ended on the same spot within 1.25 s afterward. This affects feedback only; valid plays are never delayed.
+- The owner can start another round with scores intact, return to the lobby, or leave. A disconnected player has 45 seconds to reconnect with the same tab before losing their seat. Hosting transfers if the owner leaves.
+
+## Development
+
+- `engine.py` — moves, draw/recycle order, and legal-play search.
+- `server.py` — WebSocket room management, private hands, move arbitration, bot timing and rounds.
+- `static/` — native JS modules, CSS, generated art and the Jersey 10 font (see `static/OFL.txt`). The checked-in PNGs can be regenerated with `pip install pillow && python tools/art.py`.
+
+```sh
+pip install pytest playwright
+python -m pytest -q
+# Two clients with controlled opening hands on a temporary server:
+CHROMIUM=/usr/bin/chromium python tests/mobile.py
+# With the normal server running:
+CHROMIUM=/usr/bin/chromium python tests/layout.py
+```
+
+The browser test uses two isolated touch clients. It checks discovery, private codes, owner-only controls, simultaneous matching 1s, exact drag targeting, contested drops, reconnecting, the draw cycle and host transfer. The layout test uses `TEST_URL` (default `http://127.0.0.1:8080`).

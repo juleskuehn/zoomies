@@ -1,0 +1,6 @@
+services:
+  - type: web
+    name: dog-blitz
+    runtime: docker
+    plan: free
+    healthCheckPath: /

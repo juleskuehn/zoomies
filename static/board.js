@@ -1,0 +1,387 @@
+import { icon, dog, face, esc, color, rank, cardName, sound, buzz } from './ui.js'
+const $ = (s) => document.querySelector(s)
+const srcEl = (i) => $(`[data-src="${i}"]`)
+const dstEl = (i) => $(`[data-dst="${i}"]`)
+const top = (h, i) => (i < 3 ? h.stacks[i].at(-1) : i === 3 ? h.reserve : h.discard)
+const stacks = [0, 1, 2]
+const cells = Array.from({ length: 16 }, (_, i) => i)
+function targets(card, lanes) {
+  if (card == null) return []
+  // lane = top card ID + 1 (or 0 on bare felt). No color columns.
+  const required = rank(card) === 1 ? 0 : card
+  return cells.filter((i) => lanes[i] === required).map((i) => i + 3)
+}
+function paint(el, html) {
+  if (el._value !== html) {
+    el.innerHTML = html
+    el._value = html
+  }
+}
+const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
+function pulse(el, frames, time = 320) {
+  if (reduced()) return
+  el?.animate(frames, { duration: time, easing: 'ease-out' })
+}
+function burst(el, kind) {
+  if (reduced()) return
+  const r = el.getBoundingClientRect()
+  const miss = kind === 'poof'
+  const count = kind === 'play' ? 4 : 9
+  for (let i = 0; i < count; i++) {
+    const star = document.createElement('div'),
+      angle = (2 * Math.PI * i) / count
+    star.className = `spark ${kind}`
+    document.body.append(star)
+    const pos = (n) =>
+      `translate(${r.left + r.width / 2 + Math.cos(angle) * r.width * n}px,${r.top + r.height / 2 + Math.sin(angle) * r.height * n}px) translate(-50%,-50%)`
+    star.animate(
+      [
+        { transform: pos(0.22) + ' scale(.3)' },
+        { transform: pos(0.62) },
+        { transform: pos(miss ? 0.85 : 1) + ' scale(0)', opacity: 0 },
+      ],
+      { duration: miss ? 220 : 380 },
+    ).onfinish = () => star.remove()
+  }
+}
+// Both an already-visible miss and a late WebSocket rejection return from
+// the release point. Never move or disable the real card in the hand.
+function rebound(card, from, slot) {
+  if (reduced() || !from || !slot) return
+  const to = slot.getBoundingClientRect(),
+    ghost = document.createElement('div')
+  ghost.className = 'flying returning'
+  ghost.style.width = to.width + 'px'
+  ghost.innerHTML = face(card)
+  document.body.append(ghost)
+  const start = `translate(${from.left + (from.width - to.width) / 2}px,${from.top + (from.height - to.height) / 2}px)`
+  ghost.animate(
+    [
+      { transform: start + ' rotate(4deg)', filter: 'brightness(1.6)' },
+      { transform: start + ' scale(.4) rotate(-12deg)', offset: 0.3 },
+      { transform: `translate(${to.left}px,${to.top}px)`, opacity: 0.35 },
+    ],
+    { duration: 245, easing: 'ease-out' },
+  ).onfinish = () => ghost.remove()
+}
+export class Board {
+  constructor(main, send, id) {
+    this.id = id
+    this.send = send
+    this.main = main
+    this.ctrl = new AbortController()
+    this.hints = new Map()
+    main.innerHTML = `<section class="table"><div class="rivals"></div>
+      <div class="lanes" aria-label="Shared table">${cells.map((i) => `<button class="lane" data-dst="${i + 3}"><div class="pile"></div></button>`).join('')}</div>
+      <div class="divider"><span id="total"></span></div>
+      <div class="hand">
+        <button class="slot reserve" data-src="3"></button>
+        <div class="stacks">${stacks.map((i) => `<button class="slot" data-src="${i}" data-dst="${i}"></button>`).join('')}</div>
+        <div class="stock"><button class="slot discard" data-src="4"></button><button class="wood" aria-label="Draw three"></button></div>
+      </div>
+    </section><div class="countdown"></div>`
+    const on = (el, name, cb) => el.addEventListener(name, cb, { signal: this.ctrl.signal })
+    on(main, 'pointerdown', (e) => this.down(e))
+    on(window, 'pointermove', (e) => this.move(e))
+    on(window, 'pointerup', (e) => this.up(e))
+    on(window, 'pointercancel', () => this.cancel())
+    on(window, 'blur', () => this.cancel())
+    on(main, 'click', (e) => {
+      if (e.detail || this.locked()) return
+      const b = e.target.closest('button')
+      if (!b) return
+      if (b.classList.contains('wood')) this.draw()
+      else if (this.legal(this.destination(b))) this.drop(this.destination(b))
+      else this.select(+b.dataset.src)
+    })
+  }
+  destroy() {
+    this.ctrl.abort()
+    clearInterval(this.timer)
+    for (const hint of this.hints.values()) clearTimeout(hint.timer)
+    this.clear()
+  }
+  reset() {
+    this.pending = false
+    this.clear()
+  }
+  locked() {
+    return performance.now() < this.start || this.pending
+  }
+  update(room, h, event) {
+    this.room = room
+    this.h = h
+    if (this.selected && top(h, this.selected.src) !== this.selected.card) this.cancel()
+    if (!this.start) {
+      this.start = performance.now() + room.delay
+      const update = () => {
+        const left = Math.ceil((this.start - performance.now()) / 1000)
+        if (left <= 0) {
+          clearInterval(this.timer)
+          $('.countdown').remove()
+          sound('start')
+          return
+        }
+        paint($('.countdown'), `<b>${left}</b>`)
+      }
+      this.timer = setInterval(update, 65)
+      update()
+    }
+    const rivals = room.players.filter((p) => p.id !== this.id)
+    paint(
+      $('.rivals'),
+      rivals
+        .map(
+          (p) =>
+            `<div class="rival ${p.online ? '' : 'offline'}" id="p${p.id}">${dog(p.avatar)}<div><span>${esc(p.name)}</span><div class="meter"><i style="width:${p.left * 10}%"></i></div></div><strong>${p.left}</strong></div>`,
+        )
+        .join(''),
+    )
+    for (const i of cells) {
+      const lane = dstEl(i + 3),
+        value = room.lanes[i],
+        c = value - 1
+      lane.classList.toggle('bare', !value)
+      lane.classList.toggle('deep', value !== 0 && rank(c) > 1)
+      lane.tabIndex = value ? 0 : -1
+      lane.setAttribute('aria-label', value ? cardName(c) : 'Open pile')
+      paint(lane.querySelector('.pile'), value ? face(c) : '')
+    }
+    for (const i of stacks) {
+      const stack = h.stacks[i]
+      const depth = stack.length - 1
+      const step = `min(21px, ${6 / Math.max(1, depth)}dvh)`
+      const peeks = stack
+        .slice(0, -1)
+        .map(
+          (c, j) =>
+            `<small class="peek c${color(c)}" style="--step:${step};bottom:calc(100% + ${depth - j - 1} * var(--step) - 4px);height:calc(var(--step) + 8px)">${rank(c)}</small>`,
+        )
+        .join('')
+      paint(srcEl(i), peeks + face(stack.at(-1)))
+    }
+    const points = room.players.find((p) => p.id === this.id).played
+    paint($('#total'), `+${points}`)
+    paint(srcEl(3), (h.reserve == null ? '' : face(h.reserve)) + `<label>Reserve <b>${h.left}</b></label>`)
+    paint(srcEl(4), h.discard == null ? '' : face(h.discard))
+    srcEl(4).disabled = h.discard == null
+    paint($('.wood'), `<div class="back">${icon('turn')}<span>${h.wood}</span></div><label>Wood</label>`)
+    $('.wood').setAttribute('aria-label', `Draw three · ${h.wood} left`)
+    for (let i = 0; i < 5; i++) {
+      const c = top(h, i)
+      srcEl(i).setAttribute('aria-label', c == null ? 'Empty' : cardName(c))
+      this.hint(i, targets(c, room.lanes).length ? c : undefined)
+    }
+    if (event?.kind === 'cut') {
+      this.clear()
+      pulse($('.wood'), [{ transform: 'rotate(-16deg)' }, { transform: 'none' }])
+      sound('draw')
+    }
+    if (event?.who === this.id) {
+      this.pending = false
+      if (event.kind === 'draw') {
+        sound('draw')
+        pulse(srcEl(4), [{ transform: 'translateX(75%) rotate(6deg)' }, { transform: 'none' }], 155)
+      } else {
+        const target = dstEl(event.dst)
+        if (event.losers.length) this.winRace(event.dst)
+        else {
+          sound('play')
+          buzz(9)
+          if (event.dst >= 3) burst(target.querySelector('.pile'), 'play')
+        }
+        pulse(target.querySelector('.face'), [{ transform: 'scale(1.06)' }, { transform: 'none' }], 180)
+      }
+    } else if (event?.kind === 'move' && event.dst >= 3) {
+      // Draw only the real top card. A second, flying copy makes 1s look duplicated.
+      pulse(
+        dstEl(event.dst).querySelector('.face'),
+        [
+          { transform: 'scale(.94)', filter: 'brightness(1.15)' },
+          { transform: 'none', filter: 'none' },
+        ],
+        145,
+      )
+      if (this.drag && rank(event.card) > 1 && this.selected.card === event.card) {
+        this.drag.lost.set(event.dst, performance.now())
+      }
+    }
+    this.highlight()
+  }
+  hint(src, card) {
+    const previous = this.hints.get(src)
+    if (previous?.card === card) return
+    clearTimeout(previous?.timer)
+    const slot = srcEl(src)
+    slot.classList.remove('ready')
+    this.hints.delete(src)
+    if (card == null) return
+    const wait = 3000 + Math.max(0, this.start - performance.now())
+    const timer = setTimeout(() => slot.classList.add('ready'), wait)
+    this.hints.set(src, { card, timer })
+  }
+  winRace(dst) {
+    const pile = dstEl(dst)?.querySelector('.pile')
+    if (!pile) return
+    sound('race')
+    buzz([12, 30, 12])
+    burst(pile, 'victory')
+    pulse(pile, [{ filter: 'brightness(1.4) drop-shadow(0 0 5px #ffe05a)' }, { filter: 'none' }], 320)
+  }
+  legal(dst) {
+    if (!this.selected || !Number.isInteger(dst)) return false
+    const { card } = this.selected
+    if (dst >= 3) return targets(card, this.room.lanes).includes(dst)
+    const base = top(this.h, dst)
+    return rank(base) === rank(card) + 1 && color(base) % 2 !== color(card) % 2
+  }
+  highlight() {
+    document.querySelectorAll('.slot,.lane').forEach((b) => {
+      b.classList.toggle('selected', !!this.selected && +b.dataset.src === this.selected.src)
+      const dst = +b.dataset.dst
+      const valid = (dst < 3 || dst === this.selected?.aim) && this.legal(dst)
+      b.classList.toggle('valid', valid)
+      const contested =
+        valid &&
+        +b.dataset.dst === this.selected.aim &&
+        this.room.players.some((p) => p.id !== this.id && p.aim === this.selected.aim)
+      b.classList.toggle('contested', contested)
+      if (b.classList.contains('bare')) b.tabIndex = this.legal(+b.dataset.dst) ? 0 : -1
+    })
+  }
+  select(src) {
+    if (!Number.isInteger(src)) return
+    const card = top(this.h, src)
+    if (card == null) return
+    this.selected = { src, card }
+    this.highlight()
+  }
+  clear() {
+    this.ghost?.remove()
+    this.ghost = null
+    this.selected = this.drag = null
+    this.highlight()
+  }
+  cancel() {
+    if (this.selected) this.send('aim', { src: -1 })
+    this.clear()
+  }
+  reject(card) {
+    this.pending = false
+    if (card < 0) return
+    const slot = srcEl(this.selected?.src ?? this.lastSrc)
+    const target = dstEl(this.lastDst)?.querySelector('.pile')
+    const from = this.ghost?.getBoundingClientRect() ?? this.release
+    this.clear()
+    if (target) burst(target, 'poof')
+    rebound(card, from, slot)
+    buzz([24, 30, 16])
+    sound('miss')
+    pulse(
+      slot,
+      [-4, 4, -3, 2, 0].map((x) => ({ transform: `translateX(${x}px)` })),
+      200,
+    )
+  }
+  draw() {
+    if (!this.h.wood && !this.h.used) return
+    this.clear()
+    this.pending = true
+    this.send('draw')
+  }
+  drop(dst) {
+    this.pending = true
+    this.lastSrc = this.selected.src
+    this.lastDst = dst
+    this.release = this.ghost?.getBoundingClientRect() ?? dstEl(dst).getBoundingClientRect()
+    this.send('move', {
+      src: this.selected.src,
+      card: this.selected.card,
+      dst,
+      version: dst >= 3 ? this.room.lanes[dst - 3] : -1,
+    })
+    this.clear()
+  }
+  // Measure against actual screen coordinates: cells need not be square.
+  destination(el, x, y) {
+    const dst = +el?.closest('[data-dst]')?.dataset.dst
+    if (!this.selected || rank(this.selected.card) !== 1 || !el?.closest('.lanes')) return dst
+    if (this.legal(dst)) return dst
+    let nearest,
+      best = Infinity
+    for (const free of targets(this.selected.card, this.room.lanes)) {
+      const r = dstEl(free).getBoundingClientRect()
+      const d = (r.left + r.width / 2 - x) ** 2 + (r.top + r.height / 2 - y) ** 2
+      if (d < best) {
+        nearest = free
+        best = d
+      }
+    }
+    return nearest
+  }
+  down(e) {
+    if (this.locked() || !e.isPrimary || e.button !== 0) return
+    const b = e.target.closest('button')
+    const dst = this.destination(e.target, e.clientX, e.clientY)
+    if (this.legal(dst)) {
+      this.drop(dst)
+      return
+    }
+    if (!b) {
+      this.cancel()
+      return
+    }
+    if (b.classList.contains('wood')) {
+      this.draw()
+      return
+    }
+    const src = +b.dataset.src
+    if (!Number.isInteger(src) || top(this.h, src) == null) {
+      this.cancel()
+      return
+    }
+    const repeat = this.selected?.src === src
+    this.select(src)
+    this.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, repeat, lost: new Map() }
+  }
+  move(e) {
+    const d = this.drag
+    if (!d || d.id !== e.pointerId) return
+    const x = e.clientX,
+      y = e.clientY
+    if (!this.ghost) {
+      if (Math.hypot(x - d.x, y - d.y) < 7) return
+      const g = (this.ghost = document.createElement('div'))
+      g.className = 'flying held'
+      g.style.width = srcEl(this.selected.src).offsetWidth + 'px'
+      g.innerHTML = face(this.selected.card)
+      document.body.append(g)
+    }
+    const dst = this.destination(document.elementFromPoint(x, y), x, y)
+    const aim = dst >= 3 && this.legal(dst) ? dst : undefined
+    if (!d.reaching || aim !== this.selected.aim) {
+      d.reaching = true
+      this.selected.aim = aim
+      if (rank(this.selected.card) > 1) this.send('aim', { src: this.selected.src, dst: aim ?? -1 })
+      this.highlight()
+    }
+    this.ghost.style.transform = `translate(${x}px,${y}px) translate(-50%,-74%) rotate(4deg)`
+  }
+  up(e) {
+    if (this.drag?.id !== e.pointerId) return
+    if (this.ghost) {
+      const { clientX: x, clientY: y } = e
+      const dst = this.destination(document.elementFromPoint(x, y), x, y)
+      if (this.legal(dst)) this.drop(dst)
+      else if (performance.now() - this.drag.lost.get(dst) <= 1250) {
+        // We saw the other play in flight. Give immediate local feedback;
+        // the server checks the reach before crediting the other player.
+        const { src, card } = this.selected
+        this.send('miss', { src, dst, card, version: card })
+        this.lastDst = dst
+        this.reject(card)
+      } else this.cancel()
+    } else if (this.drag.repeat) this.cancel()
+    this.drag = null
+  }
+}

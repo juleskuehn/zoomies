@@ -1,0 +1,258 @@
+import { button as btn, icon, dog, esc, face, sound, unlock } from './ui.js'
+import { Board } from './board.js'
+
+const main = document.querySelector('main'),
+  bar = document.querySelector('header'),
+  dialog = document.querySelector('dialog')
+let profile = JSON.parse(localStorage.profile || 'null') || { name: 'Biscuit', avatar: 0 }
+let me,
+  room,
+  rooms = [],
+  screen = 'home',
+  board,
+  ws,
+  ready = false,
+  invite = new URL(location).searchParams.get('room')
+let toastTimer, avatar
+function toast(text) {
+  const t = document.querySelector('#toast')
+  t.textContent = text
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (t.textContent = ''), 2300)
+}
+function send(op, args = {}) {
+  if (ready && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ op, round: room?.round, ...args }))
+  else {
+    board?.reset()
+    toast('Connecting…')
+  }
+}
+function connect() {
+  ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`)
+  ws.onopen = () => ws.send(JSON.stringify({ ...profile, token: sessionStorage.token }))
+  ws.onclose = (e) => {
+    ready = false
+    board?.reset()
+    if (e.code === 4001) {
+      delete sessionStorage.token
+      toast('Open in another tab')
+      return
+    }
+    toast('Reconnecting…')
+    setTimeout(connect, 1100)
+  }
+  ws.onmessage = ({ data }) => {
+    const m = JSON.parse(data)
+    if (m.hello) {
+      ready = true
+      me = m.hello
+      sessionStorage.token = m.token
+      toast('')
+      if (!m.active) {
+        if (room) openScreen('home')
+        room = null
+        if (invite) {
+          send('join', { code: invite })
+          invite = null
+          history.replaceState({}, '', location.pathname)
+        }
+      }
+    }
+    if (m.rooms) {
+      rooms = m.rooms
+      if (screen === 'browse') renderList()
+    }
+    if (m.error) toast(m.error)
+    if (m.race != null && room?.round === m.round) board?.winRace(m.race)
+    if ('reject' in m) board?.reject(m.reject)
+    if ('room' in m) {
+      const previous = room
+      room = m.room
+      const next = room?.phase || 'home'
+      if (next === 'result' && previous?.phase === 'play') {
+        board?.update(room, m.hand, m.event)
+        sound('win')
+      }
+      if (screen !== next || next !== 'play') {
+        openScreen(next)
+        if (next === 'play') board = new Board(main, send, me)
+      }
+      if (next === 'play') board.update(room, m.hand, m.event)
+    }
+  }
+}
+const mini = (op, key, title) => btn(op, icon(key), 'mini', title)
+function header() {
+  bar.innerHTML =
+    (screen === 'home'
+      ? btn(
+          'profile',
+          dog(profile.avatar) + `<span>${esc(profile.name)}</span>` + icon('edit'),
+          'profile',
+          'Edit profile',
+        )
+      : mini(room ? 'leave' : 'home', 'back', room ? 'Leave room' : 'Home')) +
+    `<nav>${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', 'How to play')}</nav>`
+}
+function openScreen(next) {
+  if (screen !== next) {
+    dialog.close()
+    board?.destroy()
+    board = null
+    window.scrollTo(0, 0)
+  }
+  screen = next
+  document.body.className = screen
+  header()
+  const host = room?.owner === me
+  if (screen === 'home')
+    main.innerHTML = `<section class="welcome">
+      <h1 aria-label="Dog Blitz"><img alt="Dog Blitz" draggable="false" src="/static/art/logo.png"><img alt="" draggable="false" src="/static/art/logo-blink.png"></h1>
+      <div class="menu">${btn('create', icon('plus') + 'Create room', 'primary')}${btn('browse', icon('people') + 'Browse rooms')}</div>
+    </section>`
+  if (screen === 'browse') {
+    main.innerHTML = `<section class="panel"><h2>Browse rooms</h2>
+    <form id="join"><input aria-label="Room code" autocapitalize="characters" placeholder="Room code" maxlength="5" required autocomplete="off"><button class="primary">Join</button></form>
+    <div id="list"></div></section>`
+    renderList()
+  }
+  if (screen === 'lobby') {
+    const full = room.players.length === 4,
+      bots = room.players.some((p) => p.bot)
+    main.innerHTML = `<section class="panel"><div class="row room-head">
+      ${btn('copy', room.code + icon('copy'), 'plain code', 'Copy invite link')}
+      ${btn('privacy', room.public ? icon('people') + 'Public' : icon('lock') + 'Private', 'small').replace('<button', host ? '<button' : '<button disabled')}
+      </div><div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
+      ${full ? '' : host ? btn('bot', icon('plus') + 'Add bot', 'empty') : '<div class="empty">…</div>'}</div>
+      ${bots ? `<div class="levels">${['Easy', 'Medium', 'Hard'].map((l, i) => btn('level:' + i, l, 'plain ' + (room.level === i ? 'active' : '')).replace('<button', host ? '<button' : '<button disabled')).join('')}</div>` : ''}
+      ${host ? btn('start', 'Start round', 'primary wide').replace('<button', room.players.length < 2 || room.players.some((p) => !p.online) ? '<button disabled' : '<button') : `<div class="waiting">Waiting for ${esc(room.players[0].name)}…</div>`}
+      </section>`
+  }
+  if (screen === 'result') {
+    const winner = room.players.find((p) => p.id === room.winner)
+    main.innerHTML = `<section class="panel"><h2>Round ${room.round}</h2>
+      ${winner ? '' : '<center>No moves left</center>'}
+      <div class="seats">${[...room.players]
+        .sort((a, b) => b.score - a.score)
+        .map((p) => playerRow(p, `<span class="gain">+${p.played}</span><strong>${p.score}</strong>`))
+        .join('')}</div>
+      ${host ? btn('start', 'Play again?', 'primary wide') + btn('lobby', 'Back to room', 'plain wide') : btn('leaveNow', 'Leave room', 'wide')}</section>`
+  }
+}
+function playerRow(p, end) {
+  const crown = room.phase === 'result' ? room.winner : room.owner
+  return `<div class="row player ${p.online ? '' : 'offline'}">${dog(p.avatar)}<span>${esc(p.name)}</span>${p.id === crown ? icon('crown') : ''}${p.bot ? icon('bot') : ''}<i></i>${end}</div>`
+}
+function renderList() {
+  document.querySelector('#list').innerHTML =
+    rooms
+      .map((r) =>
+        btn(
+          'join:' + r.code,
+          `${dog(r.avatar)}<span>${esc(r.name)}</span><i></i>${icon('people')} ${r.count}/4`,
+          'row player plain',
+        ),
+      )
+      .join('') ||
+    `<div class="blank">${icon('people')}No public rooms</div>${btn('create', icon('plus') + 'Create room', 'wide')}`
+}
+function popup(contents) {
+  dialog.innerHTML = `<section class="panel">${mini('close', 'cross', 'Close')}${contents}</section>`
+  dialog.showModal()
+}
+function help() {
+  popup(`<h2>How to play</h2><div class="guide">
+    <h3>Empty your reserve first.</h3>
+    Drag a top card or tap it, then its destination.
+    <div class="example">${face(6)} → ${face(7)} → ${face(8)}</div>
+    Drop a 1 anywhere to start a pile. Build up by one in the same color, up to 10.
+    <div class="example">${face(7)} → ${face(16)} → ${face(25)}</div>
+    Your stacks go down by one. Alternate bones and paws. An empty stack refills from your reserve.
+    <p>Tap the purple deck to flip three. A pulsing pile means another player is reaching for it.</p></div>`)
+}
+function edit() {
+  avatar = profile.avatar
+  popup(`<h2>Profile</h2><form id="edit"><div class="dogs">${[0, 1, 2, 3, 4, 5].map((n) => btn('dog:' + n, dog(n), 'plain ' + (avatar === n ? 'active' : ''), ['Shiba Inu', 'Great Dane', 'German Shepherd', 'Samoyed', 'King Charles Spaniel', 'Bloodhound'][n])).join('')}</div>
+    <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(profile.name)}" autocomplete="off"><button class="primary wide">Save</button></form>`)
+}
+async function copy() {
+  const link = location.origin + '/?room=' + room.code
+  try {
+    await navigator.clipboard.writeText(link)
+    toast('Link copied')
+    sound('copy')
+  } catch {
+    popup(`<h2>Invite</h2><input aria-label="Invite link" readonly value="${link}">`)
+    dialog.querySelector('input').select()
+  }
+}
+document.addEventListener('pointerdown', unlock, { passive: true })
+document.addEventListener('click', (e) => {
+  if (e.target === dialog) dialog.close()
+  const b = e.target.closest('button[data-op]')
+  if (!b) return
+  let [op, v] = b.dataset.op.split(':')
+  sound('click')
+  switch (op) {
+    case 'browse':
+    case 'home':
+      openScreen(op)
+      break
+    case 'profile':
+      edit()
+      break
+    case 'help':
+      help()
+      break
+    case 'sound':
+      if (localStorage.mute) {
+        delete localStorage.mute
+        unlock()
+        sound('click')
+      } else localStorage.mute = '1'
+      header()
+      break
+    case 'close':
+      dialog.close()
+      break
+    case 'copy':
+      copy()
+      break
+    case 'dog':
+      avatar = +v
+      dialog.querySelector('.active').classList.remove('active')
+      b.classList.add('active')
+      break
+    case 'leave':
+      if (screen === 'result' || (screen === 'lobby' && room.players.length === 1)) send('leave')
+      else popup(`<h2>Leave room?</h2>${btn('leaveNow', 'Leave', 'wide primary')}`)
+      break
+    case 'leaveNow':
+      send('leave')
+      break
+    case 'join':
+      send('join', { code: v })
+      break
+    case 'remove':
+      send('remove', { id: v })
+      break
+    case 'level':
+      send('level', { level: +v })
+      break
+    default:
+      send(op)
+  }
+})
+document.addEventListener('submit', (e) => {
+  e.preventDefault()
+  const value = e.target.querySelector('input').value.trim()
+  if (e.target.id === 'edit') {
+    profile = { avatar, name: value || 'Biscuit' }
+    localStorage.profile = JSON.stringify(profile)
+    send('profile', profile)
+    dialog.close()
+    header()
+  } else send('join', { code: value })
+})
+openScreen('home')
+connect()

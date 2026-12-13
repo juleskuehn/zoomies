@@ -1,0 +1,75 @@
+const shapes = {
+  plus: 'M6 1h4v5h5v4h-5v5H6v-5H1V6h5z',
+  back: 'M6 1h3v2H7v2H5v1h11v4H5v1h2v2h2v2H6v-2H4v-2H2V9H0V7h2V5h2V3h2z',
+  cross:
+    'M2 1h2v2h2v2h4V3h2V1h2v2h2v2h-2v2h-2v2h2v2h2v2h-2v2h-2v-2h-2v-2H6v2H4v2H2v-2H0v-2h2V9h2V7H2V5H0V3h2z',
+  edit: 'M11 1h2v1h1v1h1v2h-2v1h-1L9 3V2h2zM8 4l4 4-7 7H1v-4zm-5 7v2h2v-1H4v-1z',
+  sound:
+    'M0 6h3V5h1V4h1V3h1V2h2v12H6v-1H5v-1H4v-1H3v-1H0zM10 5h1v1h1v4h-1v1h-1zM12 2h1v1h1v1h1v2h1v4h-1v2h-1v1h-1v1h-1v-2h1V4h-1z',
+  mute: 'M0 6h3V5h1V4h1V3h1V2h2v12H6v-1H5v-1H4v-1H3v-1H0zM10 5h2v2h2V5h2v2h-2v2h2v2h-2V9h-2v2h-2V9h2V7h-2z',
+  people:
+    'M6 1h4v1h1v4h-1v1H6V6H5V2h1zM1 4h3v3h1v1H1V7H0V5h1zM12 4h3v1h1v2h-1v1h-4V7h1zM6 8h4v1h1v1h1v5H4v-5h1V9h1zM1 9h3v1H3v4H0v-4h1zM12 9h3v1h1v4h-3v-4h-1z',
+  copy: 'M1 1h10v2H3v8H1zM5 5h10v10H5zM7 7v6h6V7z',
+  paw: 'M1 5h2v1h1v3H1V8H0V6h1zM5 1h2v1h1v3H7v1H5V5H4V2h1zM10 1h2v1h1v3h-1v1h-2V5H9V2h1zM14 5h2v4h-3V6h1zM6 7h5v2h1v1h2v4h-1v1H9v-1H7v1H3v-1H2v-4h2V9h2z',
+  bone: 'M9 1h3v1h1v1h2v1h1v3h-1v1h-4v1h-1v1H9v1H8v4H7v1H4v-1H3v-2H1v-1H0V9h1V8h4V7h1V6h1V5h1V2h1z',
+  crown: 'M0 3h2v2h2v2h1V5h1V3h1V1h2v2h1v2h1v2h1V5h2V3h2v5h-1v4H1V8H0zM1 13h14v2H1z',
+  lock: 'M4 1h8v2h1v4h2v8H1V7h2V3h1zM6 3v1H5v3h6V4h-1V3zM7 9v4h2V9z',
+  bot: 'M7 0h2v4h5v2h2v6h-2v2H2v-2H0V6h2V4h5zM4 7v3h2V7zM10 7v3h2V7z',
+  check: 'M0 7h3v2h2v1h1V8h2V6h2V4h2V2h3v3h-1v2h-2v2h-2v2H8v2H6v1H4v-2H2v-2H0z',
+  ticket: 'M0 3h16v4h-2v2h2v4H0V9h2V7H0zM5 5v6h6V5z',
+  turn: 'M5 1h7v1h2v2h1v2h1v4h-3V6h-1V5h-2V4H5v2L0 3l5-3zM11 15H4v-1H2v-2H1v-2H0V7h3v3h1v1h2v1h5v-2l5 3-5 3z',
+}
+export const icon = (key) =>
+  `<svg class="icon ${key}" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${shapes[key]}"></path></svg>`
+export const dog = (id) => `<img class="dog" draggable="false" alt="" src="/static/art/dog${id}.png">`
+export const esc = (text) =>
+  String(text)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+export const button = (op, label, cls = '', title = '') =>
+  `<button type="button" data-op="${op}" class="${cls}" ${title ? `aria-label="${title}" title="${title}"` : ''}>${label}</button>`
+export const color = (c) => Math.floor(c / 10)
+export const rank = (c) => (c % 10) + 1
+export const symbol = (c) => icon(color(c) % 2 ? 'paw' : 'bone')
+export const colors = ['Red', 'Yellow', 'Blue', 'Green']
+export const face = (c) => `<div class="face c${color(c)}"><b>${rank(c)}</b>${symbol(c)}</div>`
+export const cardName = (c) => `${colors[color(c)]} ${rank(c)}`
+let ctx
+export function unlock() {
+  if (localStorage.mute || !window.AudioContext) return
+  ctx ||= new AudioContext()
+  if (ctx.state === 'suspended') ctx.resume()
+}
+export function sound(name) {
+  if (!ctx || localStorage.mute) return
+  const notes = {
+    click: [490],
+    draw: [260, 350],
+    play: [620, 825],
+    win: [523, 659, 784, 1047],
+    race: [880, 1109, 1319],
+    miss: [370, 220],
+    start: [392, 523],
+    copy: [790],
+  }[name]
+  notes.forEach((hz, i) => {
+    const osc = ctx.createOscillator(),
+      gain = ctx.createGain(),
+      t = ctx.currentTime + i * (name === 'win' ? 0.1 : 0.05)
+    const length = name === 'click' ? 0.075 : 0.18
+    osc.type = name === 'miss' ? 'triangle' : 'sine'
+    osc.frequency.setValueAtTime(hz, t)
+    if (name === 'miss') osc.frequency.exponentialRampToValueAtTime(88, t + 0.1)
+    gain.gain.setValueAtTime(0.0001, t)
+    gain.gain.exponentialRampToValueAtTime(name === 'race' ? 0.065 : 0.085, t + 0.009)
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + length)
+    osc.connect(gain).connect(ctx.destination)
+    osc.start(t)
+    osc.stop(t + length + 0.02)
+  })
+}
+export function buzz(pattern) {
+  if (!localStorage.mute) navigator.vibrate?.(pattern)
+}

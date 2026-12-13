@@ -1,0 +1,336 @@
+import random
+
+import pytest
+
+from engine import Hand, fits
+from server import Player, Room, handle, rooms
+
+
+@pytest.mark.parametrize(
+    "left,discard", [([], [1, 2, 3, 4, 5]), ([1], [2, 3, 4, 5]), ([1, 2], [3, 4, 5])]
+)
+def test_wrap(left, discard):
+    hand = Hand([], [[], [], []], left, discard)
+    hand.draw()
+    assert hand.discard == [1, 2, 3]
+    assert hand.top(4) == 3
+    assert hand.wood == [4, 5]
+
+
+@pytest.mark.parametrize("count", range(3))
+def test_tiny_stock(count):
+    cards = list(range(count))
+    hand = Hand([], [[], [], []], cards[:1], cards[1:])
+    for _ in range(5):
+        hand.draw()
+        assert hand.discard == cards
+        assert hand.wood == []
+
+
+def test_draws_after_discard_plays():
+    h = Hand([6], [[1], [2], [3]], [8, 9, 10, 11, 12, 13, 14])
+    h.draw()
+    assert h.move(4, 4, [0] * 16)
+    h.draw()
+    assert h.discard == [8, 9, 11, 12, 13]
+    h.draw()
+    assert h.discard == [14, 8, 9] and h.wood == [11, 12, 13]
+
+
+def test_alternating_symbols_and_one_card_only():
+    for a in range(4):
+        for b in range(4):
+            assert fits(10 * a + 6, 10 * b + 7) == ((a in (0, 2)) != (b in (0, 2)))
+            assert not fits(10 * a + 6, 10 * b + 8)
+    h = Hand([1, 2], [[7, 16, 25], [36], [18]], [])
+    assert h.move(0, 1, [0] * 16)
+    assert h.stacks == [[7, 16], [36, 25], [18]]
+    assert not h.move(0, 2, [0] * 16)
+
+
+def test_race_rejects_stale_drop_and_non_host_controls():
+    a, b = Player("A", 1), Player("B", 2)
+    r = Room(a)
+    r.add(b)
+    handle(b, {"op": "bot"})
+    handle(b, {"op": "privacy"})
+    assert len(r.players) == 2 and r.public
+    for p in (a, b):
+        p.hand = Hand([2, 4], [[17], [1], [12]], [])
+    r.phase = "play"
+    r.lanes[1] = 17
+    r.aim(a, 0, 4)
+    r.aim(b, 0, 4)
+    msg = {"op": "move", "src": 0, "dst": 4, "version": 17, "card": 17, "round": 0}
+    handle(a, msg)
+    handle(b, msg)
+    assert a.hand.played == 1 and b.hand.played == 0
+    assert b.hand.top(0) == 17 and b.intent is None
+    assert r.lanes[1] == 18
+    handle(b, msg)
+    assert b.hand.top(0) == 17
+    rooms.clear()
+
+
+def test_bot_rounds_finish_and_keep_cards_unique():
+    random.seed(765)
+    for n in range(2, 5):
+        for _ in range(15):
+            a = Player("A", 0, True)
+            r = Room(a)
+            for i in range(1, n):
+                r.add(Player("B", i, True))
+            r.begin()
+            r.start = 0
+            for i in range(1500):
+                for p in r.players:
+                    p.due = 0
+                if i % 40 == 0:
+                    r.stall = 0
+                r.tick()
+                if r.phase == "result":
+                    break
+            assert r.phase == "result"
+            for p in r.players:
+                h = p.hand
+                cards = (
+                    h.wood
+                    + h.discard
+                    + h.reserve
+                    + [card for stack in h.stacks for card in stack]
+                )
+                assert len(set(cards)) == len(cards) == 40 - h.played
+                assert p.score == h.played
+            old = a.score
+            r.begin()
+            assert a.score == old and a.hand.played == 0 and r.round == 2
+            rooms.clear()
+
+
+def test_freeing_a_buried_card_is_a_productive_move():
+    h = Hand([28], [[3, 12], [23], [21]], [])
+    assert (0, 1) in h.options([3] + [0] * 15)
+    assert h.reachable([3] + [0] * 15)
+
+
+def test_deal_and_all_sixteen_real_piles():
+    from engine import targets
+
+    h = Hand.deal()
+    assert [len(h.reserve), len(h.stacks), len(h.wood)] == [10, 3, 27]
+    lanes = [0] * 16
+    # Fill in arbitrary order, including 1s out of their old columns.
+    order = [15, 7, 2, 4, 0, 8, 3, 1, 12, 6, 10, 14, 9, 11, 13, 5]
+    for j, i in enumerate(order):
+        card = (j % 4) * 10
+        assert set(targets(card, lanes)) == {3 + k for k in order[j:]}
+        h.discard = [card]
+        assert h.move(4, i + 3, lanes)
+    assert [lanes[i] for i in order] == [1, 11, 21, 31] * 4
+    assert not list(targets(0, lanes))
+    assert set(targets(1, lanes)) == {3 + i for i in order[::4]}
+    for step in range(2, 11):
+        h.discard = [step - 1]
+        assert h.move(4, 18, lanes)
+    assert lanes[15] == 10
+    assert set(targets(1, lanes)) == {3 + i for i in order[4::4]}
+    assert not list(targets(10, lanes))  # A yellow 1 cannot land on a red 10.
+
+
+def test_aim_is_bound_to_one_specific_pile():
+    a, b = Player("A", 0), Player("B", 1)
+    room = Room(a)
+    room.add(b)
+    room.lanes = [1] * 16
+    for p in (a, b):
+        p.hand = Hand([2, 4], [[1], [5], [9]], [])
+    room.aim(a, 0, 3)
+    room.aim(b, 0, 7)
+    room.move(a, 0, 3, 1, 1)
+    assert b.intent.dst == 7
+    room.move(b, 0, 7, 1, 1)
+    assert a.hand.played == b.hand.played == 1
+    assert a.hand.reserve == [2] and a.hand.top(0) == 4
+    rooms.clear()
+
+
+@pytest.mark.parametrize("level,wait", [(0, 1.8), (1, 1.0), (2, 0.5)])
+def test_new_opportunity_needs_fresh_reaction(monkeypatch, level, wait):
+    t = 100
+    monkeypatch.setattr("server.now", lambda: t)
+    bot = Player("Bot", 0, True)
+    r = Room(bot)
+    r.level = level
+    r.phase = "play"
+    bot.hand = Hand([5, 2], [[1], [5], [7]], [])
+    # Even though the bot has been idle for a long time, Red 1 just appeared.
+    r.lanes[0] = 1
+    r.tick()
+    assert bot.plan and bot.due == 100 + wait
+    t = 100 + wait - 0.01
+    r.tick()
+    assert r.lanes[0] == 1
+    t += 0.02
+    r.tick()
+    assert r.lanes[0] == 2 and bot.hand.top(0) == 2
+    t = bot.due + 0.01
+    r.tick()
+    assert r.lanes[0] == 2 and bot.due >= t + wait
+    rooms.clear()
+
+
+def test_four_green_ones_with_the_same_stale_cell_are_all_accepted():
+    players = [Player(str(i), i) for i in range(4)]
+    r = Room(players[0])
+    r.phase = "lobby"
+    for p in players[1:]:
+        r.add(p)
+    for p in players:
+        p.hand = Hand([6, 7], [[30], [19], [22]], [])
+    r.phase = "play"
+    for p in players:
+        r.aim(p, 0, 6)
+        assert p.intent is None
+    for p in players:
+        handle(
+            p, {"op": "move", "src": 0, "dst": 6, "card": 30, "version": 0, "round": 0}
+        )
+        assert p.hand.played == 1
+    assert [i for i, v in enumerate(r.lanes) if v] == [2, 3, 6, 7]
+    assert r.lanes.count(31) == 4
+    rooms.clear()
+
+
+def test_independent_decks_without_a_forced_opener(monkeypatch):
+    players = [Player(str(i), i, True) for i in range(4)]
+    room = Room(players[0])
+    for p in players[1:]:
+        room.add(p)
+    decks = [random.Random(i).sample(range(40), 40) for i in range(4)]
+    deals = iter(decks)
+
+    def shuffle(cards):
+        cards[:] = next(deals)
+
+    monkeypatch.setattr("engine.random.shuffle", shuffle)
+    room.begin()
+    for p, deck in zip(players, decks):
+        h = p.hand
+        assert (
+            h.reserve + [card for stack in h.stacks for card in stack] + h.wood == deck
+        )
+    assert room.lanes == [0] * 16
+    rooms.clear()
+
+
+def test_bot_openings_choose_from_all_empty_cells():
+    random.seed(74)
+    p = Player("Bot", 0, True)
+    r = Room(p)
+    r.phase = "play"
+    r.lanes[6] = 31
+    r.lanes[12] = 11
+    original = r.lanes.copy()
+    cells = set()
+    for _ in range(250):
+        r.lanes = original.copy()
+        p.hand = Hand([5, 30], [[9], [19], [29]], [])
+        r.bot_step(p)
+        r.bot_step(p)
+        assert r.lanes[6] == 31 and r.lanes[12] == 11
+        changed = [i for i, v in enumerate(r.lanes) if v != original[i]]
+        assert len(changed) == 1 and r.lanes[changed[0]] == 31
+        cells.update(changed)
+    assert cells == set(range(16)) - {6, 12}
+    rooms.clear()
+
+
+def test_aim_and_drop_ignore_unrelated_piles():
+    p = Player("A", 0)
+    r = Room(p)
+    r.phase = "play"
+    r.lanes[15], r.lanes[0], r.lanes[11] = 31, 31, 11
+    p.hand = Hand([5, 31], [[7], [19], [29]], [])
+    for wrong in [14, 10]:
+        r.aim(p, 3, wrong)
+        assert p.intent is None
+    r.move(p, 3, 14, 31, 11)
+    assert p.hand.played == 0 and r.lanes[11] == 11
+    r.aim(p, 3, 18)
+    assert p.intent.dst == 18
+    r.move(p, 3, 18, 31, 31)
+    assert r.lanes[15] == 32 and r.lanes[0] == 31 and r.lanes[11] == 11
+    assert p.hand.played == 1
+    rooms.clear()
+
+
+@pytest.mark.parametrize(
+    "late", ["move", "miss", "redirect", "cancel", "too-fast", "expired", "no-drag"]
+)
+def test_red_eight_finish_feedback(monkeypatch, late):
+    t = 20
+    monkeypatch.setattr("server.now", lambda: t)
+    a, b, c = [Player(str(i), i) for i in range(3)]
+    room = Room(a)
+    room.add(b)
+    room.add(c)
+    room.phase = "play"
+    room.lanes[5] = room.lanes[8] = 7
+    cues = []
+    a.send = lambda **msg: cues.append(msg["race"]) if "race" in msg else None
+    for p in room.players:
+        p.hand = Hand([3, 5], [[7], [15], [28]], [])
+        if p != b or late != "no-drag":
+            room.aim(p, 0)
+    t += 0.015 if late == "too-fast" else 0.14
+    room.move(a, 0, 8, 7, 7)
+    assert not cues and a.hand.played == 1
+    if late == "cancel":
+        room.aim(b, -1)
+    if late == "expired":
+        t += 1.5
+    if late == "no-drag":
+        t += 0.02
+        room.aim(b, 0)
+        t += 0.2
+    if late == "move":
+        room.aim(b, 0, 8)  # Delayed hover; the server already processed A's drop.
+    handle(
+        b,
+        {
+            "op": "move" if late in ("move", "redirect") else "miss",
+            "src": 0,
+            "dst": 11 if late == "redirect" else 8,
+            "card": 7,
+            "version": 7,
+            "round": 0,
+        },
+    )
+    assert cues == ([8] if late in ("move", "miss") else [])
+    assert b.hand.played == (late == "redirect")
+    if cues:
+        room.move(c, 0, 8, 7, 7)
+        assert cues == [8]  # a three-way race still gives a single win cue
+    rooms.clear()
+
+
+@pytest.mark.parametrize("remaining,expected", [(0.9, False), (0.15, True)])
+def test_only_a_close_bot_finish_is_a_race(monkeypatch, remaining, expected):
+    t = 10
+    monkeypatch.setattr("server.now", lambda: t)
+    a = Player("A", 0)
+    b = Player("B", 1, True)
+    r = Room(a)
+    r.add(b)
+    r.phase = "play"
+    r.lanes[4] = 7
+    for p in [a, b]:
+        p.hand = Hand([23, 7], [[4], [14], [24]], [])
+    r.bot_step(b)
+    t = b.due - remaining
+    events = []
+    r.sync = events.append
+    r.move(a, 3, 7, 7, 7)
+    assert events[-1]["losers"] == ([b.id] if expected else [])
+    assert b.plan is None and b.hand.played == 0
+    rooms.clear()

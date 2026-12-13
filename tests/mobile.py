@@ -1,0 +1,213 @@
+"""Two real touch clients. Only this test process deals identical cards."""
+
+import asyncio
+import os
+import sys
+from contextlib import contextmanager
+from pathlib import Path
+from threading import Thread
+from unittest.mock import patch
+
+from aiohttp.test_utils import TestServer
+from playwright.sync_api import expect, sync_playwright
+
+
+@contextmanager
+def test_server():
+    # Keep duplicate openings out of the actual game and exercise the real
+    # WebSocket server, including race arbitration and reconnection.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from server import Hand, app
+
+    def deal():
+        deck = [i for i in range(40) if i not in (30, 31, 10)]
+        return Hand(deck[:10], [[30], [31], [10]], deck[10:])
+
+    loop = asyncio.new_event_loop()
+    server = TestServer(app)
+    thread = Thread(target=loop.run_forever, daemon=True)
+
+    def run(coro):
+        asyncio.run_coroutine_threadsafe(coro, loop).result(timeout=5)
+
+    with patch.object(Hand, "deal", side_effect=deal):
+        thread.start()
+        try:
+            run(server.start_server())
+            yield str(server.make_url("/"))
+        finally:
+            run(server.close())
+            loop.call_soon_threadsafe(loop.stop)
+            thread.join()
+            loop.close()
+
+
+errors = []
+
+
+def touch(page, action, el=None):
+    points = []
+    if el:
+        r = el.bounding_box()
+        points = [{"x": r["x"] + r["width"] / 2, "y": r["y"] + r["height"] / 2}]
+    page.cdp.send(
+        "Input.dispatchTouchEvent", {"type": "touch" + action, "touchPoints": points}
+    )
+
+
+def tap(p, op):
+    p.locator('[data-op="' + op + '"]').tap()
+
+
+with test_server() as url, sync_playwright() as pw:
+    browser = pw.chromium.launch(
+        executable_path=os.environ.get("CHROMIUM", "/usr/bin/chromium")
+    )
+    a, b = [
+        browser.new_page(
+            viewport={"width": 390, "height": 844}, has_touch=True, is_mobile=True
+        )
+        for _ in range(2)
+    ]
+    for p in (a, b):
+        p.cdp = p.context.new_cdp_session(p)
+        p.on("pageerror", lambda e: errors.append(str(e)))
+        p.set_default_timeout(4200)
+        p.add_init_script("""
+          window.cues = [];
+          new MutationObserver(records => {
+            for (const r of records) for (const n of r.addedNodes) {
+              if (n.matches?.('.returning,.spark,.flying:not(.held)')) cues.push(n.className);
+            }
+          }).observe(document,{childList: true,subtree: true});
+        """)
+        p.goto(url)
+        p.wait_for_timeout(250)
+    tap(b, "profile")
+    tap(b, "dog:4")
+    b.locator("#edit input").fill("Second")
+    b.locator("#edit button.primary").tap()
+    tap(a, "create")
+    code = a.locator(".code").inner_text().strip()
+    tap(b, "browse")
+    expect(b.locator('[data-op="join:' + code + '"]')).to_be_visible()
+    tap(a, "privacy")
+    expect(b.locator('[data-op="join:' + code + '"]')).to_have_count(0)
+    b.locator("#join input").fill(code.lower())
+    b.locator("#join button").tap()
+    expect(b.locator(".player")).to_have_count(2)
+    tap(a, "bot")
+    tap(a, "level:2")
+    expect(b.locator(".levels .active")).to_have_text("Hard")
+    a.locator('[data-op^="remove:"]').tap()
+    expect(b.locator(".player")).to_have_count(2)
+    tap(a, "start")
+    a.locator(".table").wait_for()
+    a.locator(".countdown").wait_for(state="detached")
+
+    def cell(p, index):
+        return p.locator(".lane").nth(index)
+
+    def held(p, label, index):
+        touch(p, "Start", p.locator(f'.stacks [aria-label="{label}"]'))
+        touch(p, "Move", cell(p, index))
+
+    def target(p, index):
+        expect(p.locator(".lane.valid")).to_have_count(1)
+        expect(p.locator(".lane.valid")).to_have_attribute("data-dst", str(index + 3))
+
+    def check(p, index, label):
+        expect(cell(p, index)).to_have_attribute("aria-label", label)
+
+    # No hints through the countdown or during the first three seconds.
+    expect(a.locator(".slot.ready")).to_have_count(0)
+    a.wait_for_timeout(2350)
+    expect(a.locator(".slot.ready")).to_have_count(0)
+    expect(a.locator(".slot.ready")).to_have_count(2)
+    assert (
+        a.locator(".slot.ready .face").first.evaluate(
+            "el => getComputedStyle(el,'::after').animationName"
+        )
+        == "hint"
+    )
+
+    # Both attempt to open on exactly the same square. The second 1 must
+    # take the closest unused spot instead of overwriting or sorting the first.
+    for p in (a, b):
+        expect(p.locator(".lanes .face")).to_have_count(0)
+        held(p, "Green 1", 12)
+        target(p, 12)
+    touch(a, "End")
+    check(b, 12, "Green 1")
+    assert not b.evaluate("cues.some(c=>c.includes('flying'))")
+    touch(b, "End")
+    for p in (a, b):
+        expect(p.locator(".lanes .face")).to_have_count(2)
+        check(p, 12, "Green 1")
+        check(p, 13, "Green 1")
+        expect(p.locator(".lanes img")).to_have_count(0)
+        expect(p.locator("#total")).to_have_text("+1")
+
+    # A third opening by tap, arbitrarily across the board.
+    a.locator('.stacks [aria-label="Yellow 1"]').tap()
+    cell(a, 3).tap()
+    check(b, 3, "Yellow 1")
+    held(a, "Green 2", 3)
+    expect(a.locator(".lane.valid")).to_have_count(0)
+    touch(a, "Move", cell(a, 12))
+    target(a, 12)
+    touch(a, "Move", cell(a, 13))
+    target(a, 13)
+    touch(a, "Move", cell(a, 0))
+    expect(a.locator(".lane.valid")).to_have_count(0)
+    touch(a, "Move", cell(a, 13))
+    held(b, "Green 2", 13)
+    for p in (a, b):
+        target(p, 13)
+        expect(p.locator(".lane.contested")).to_have_count(1)
+    # Move off the pile so the card is in flight when the other player wins.
+    touch(b, "Move", cell(b, 4))
+    expect(a.locator(".lane.contested")).to_have_count(0)
+    b.wait_for_timeout(110)
+    touch(a, "End")
+    check(b, 13, "Green 2")
+    expect(b.locator(".held")).to_have_count(1)
+    assert not a.evaluate("cues.includes('spark victory')")
+    touch(b, "Move", cell(b, 13))
+    touch(b, "End")
+    expect(b.locator(".held")).to_have_count(0)
+    b.wait_for_function(
+        "cues.includes('spark poof') && cues.includes('flying returning')"
+    )
+    a.wait_for_function("cues.includes('spark victory')")
+    assert b.evaluate("cues.filter(c => c.includes('returning')).length") == 1
+    expect(b.locator('.stacks [aria-label="Green 2"]')).to_have_count(1)
+    expect(b.locator("#total")).to_have_text("+1")
+    check(b, 12, "Green 1")
+    held(b, "Green 2", 12)
+    target(b, 12)
+    touch(b, "End")
+    check(a, 12, "Green 2")
+    a.reload()
+    expect(a.locator("#total")).to_have_text("+3")
+    for p in (a, b):
+        check(p, 3, "Yellow 1")
+        check(p, 12, "Green 2")
+        check(p, 13, "Green 2")
+    deck = b.locator(".wood").bounding_box()
+    expect(b.locator(".wood span")).to_have_text("27")
+    for left in [24, 21, 18, 15, 12, 9, 6, 3, 0, 24]:
+        b.locator(".wood").tap()
+        expect(b.locator(".wood span")).to_have_text(str(left))
+        assert b.locator(".wood").bounding_box() == deck
+        expect(b.locator(".discard .face")).to_be_visible()
+    tap(a, "leave")
+    tap(a, "leaveNow")
+    expect(b.locator('[data-op="bot"]')).to_have_count(1)
+    tap(b, "leave")
+    expect(b.locator(".welcome")).to_be_visible()
+    assert not errors, errors
+    print(
+        "Two-player mobile race, profile, privacy, room ownership, reconnection and draw cycle passed"
+    )
+    browser.close()

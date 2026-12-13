@@ -498,3 +498,37 @@ def test_multiplayer_disconnect_does_not_enable_pause(monkeypatch):
     room.tick()
     assert bot.plan is not None
     rooms.clear()
+
+
+def test_five_round_podium_is_points_only_and_replay_resets():
+    a, b, c = [Player(str(n), n) for n in range(3)]
+    a.ws = b.ws = c.ws = True
+    room = Room(a)
+    room.add(b)
+    room.add(c)
+    for i in range(5):
+        room.begin()
+        for p, points in zip(room.players, [1, 2, 2]):
+            p.hand.played = points
+        b.hand.reserve = [0]
+        room.finish(a.id)
+        assert room.result['photo']
+        room.add(Player('Late', 4))
+        assert len(room.players) == 3
+        assert ('podium' in room.result) == (i == 4)
+    standings = room.result['podium']
+    assert [(p['score'], p['crowns'], p['bones']) for p in standings] == [
+        (10, 0, 5), (10, 0, 5), (5, 5, 0)
+    ]
+    b.ws = None
+    room.begin()
+    assert room.round == 5 and room.result['podium'] == standings
+    room.remove(b)
+    assert room.result['podium'][0]['id'] == b.id
+    room.begin()
+    assert room.round == 1 and room.result is None
+    assert all(p.score == p.crowns == p.bones == 0 for p in room.players)
+    room.finish(None)
+    handle(a, {'op': 'lobby'})
+    assert room.round == 0 and room.phase == 'lobby' and room.result is None
+    rooms.clear()

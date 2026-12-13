@@ -198,7 +198,7 @@ function openScreen(next) {
       </div><div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
       ${full ? '' : host ? btn('bot', icon('plus') + 'Add bot', 'empty') : '<div class="empty">…</div>'}</div>
       ${bots ? `<div class="levels">${['Easy', 'Medium', 'Hard'].map((l, i) => btn('level:' + i, l, 'plain ' + (room.level === i ? 'active' : '')).replace('<button', host ? '<button' : '<button disabled')).join('')}</div>` : ''}
-      ${host ? btn('start', 'Start round', 'primary wide').replace('<button', room.players.length < 2 || room.players.some((p) => !p.online) ? '<button disabled' : '<button') : `<div class="waiting">Waiting for ${esc(room.players[0].name)}…</div>`}
+      ${host ? btn('start', 'Start · 5 rounds', 'primary wide').replace('<button', room.players.length < 2 || room.players.some((p) => !p.online) ? '<button disabled' : '<button') : `<div class="waiting">Waiting for ${esc(room.players[0].name)}…</div>`}
       </section>`
   }
   if (screen === 'result') {
@@ -235,13 +235,18 @@ function renderList() {
     `<div class="blank">${icon('people')}No public rooms</div>${btn('create', icon('plus') + 'Create room', 'wide')}`
 }
 function resultActions() {
-  if (room.owner === me) return btn('start', 'Play again?', 'primary wide') + btn('lobby', 'Back to room', 'plain wide')
+  const final = room.round === room.rounds
+  if (room.owner === me) {
+    const play = final ? 'New championship' : 'Next round'
+    return (room.players.length > 1 ? btn('start', play, final ? 'primary wide replay' : 'primary wide') : '') +
+      btn(final ? 'lobby' : 'endSeries', 'Back to room', 'plain wide')
+  }
   const host = room.players.find((p) => p.id === room.owner)
   const ready = room.players.find((p) => p.id === me).ready
   const action = ready
     ? `<button class="wide ready-done" disabled>${icon('check')} Ready!</button>`
     : btn('ready', 'Ready!', 'primary wide')
-  return `${action}<div class="waiting" role="status">Waiting for ${esc(host.name)} to start the next round…</div>`
+  return `${action}<div class="waiting" role="status">Waiting for ${esc(host.name)} to start ${final ? 'again' : 'the next round'}…</div>`
 }
 function popup(contents) {
   dialog.innerHTML = `<section class="panel">${mini('close', 'cross', 'Close')}${contents}</section>`
@@ -255,6 +260,7 @@ function help() {
     Drop a 1 anywhere to start a pile. Build up by one in the same color, up to 10.
     <div class="example">${face(7)} → ${face(16)} → ${face(25)}</div>
     Your stacks go down by one. Alternate bones and paws. An empty stack refills from your reserve.
+    <p>Each card played on the shared table earns one point. Most points over five rounds wins. The crown is for first out, the bone for top round score.</p>
     <p>Tap the purple deck to flip three. A pulsing pile means another player is reaching for it.</p></div>`)
 }
 function edit() {
@@ -322,6 +328,9 @@ document.addEventListener('click', (e) => {
       avatar = +v
       dialog.querySelector('.active').classList.remove('active')
       b.classList.add('active')
+      break
+    case 'endSeries':
+      popup(`<h2>End championship?</h2><div class="waiting">Going back to the room resets everyone’s scores.</div>${btn('lobby', 'Back to room', 'wide primary')}`)
       break
     case 'leave':
       if (screen === 'lobby' && room.players.length === 1) send('leave')

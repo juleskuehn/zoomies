@@ -1,4 +1,4 @@
-import { esc, icon } from './ui.js'
+import { esc, icon, dog } from './ui.js'
 
 // Keep the round celebration running through Ready, reconnects and host changes.
 export function renderScores(panel, room, me, playerRow) {
@@ -8,7 +8,7 @@ export function renderScores(panel, room, me, playerRow) {
     panel.classList.remove('totals')
     const winner = room.players.find((p) => p.id === room.winner)
     // Remember the round high even if the scorer leaves before the next deal.
-    const high = Math.max(...room.players.map((p) => p.played))
+    const high = room.result.high
     panel.dataset.high = high
     const winners = room.players.filter((p) => p === winner || (high && p.played === high))
     let title = 'No moves left'
@@ -17,12 +17,22 @@ export function renderScores(panel, room, me, playerRow) {
       if (winners.some((p) => p.id === me)) title = 'You win!'
     }
     panel.innerHTML = `<div class="finish${winner ? ' celebration' : ''}">
-      Round ${room.round}<h2>${title}</h2></div>
+      Round ${room.round} of ${room.rounds}${room.result.photo ? ' · Photo finish!' : ''}<h2>${title}</h2></div>
       <div class="score-label" aria-live="polite">Round scores</div><div class="seats"></div>`
     setTimeout(() => {
       if (panel.isConnected && panel.dataset.round === String(room.round)) tally(panel)
     }, 2800)
+    if (room.result.podium) {
+      setTimeout(() => {
+        if (panel.isConnected && panel.dataset.round === String(room.round)) {
+          panel.classList.add('final')
+          showPodium(panel, panel.latest, me)
+        }
+      }, 4100)
+    }
   }
+  panel.latest = room
+  if (panel.classList.contains('final')) return showPodium(panel, room, me)
   // Show the first finisher first, followed by the highest round scores.
   const players = [...room.players].sort((a, b) =>
     Number(b.id === room.winner) - Number(a.id === room.winner) || b.played - a.played,
@@ -89,4 +99,29 @@ function tally(panel) {
     if (progress < 1 && panel.isConnected) requestAnimationFrame(count)
   }
   count(start)
+}
+
+function showPodium(panel, room, me) {
+  const standings = room.result.podium
+  const champs = standings.filter((p) => p.score === standings[0].score)
+  const title = champs.length > 1 ? 'Joint champions!' :
+    champs[0].id === me ? 'You’re the champ!' : `${esc(champs[0].name)} wins!`
+  if (!panel.querySelector('.podium')) {
+    panel.innerHTML = `<div class="finish celebration">Dog Bowl · Final standings<h2>${title}</h2></div>
+      <div class="podium"></div>`
+  }
+  const stage = panel.querySelector('.podium')
+  // Only points decide height and position. Shared places get equal plinths.
+  stage.innerHTML = standings.map((p, index) => {
+    const rank = standings.findIndex((q) => q.score === p.score) + 1
+    const active = room.players.find((q) => q.id === p.id)
+    const check = active?.ready && active.online && p.id !== room.owner
+    const seat = standings.length >= 3 && champs.length === 1 && index < 2 ? 1 - index : index
+    return `<div class="place rank-${rank}" style="order:${seat}">
+      <div class="podium-dog">${dog(p.avatar)}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>
+      <div class="podium-name">${esc(p.name)}</div>
+      <div class="medals" aria-label="${p.crowns} first out, ${p.bones} top scores">${p.crowns ? icon('crown') + p.crowns : ''}${p.bones ? icon('bone') + p.bones : ''}</div>
+      <div class="plinth"><b>${rank}</b><strong>${p.score} pts</strong></div>
+    </div>`
+  }).join('')
 }

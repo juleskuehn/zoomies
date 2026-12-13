@@ -32,6 +32,7 @@ LEVELS = [(1.8, 3, 5), (1.0, 1.8, 3), (0.5, 0.9, 1.6)]
 
 
 # Feedback windows only; never delay or reorder an accepted drop.
+ROUNDS = 5
 MIN_DRAG = 0.08
 MISS_WINDOW = 1.25
 BOT_REACH = 0.35
@@ -54,7 +55,7 @@ class Player:
         self.name = name
         self.avatar = avatar
         self.bot = bot
-        self.score = 0
+        self.score = self.crowns = self.bones = 0
         self.ready = False
         self.hand = None
         self.room = None
@@ -128,6 +129,7 @@ class Room:
         self.phase = "lobby"
         self.round = 0
         self.winner = None
+        self.result = None
         self.lanes = [0] * CELLS
         self.finishes = {}  # (pile, card) -> (winner, time), at most one cue per race
         self.start = 0
@@ -169,7 +171,7 @@ class Room:
             return
         self.players.append(p)
         p.room = self
-        p.score = 0
+        p.score = p.crowns = p.bones = 0
         p.ready = False
         self.sync()
         listing()
@@ -184,12 +186,21 @@ class Room:
         else:
             if p == self.owner:
                 self.owner = next((q for q in humans if q.ws is not None), humans[0])
-            if len(self.players) < 2:
-                self.phase = "lobby"
+            # Keep the final podium visible even if the runner-up goes home.
+            if len(self.players) < 2 and not (self.result and self.round == ROUNDS):
+                self.reset_series()
             elif self.owner.ws is None:
                 self.pause()
             self.sync()
         listing()
+
+    def reset_series(self):
+        self.phase = "lobby"
+        self.round = 0
+        self.paused_at = self.winner = self.result = None
+        for p in self.players:
+            p.score = p.crowns = p.bones = 0
+            p.ready = False
 
     def sync(self, event=None):
         in_round = self.phase != "lobby"
@@ -203,6 +214,8 @@ class Room:
             "solo": self.solo,
             "paused": self.paused_at is not None,
             "round": self.round,
+            "rounds": ROUNDS,
+            "result": self.result,
             "lanes": self.lanes,
             "winner": self.winner,
             "delay": max(0, int((self.start - clock) * 1000)),
@@ -220,7 +233,9 @@ class Room:
             if not player.bot and player.ws is None:
                 self.owner.send(error=f"Waiting for {player.name} to reconnect. Try again when they're back.")
                 return
-        self.paused_at = None
+        if self.round == ROUNDS:
+            self.reset_series()
+        self.paused_at = self.result = None
         self.round += 1
         self.phase = "play"
         self.winner = None
@@ -239,9 +254,24 @@ class Room:
     def finish(self, winner):
         self.phase = "result"
         self.winner = winner
+        high = max(p.hand.played for p in self.players)
         for p in self.players:
             p.score += p.hand.played
+            p.crowns += int(p.id == winner)
+            p.bones += int(high > 0 and p.hand.played == high)
             p.intent = p.plan = p.drag = None
+        self.result = {
+            "high": high,
+            "photo": bool(winner) and any(
+                len(p.hand.reserve) == 1 for p in self.players if p.id != winner
+            ),
+        }
+        if self.round == ROUNDS:
+            # Snapshot the finish line, not who's still online watching it.
+            self.result["podium"] = [
+                dict(p.view(False), crowns=p.crowns, bones=p.bones)
+                for p in sorted(self.players, key=lambda p: -p.score)
+            ]
 
     def draw(self, p):
         p.intent = p.drag = None
@@ -509,7 +539,7 @@ def handle(p, msg):
     if op == "start":
         r.begin()
     elif op == "lobby":
-        r.phase = "lobby"
+        r.reset_series()
         r.sync()
         listing()
     elif r.phase == "lobby":

@@ -97,7 +97,8 @@ function header() {
     `<nav>${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', 'How to play')}</nav>`
 }
 function openScreen(next) {
-  if (screen !== next) {
+  const changed = screen !== next
+  if (changed) {
     dialog.close()
     board?.destroy()
     board = null
@@ -108,7 +109,7 @@ function openScreen(next) {
   header()
   const host = room?.owner === me
   if (screen === 'home')
-    main.innerHTML = `<section class="welcome">
+    main.innerHTML = `<section class="welcome${changed ? ' slide-in' : ''}">
       <h1 aria-label="Dog Blitz"><img alt="Dog Blitz" draggable="false" src="/static/art/logo.png"><img alt="" draggable="false" src="/static/art/logo-blink.png"></h1>
       <div class="menu">${btn('create', icon('plus') + 'Create room', 'primary')}${btn('browse', icon('people') + 'Browse rooms')}</div>
     </section>`

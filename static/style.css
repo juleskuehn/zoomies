@@ -194,6 +194,50 @@ main {
 .home main {
   padding: 0;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .welcome.slide-in {
+    animation: menu-drop 480ms ease-out;
+  }
+  @keyframes menu-drop {
+    from { transform: translateY(-100dvh); }
+    74% { transform: translateY(10px); }
+    89% { transform: translateY(-4px); }
+    to { transform: none; }
+  }
+  /* Two little pixel butterflies above the flowers in the park. */
+  .home #park::before, .home #park::after {
+    content: '';
+    position: absolute;
+    left: 12%;
+    bottom: 10%;
+    font-size: clamp(2px, .37vmin, 4px);
+    width: 1em;
+    height: 2em;
+    background: var(--ink);
+    color: #ff794d;
+    box-shadow:
+      -1em 0, 1em 0, -2em -1em, 2em -1em,
+      -3em -1em #ffcf46, 3em -1em #ffcf46,
+      -2em 1em #ffcf46, 2em 1em #ffcf46;
+    animation: drift 10s ease-in-out infinite, flutter .4s steps(3) infinite alternate;
+  }
+  .home #park::after {
+    left: 78%;
+    bottom: 7%;
+    color: #7664da;
+    animation-duration: 13s, .33s;
+    animation-delay: -4s;
+  }
+  @keyframes drift {
+    0%, 100% { transform: none; }
+    32% { transform: translate(5vw, -5dvh) rotate(16deg); }
+    55% { transform: translate(10vw, -1dvh) rotate(-12deg); }
+    78% { transform: translate(3vw, -3dvh); }
+  }
+  @keyframes flutter {
+    to { scale: .46 1; }
+  }
+}
 .welcome {
   display: flex;
   align-items: center;

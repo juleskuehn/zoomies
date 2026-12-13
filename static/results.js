@@ -1,4 +1,9 @@
-import { esc, icon, dog } from './ui.js'
+import { esc, icon } from './ui.js'
+
+function portrait(p, happy) {
+  return `<span class="dog reaction ${happy ? 'happy' : 'curious'}" data-player="${p.id}"
+    style="--breed:${p.avatar}; --offset:${p.avatar * 117}ms"></span>`
+}
 
 // Keep the round celebration running through Ready, reconnects and host changes.
 export function renderScores(panel, room, me, playerRow) {
@@ -46,7 +51,7 @@ export function renderScores(panel, room, me, playerRow) {
       const top = p.played > 0 && p.played === Number(panel.dataset.high)
       const label = first && top ? 'First + top' : first ? 'First out' : 'Top score'
       const award = first || top ? `<small class="award">${top ? icon('bone') : ''}${label}</small>` : ''
-      return playerRow(p, points + (totals ? `<strong>${p.score}</strong>` : ''), award)
+      return playerRow(p, points + (totals ? `<strong>${p.score}</strong>` : ''), award, portrait(p, first || top))
     })
     .join('')
   if (fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -118,7 +123,7 @@ function showPodium(panel, room, me) {
     const check = active?.ready && active.online && p.id !== room.owner
     const seat = standings.length >= 3 && champs.length === 1 && index < 2 ? 1 - index : index
     return `<div class="place rank-${rank}" style="order:${seat}">
-      <div class="podium-dog">${dog(p.avatar)}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>
+      <div class="podium-dog">${portrait(p, rank === 1)}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>
       <div class="podium-name">${esc(p.name)}</div>
       <div class="medals" aria-label="${p.crowns} first out, ${p.bones} top scores">${p.crowns ? icon('crown') + p.crowns : ''}${p.bones ? icon('bone') + p.bones : ''}</div>
       <div class="plinth"><b>${rank}</b><strong>${p.score} pts</strong></div>

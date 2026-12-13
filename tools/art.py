@@ -370,34 +370,46 @@ def finish(n):
 new(60, 50)
 poly(
     ink,
-    (30, 3),
-    (17, 3),
-    (11, 6),
-    (3, 8),
-    (1, 21),
-    (4, 29),
-    (11, 24),
-    (12, 39),
-    (19, 46),
+    (30, 2),
+    (20, 2),
+    (14, 5),
+    (6, 6),
+    (1, 11),
+    (0, 22),
+    (4, 32),
+    (8, 32),
+    (12, 26),
+    (12, 37),
+    (18, 44),
     (30, 48),
 )
-poly(
-    "#575978", (29, 5), (16, 6), (4, 10), (3, 21), (5, 25), (12, 18), (16, 23), (29, 23)
-)
-poly("#9699b6", (30, 5), (18, 5), (12, 10), (15, 11), (13, 20), (14, 33), (30, 38))
-poly("#74769a", (29, 10), (18, 11), (14, 18), (15, 32), (29, 34))
-poly("#494662", (7, 22), (11, 12), (12, 12), (10, 19))
-poly("#fff6df", (28, 5), (30, 5), (30, 30), (23, 26), (27, 20))
-box(15, 14, 6, 2, "#c7d0df")
-eye(19, 20)
-box(14, 28, 16, 14, ink)
-box(16, 26, 14, 17, "#454461")
-box(16, 34, 14, 7, "#5d5d7e")
-box(20, 43, 10, 2, "#c7d0df")
-box(27, 34, 3, 7, ink)
-box(19, 34, 2, 2, ink)
-box(22, 36, 2, 2, ink)
+poly("#4e4c69", (19, 7), (7, 8), (3, 12), (2, 22), (5, 29), (7, 29), (13, 19))
+poly("#898eae", (16, 7), (7, 8), (3, 12), (3, 21), (6, 12))
+poly(ink, (9, 26), (12, 11), (15, 8), (15, 20))
+poly("#a4acc8", (30, 4), (20, 4), (15, 8), (13, 18), (14, 33), (30, 38))
+poly("#777fa1", (30, 8), (19, 8), (14, 15), (14, 31), (30, 38))
+poly("#565778", (14, 16), (17, 17), (17, 24), (21, 29), (14, 32))
+poly(cream, (28, 4), (30, 4), (30, 30), (23, 26), (28, 19), (29, 12))
+box(16, 12, 5, 2, "#dae2ef")
+box(19, 11, 3, 2, "#dae2ef")
+eye(19, 20, 4)
+# A pale chin behind overlapping, rounded flews.
+oval(29, 39, 11, 10, ink)
+oval(29, 39, 9, 8, "#b7c3d9")
+oval(22, 34, 10, 10, ink)
+oval(22, 34, 8, 8, "#575878")
+oval(23, 32, 8, 7, "#878dad")
+box(17, 33, 2, 2, "#454664")
+box(20, 35, 2, 2, "#454664")
+box(21, 31, 2, 2, "#454664")
 nose(26, 7)
+box(22, 37, 2, 2, ink)
+box(23, 38, 5, 2, ink)
+box(27, 36, 3, 3, ink)
+box(24, 39, 6, 4, ink)
+box(25, 43, 5, 2, ink)
+box(26, 39, 4, 4, "#ff7380")
+box(29, 39, 1, 2, "#ae3b5c")
 finish(1)
 
 # German shepherd: tall ears, black cap and mask, golden cheeks.
@@ -552,6 +564,75 @@ box(28, 33, 2, 10, ink)
 nose(27, 7)
 finish(5)
 
+
+# Six frames per breed: resting, blink, wink, pant, laugh, grin. Draw over
+# copies only: the small static faces on the board keep their original pixels.
+def reactions():
+    global im, d
+    sheet = Image.new("RGBA", (360, 300))
+    # Eye centre, iris radius, fur underneath, top of tongue.
+    features = [
+        (17, 25, 3, "#ff9f32", 36),
+        (19, 20, 4, "#777fa1", 39),
+        (19, 24, 3, "#f6aa5e", 38),
+        (16, 23, 3, "white", 35),
+        (20, 23, 5, "#ffce91", 34),
+        (20, 22, 3, "#a14829", 39),
+    ]
+    for breed, (x, y, r, fur, lip) in enumerate(features):
+        resting = Image.open(f"static/art/dog{breed}.png")
+        sheet.paste(resting, (0, 50 * breed))
+        for frame in range(1, 6):
+            im = resting.copy()
+            d = ImageDraw.Draw(im)
+            if breed == 3:
+                box(12, 21, 9, 5, fur)
+            else:
+                oval(x, y, r, r + 1, fur)
+            w = max(4, r)
+            if frame == 1 or frame == 2:
+                box(x - w, y, 2 * w + 1, 2, ink)
+                box(x - w - 1, y - 1, 2, 2, ink)
+            elif frame == 3:
+                if breed == 3:
+                    eye(x, y, r)
+                else:
+                    im.paste(
+                        resting.crop((x - r, y - r - 1, x + r + 1, y + r + 2)),
+                        (x - r, y - r - 1),
+                    )
+            else:
+                # Squint the eyes into happy arcs, lift the cheeks.
+                box(x - w, y, 2 * w + 1, 3, fur)
+                box(x - w, y - 1, 2, 4, ink)
+                box(x - w + 2, y - 3, 2 * w - 3, 3, ink)
+                box(x + w - 1, y - 1, 2, 4, ink)
+            if frame > 1:
+                bx = x - w - 1 if breed != 4 else 15
+                by = y + r + 1 if breed != 4 else 29
+                box(bx, by, 6, 2, "#f49482")
+                box(bx + 1, by, 2, 1, "#ffd0ad")
+                length = min(48 - lip, {2: 6, 3: 8, 4: 9, 5: 5}[frame])
+                if breed == 5:
+                    box(23, 36, 2, 2, ink)
+                    box(24, 37, 6, 2, ink)
+                # Dark lip, pink tongue with a centre crease and a lit tip.
+                box(23, lip, 7, length - 1, ink)
+                box(24, lip + length - 1, 6, 2, ink)
+                box(26, lip + length + 1, 4, 1, ink)
+                box(25, lip, 5, length - 2, "#ee4760")
+                box(26, lip + length - 2, 4, 2, "#ff8d8b")
+                box(29, lip, 1, length // 2, "#a12d51")
+                box(26, lip + 1, 1, 2, "#ff98a2")
+            mirror()
+            if frame == 2:
+                im.paste(resting.crop((30, 0, 60, lip - 2)), (30, 0))
+            sheet.paste(im, (60 * frame, 50 * breed))
+    sheet.save("static/art/reactions.png", optimize=True)
+
+
+reactions()
+
 # Custom logotype
 letters = {
     "D": [
@@ -617,23 +698,25 @@ for k, ch in enumerate("DOGBLITZ"):
                         (
                             "#ffffff"
                             if t < 5
-                            else "#fff7dc"
-                            if t < 19
-                            else "#ffe7b6"
-                            if t < 24
-                            else "#ffb47b"
+                            else (
+                                "#fff7dc"
+                                if t < 19
+                                else "#ffe7b6" if t < 24 else "#ffb47b"
+                            )
                         )
                         if k < 3
                         else (
                             "#fffaa2"
                             if t < 2
-                            else "#ffed55"
-                            if t < 12
-                            else "#ffcc28"
-                            if t < 21
-                            else "#ffa21c"
-                            if t < 25
-                            else "#ff751c"
+                            else (
+                                "#ffed55"
+                                if t < 12
+                                else (
+                                    "#ffcc28"
+                                    if t < 21
+                                    else "#ffa21c" if t < 25 else "#ff751c"
+                                )
+                            )
                         )
                     )
                     box(x + i * 3 - t // 5, y0 + t, 3, 1, col)

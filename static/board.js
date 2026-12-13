@@ -292,6 +292,7 @@ export class Board {
     }
   }
   hint(src, card) {
+    if (this.room.players.length === 1) return // Practice has its own prompts.
     const previous = this.hints.get(src)
     if (previous?.card === card) return
     clearTimeout(previous?.timer)
@@ -414,10 +415,11 @@ export class Board {
       this.cancel()
       return
     }
-    if (b.classList.contains('wood')) {
+    if (b.classList.contains('wood') && !b.disabled) {
       this.draw()
       return
     }
+    if (b.disabled) return
     const src = +b.dataset.src
     if (!Number.isInteger(src) || top(this.h, src) == null) {
       this.cancel()

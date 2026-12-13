@@ -1355,3 +1355,38 @@ button.reaction {
   h1 { width: min(91vw, 64dvh); }
   .menu button { height: 53px; }
 }
+
+/* Leave the full hand and the shared piles available for real drags. */
+.practice .arena.across { top: max(211px, calc(env(safe-area-inset-top) + 170px)); }
+.lesson {
+  position: fixed;
+  top: max(64px, calc(env(safe-area-inset-top) + 48px));
+  width: min(94vw, 395px);
+  text-align: center;
+  font-size: clamp(21px, 6vw, 26px);
+  line-height: 1.04;
+  padding: 9px 11px;
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  color: var(--paper);
+}
+.lesson strong, .lesson h2 { color: var(--yellow); font-weight: 400; }
+.practice .coach > :is(.face, .back) {
+  outline: 3px solid var(--yellow);
+  outline-offset: 2px;
+}
+.practice .lane.bare .pile {
+  aspect-ratio: .72;
+  border: 2px dashed #ffffff42;
+  border-radius: 6px;
+}
+.practice .stock .discard:disabled:has(.face) { visibility: visible; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .practice .arena.across { top: 50px; }
+  .practice .hand { bottom: calc(var(--foot) + 32px); }
+  .practice .divider { bottom: calc(var(--foot) + var(--cw) * 1.39 + 32px + 7dvh); }
+  .lesson { right: 1%; width: 47%; padding: 0; font-size: clamp(17px, 5dvh, 22px); }
+  .lesson .dog { display: none; }
+  .lesson h2 { font-size: 1.2em; }
+}

@@ -1,7 +1,7 @@
 import { face } from './ui.js'
 
 const angles = { left: 90, top: 180, right: -90 }
-const seats = { 1: ['top'], 2: ['left', 'right'], 3: ['left', 'top', 'right'] }
+const seats = { 0: [], 1: ['top'], 2: ['left', 'right'], 3: ['left', 'top', 'right'] }
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches
 
 export function opponents(players, id) {

@@ -1,5 +1,6 @@
 import { button as btn, icon, dog, esc, face, sound, unlock } from './ui.js'
 import { Board } from './board.js'
+import { practice } from './practice.js'
 import { renderScores, pawFive } from './results.js'
 
 const main = document.querySelector('main'),
@@ -177,7 +178,8 @@ function openScreen(next) {
   }
   if (next === 'paused' && screen !== 'play' && changed) main.replaceChildren()
   screen = next
-  document.body.className = screen === 'paused' ? 'play' : screen
+  document.body.className = screen === 'practice' ? 'play practice' : screen === 'paused' ? 'play' : screen
+  if (screen === 'practice' && changed) board = practice(main, profile.avatar)
   header()
   const host = room?.owner === me
   if (screen === 'paused') {
@@ -278,7 +280,9 @@ function quickPlay(button) {
 }
 dialog.addEventListener('close', () => dialog.removeAttribute('style'))
 function help() {
-  popup(`<h2>How to play</h2><div class="guide">
+  popup(`<h2>How to play</h2>
+    ${!room && screen !== 'practice' ? btn('practice', 'Try a practice hand', 'primary wide') : ''}
+    <div class="guide">
     <h3>Empty your reserve first.</h3>
     Drag a top card or tap it, then its destination.
     <div class="example">${face(6)} → ${face(7)} → ${face(8)}</div>
@@ -342,6 +346,7 @@ document.addEventListener('click', (e) => {
   let [op, v] = b.dataset.op.split(':')
   sound('click')
   switch (op) {
+    case 'practice':
     case 'browse':
     case 'home':
       openScreen(op)

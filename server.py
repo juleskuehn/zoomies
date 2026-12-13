@@ -52,6 +52,7 @@ class Player:
         self.avatar = avatar
         self.bot = bot
         self.score = 0
+        self.ready = False
         self.hand = None
         self.room = None
         self.ws = None
@@ -77,6 +78,7 @@ class Player:
             "bot": self.bot,
             "online": self.bot or self.ws is not None,
             "score": self.score,
+            "ready": self.ready,
         }
         if playing:
             data.update(
@@ -136,6 +138,7 @@ class Room:
         self.players.append(p)
         p.room = self
         p.score = 0
+        p.ready = False
         self.sync()
         listing()
 
@@ -185,6 +188,7 @@ class Room:
         self.finishes = {}  # (pile, card) -> (winner, time), at most one cue per race
         self.stall = None
         for p in self.players:
+            p.ready = False
             p.hand = Hand.deal()
             p.intent = p.plan = p.drag = None
             p.due = self.start + random.uniform(0.1, 0.65) * LEVELS[self.level][0]
@@ -433,6 +437,15 @@ def handle(p, msg):
             r.move(p, src, dst, card, ver)
         return
     if r.owner != p:
+        # A signal for the host, never a prerequisite for the next deal.
+        if (
+            op == "ready"
+            and r.phase == "result"
+            and msg.get("round") == r.round
+            and not p.ready
+        ):
+            p.ready = True
+            r.sync()
         return
     if op == "start":
         r.begin()

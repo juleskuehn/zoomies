@@ -404,3 +404,27 @@ def test_opponents_only_see_exposed_cards_and_counts():
     assert "cards" not in p.view(False)
     p.hand.draw()
     assert p.view(True)["cards"][4] == 37
+
+
+def test_ready_is_optional_and_scoped_to_the_finished_round():
+    host, guest, other = [Player(name, 0) for name in ("Host", "Guest", "Other")]
+    room = Room(host)
+    room.add(guest)
+    room.add(other)
+    for player in room.players:
+        player.ws = object()
+    room.begin()
+    signal = {"op": "ready", "round": 1}
+    handle(guest, signal)
+    assert not guest.ready
+    room.finish(guest.id)
+    handle(guest, signal)
+    assert guest.view(True)["ready"] and not other.ready
+    handle(guest, {"op": "start"})
+    assert room.phase == "result"
+    handle(host, {"op": "start"})
+    assert room.phase == "play" and not guest.ready
+    room.finish(host.id)
+    handle(guest, signal)
+    assert not guest.ready
+    rooms.clear()

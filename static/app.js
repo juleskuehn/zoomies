@@ -142,7 +142,9 @@ function openScreen(next) {
 }
 function playerRow(p, end) {
   const crown = room.phase === 'result' ? room.winner : room.owner
-  return `<div class="row player ${p.online ? '' : 'offline'}">${dog(p.avatar)}<span>${esc(p.name)}</span>${p.id === crown ? icon('crown') : ''}${p.bot ? icon('bot') : ''}<i></i>${end}</div>`
+  const ready = room.phase === 'result' && p.ready && p.online && p.id !== room.owner
+  const check = ready ? `<span class="ready-check" role="img" aria-label="Ready">${icon('check')}</span>` : ''
+  return `<div class="row player ${p.online ? '' : 'offline'}">${dog(p.avatar)}<span>${esc(p.name)}</span>${p.id === crown ? icon('crown') : ''}${p.bot ? icon('bot') : ''}${check}<i></i>${end}</div>`
 }
 function renderList() {
   document.querySelector('#list').innerHTML =
@@ -159,7 +161,12 @@ function renderList() {
 }
 function resultActions() {
   if (room.owner === me) return btn('start', 'Play again?', 'primary wide') + btn('lobby', 'Back to room', 'plain wide')
-  return btn('leaveNow', 'Leave room', 'wide')
+  const host = room.players.find((p) => p.id === room.owner)
+  const ready = room.players.find((p) => p.id === me).ready
+  const action = ready
+    ? `<button class="wide ready-done" disabled>${icon('check')} Ready!</button>`
+    : btn('ready', 'Ready!', 'primary wide')
+  return `${action}<div class="waiting" role="status">Waiting for ${esc(host.name)} to start the next round…</div>`
 }
 function popup(contents) {
   dialog.innerHTML = `<section class="panel">${mini('close', 'cross', 'Close')}${contents}</section>`
@@ -233,7 +240,7 @@ document.addEventListener('click', (e) => {
       b.classList.add('active')
       break
     case 'leave':
-      if (screen === 'result' || (screen === 'lobby' && room.players.length === 1)) send('leave')
+      if (screen === 'lobby' && room.players.length === 1) send('leave')
       else popup(`<h2>Leave room?</h2>${btn('leaveNow', 'Leave', 'wide primary')}`)
       break
     case 'leaveNow':

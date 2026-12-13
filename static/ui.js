@@ -1,4 +1,5 @@
 const shapes = {
+  pause: 'M2 1h4v14H2zM10 1h4v14h-4z',
   plus: 'M6 1h4v5h5v4h-5v5H6v-5H1V6h5z',
   back: 'M6 1h3v2H7v2H5v1h11v4H5v1h2v2h2v2H6v-2H4v-2H2V9H0V7h2V5h2V3h2z',
   cross:

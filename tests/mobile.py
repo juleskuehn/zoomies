@@ -108,6 +108,7 @@ with test_server() as url, sync_playwright() as pw:
     expect(b.locator(".player")).to_have_count(2)
     tap(a, "start")
     a.locator(".table").wait_for()
+    expect(a.locator('[data-op="pause"]')).to_have_count(0)
     a.locator(".countdown").wait_for(state="detached")
 
     def cell(p, index):
@@ -312,6 +313,29 @@ with test_server() as url, sync_playwright() as pw:
     expect(b.locator(".finish h2")).to_have_text("You win!")
     tap(b, "leave")
     tap(b, "leaveNow")
+    expect(b.locator(".welcome")).to_be_visible()
+    # Solo play is paused by the server, including when the page reloads.
+    tap(a, "bot")
+    tap(a, "start")
+    tap(a, "pause")
+    expect(a.locator("dialog h2")).to_have_text("Game paused")
+    a.keyboard.press("Escape")
+    a.touchscreen.tap(4, 210)
+    expect(a.locator("dialog")).to_be_visible()
+    tap(a, "resume")
+    expect(a.locator("dialog")).not_to_be_visible()
+    a.locator(".countdown").wait_for(state="detached")
+    cards = a.locator(".hand .face b").all_text_contents()
+    a.reload()
+    expect(a.locator("dialog h2")).to_have_text("Game paused")
+    tap(a, "resume")
+    expect(a.locator(".hand .face b")).to_have_text(cards)
+    tap(a, "leave")
+    tap(a, "leaveNow")
+    expect(a.locator(".welcome")).to_be_visible()
+    b.evaluate("sessionStorage.token='expired';sessionStorage.roomCode='ABCDE'")
+    b.reload()
+    expect(b.locator("#toast")).to_contain_text("join another")
     expect(b.locator(".welcome")).to_be_visible()
     assert not errors, errors
     print(

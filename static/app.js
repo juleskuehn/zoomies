@@ -58,6 +58,7 @@ function connect() {
       toast('Open in another tab')
       return
     }
+    if (room?.solo && room.phase === 'play') openScreen('paused')
     toast('Reconnecting…')
     setTimeout(connect, 1100)
   }
@@ -97,7 +98,7 @@ function connect() {
       room = m.room
       if (room) sessionStorage.roomCode = room.code
       else delete sessionStorage.roomCode
-      const next = room?.phase || 'home'
+      const next = room?.paused ? 'paused' : room?.phase || 'home'
       // Lock once, including the final flight. Ready updates must not restart it.
       if (next === 'result' && (previous?.phase !== 'result' || previous.round !== room.round)) {
         lockResults(true)
@@ -121,7 +122,10 @@ function connect() {
         openScreen(next)
         if (next === 'play') board = new Board(main, send, me)
       }
-      if (next === 'play') board.update(room, m.hand, m.event)
+      if (next === 'play') {
+        if (previous?.solo !== room.solo) header()
+        board.update(room, m.hand, m.event)
+      }
     }
   }
 }
@@ -135,7 +139,9 @@ function header() {
           'profile',
           'Edit profile',
         )
-      : mini(room ? 'leave' : 'home', 'back', room ? 'Leave room' : 'Home')) +
+      : `<nav>${mini(room ? 'leave' : 'home', 'back', room ? 'Leave room' : 'Home')}${
+          screen === 'play' && room.solo ? mini('pause', 'pause', 'Pause game') : ''
+        }</nav>`) +
     `<nav>${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', 'How to play')}</nav>`
 }
 function openScreen(next) {
@@ -147,10 +153,17 @@ function openScreen(next) {
     board = null
     window.scrollTo(0, 0)
   }
+  if (next === 'paused' && screen !== 'play' && changed) main.replaceChildren()
   screen = next
-  document.body.className = screen
+  document.body.className = screen === 'paused' ? 'play' : screen
   header()
   const host = room?.owner === me
+  if (screen === 'paused') {
+    dialog.innerHTML = `<section class="panel"><h2>Game paused</h2>${
+      ready ? btn('resume', 'Resume game', 'primary wide') : '<div class="waiting" role="status">Reconnecting…</div>'
+    }</section>`
+    if (!dialog.open) dialog.showModal()
+  }
   if (screen === 'home')
     main.innerHTML = `<section class="welcome${changed ? ' slide-in' : ''}">
       <h1 aria-label="Dog Blitz"><img alt="Dog Blitz" draggable="false" src="/static/art/logo.png"><img alt="" draggable="false" src="/static/art/logo-blink.png"></h1>
@@ -250,8 +263,12 @@ async function copy() {
 // pointerdown fired. Capture touchend before a card handler changes the UI.
 document.addEventListener('pointerdown', unlock, { passive: true })
 document.addEventListener('touchend', unlock, { capture: true, passive: true })
+dialog.addEventListener('cancel', (e) => {
+  if (screen === 'paused') e.preventDefault()
+})
 document.addEventListener('click', (e) => {
   unlock()
+  if (screen === 'paused' && !e.target.closest('[data-op="resume"]')) return
   if (e.target === dialog) dialog.close()
   if (e.target === main || e.target === document.body) {
     if (screen === 'browse') openScreen('home')

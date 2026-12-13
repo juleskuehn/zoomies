@@ -36,6 +36,7 @@ MIN_DRAG = 0.08
 MISS_WINDOW = 1.25
 BOT_REACH = 0.35
 RECONNECT_SECONDS = 180
+SOLO_RECONNECT_SECONDS = 900
 ROOM_UNAVAILABLE = "That room is no longer available. Create a room or join another one."
 
 
@@ -130,8 +131,37 @@ class Room:
         self.lanes = [0] * CELLS
         self.finishes = {}  # (pile, card) -> (winner, time), at most one cue per race
         self.start = 0
+        self.paused_at = None
         self.stall = None
         self.add(owner)
+
+    @property
+    def solo(self):
+        # A disconnected human still owns a seat until the reconnect window expires.
+        return sum(not p.bot for p in self.players) == 1
+
+    def pause(self):
+        if self.phase != "play" or not self.solo or self.paused_at is not None:
+            return
+        self.paused_at = now()
+        for player in self.players:
+            player.drag = None
+            if not player.bot:
+                player.intent = None
+
+    def resume(self):
+        if self.paused_at is None:
+            return
+        # Move every gameplay deadline forward by the actual time spent paused.
+        elapsed = now() - self.paused_at
+        self.paused_at = None
+        self.start += elapsed
+        if self.stall is not None:
+            self.stall += elapsed
+        for player in self.players:
+            player.due += elapsed
+            if player.intent:
+                player.intent.started += elapsed
 
     def add(self, p):
         if self.phase != "lobby" or len(self.players) >= 4:
@@ -156,21 +186,26 @@ class Room:
                 self.owner = next((q for q in humans if q.ws is not None), humans[0])
             if len(self.players) < 2:
                 self.phase = "lobby"
+            elif self.owner.ws is None:
+                self.pause()
             self.sync()
         listing()
 
     def sync(self, event=None):
         in_round = self.phase != "lobby"
+        clock = now() if self.paused_at is None else self.paused_at
         data = {
             "code": self.code,
             "public": self.public,
             "owner": self.owner.id,
             "level": self.level,
             "phase": self.phase,
+            "solo": self.solo,
+            "paused": self.paused_at is not None,
             "round": self.round,
             "lanes": self.lanes,
             "winner": self.winner,
-            "delay": max(0, int((self.start - now()) * 1000)),
+            "delay": max(0, int((self.start - clock) * 1000)),
             "players": [p.view(in_round) for p in self.players],
         }
         for p in self.players:
@@ -185,6 +220,7 @@ class Room:
             if not player.bot and player.ws is None:
                 self.owner.send(error=f"Waiting for {player.name} to reconnect. Try again when they're back.")
                 return
+        self.paused_at = None
         self.round += 1
         self.phase = "play"
         self.winner = None
@@ -360,7 +396,7 @@ class Room:
             self.aim(p, src, dst)
 
     def tick(self):
-        if self.phase != "play" or now() < self.start:
+        if self.phase != "play" or self.paused_at is not None or now() < self.start:
             return
         for p in self.players:
             if p.intent and now() - p.intent.started > 3:
@@ -427,7 +463,15 @@ def handle(p, msg):
         r.remove(p)
         return
     if r.phase == "play":
-        if msg.get("round") != r.round or now() < r.start:
+        if op in ("pause", "resume"):
+            if msg.get("round") == r.round and r.solo and r.owner is p:
+                if op == "pause":
+                    r.pause()
+                else:
+                    r.resume()
+                r.sync()
+            return
+        if msg.get("round") != r.round or r.paused_at is not None or now() < r.start:
             if op in ("draw", "move"):
                 p.send(reject=-1)
             return
@@ -518,6 +562,9 @@ async def socket(request):
             people[token] = Player(*profile(hello))
         p = people[token]
         if p.ws is not None:
+            # A reload may replace the socket before the old one's finally runs.
+            if p.room:
+                p.room.pause()
             asyncio.create_task(p.ws.close(code=4001))
         p.ws = ws
         p.queue = asyncio.Queue(100)
@@ -530,7 +577,7 @@ async def socket(request):
             listing()
         credit, last = 35, now()
         async for packet in ws:
-            if packet.type != WSMsgType.TEXT:
+            if p.ws is not ws or packet.type != WSMsgType.TEXT:
                 break
             credit = min(35, credit + (now() - last) * 20) - 1
             last = now()
@@ -548,6 +595,7 @@ async def socket(request):
             p.ws = p.queue = p.intent = p.drag = None
             p.gone = now()
             if p.room:
+                p.room.pause()
                 p.room.sync()
     return ws
 
@@ -556,7 +604,11 @@ async def ticker():
     while True:
         await asyncio.sleep(0.08)
         for token, p in list(people.items()):
-            if p.ws is None and now() - p.gone > RECONNECT_SECONDS:
+            if p.ws is not None:
+                continue
+            paused = p.room and p.room.paused_at is not None
+            limit = SOLO_RECONNECT_SECONDS if paused else RECONNECT_SECONDS
+            if now() - p.gone > limit:
                 if p.room:
                     p.room.remove(p)
                 del people[token]

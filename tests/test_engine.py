@@ -448,3 +448,53 @@ def test_rematch_reports_missing_and_disconnected_players():
     handle(host, {"op": "start"})
     assert room.phase == "play" and room.round == 2
     rooms.clear()
+
+
+def test_solo_pause_freezes_countdown_moves_and_bot_deadlines(monkeypatch):
+    t = 100.0
+    monkeypatch.setattr("server.now", lambda: t)
+    human, bot = Player("Me", 0), Player("Pip", 1, True)
+    human.ws = object()
+    room = Room(human)
+    room.add(bot)
+    room.begin()
+    t += 1
+    handle(human, {"op": "pause", "round": 1})
+    assert room.paused_at == t
+    deadline = bot.due
+    t += 90
+    handle(human, {"op": "resume", "round": 0})
+    room.tick()
+    assert bot.plan is None and room.paused_at is not None
+    handle(human, {"op": "resume", "round": 1})
+    assert room.start == t + 2 and bot.due == deadline + 90
+    t = bot.due + 0.01
+    room.tick()
+    plan, deadline, stall = bot.plan, bot.due, room.stall
+    assert plan is not None
+    handle(human, {"op": "pause", "round": 1})
+    before = human.hand.view()
+    t += 300
+    room.tick()
+    handle(human, {"op": "draw", "round": 1})
+    assert human.hand.view() == before and bot.plan == plan
+    handle(human, {"op": "resume", "round": 1})
+    assert bot.due == deadline + 300 and room.stall == stall + 300
+    rooms.clear()
+
+
+def test_multiplayer_disconnect_does_not_enable_pause(monkeypatch):
+    host, guest, bot = Player("Host", 0), Player("Guest", 1), Player("Pip", 2, True)
+    host.ws = guest.ws = object()
+    room = Room(host)
+    room.add(guest)
+    room.add(bot)
+    room.begin()
+    guest.ws = None
+    room.pause()
+    handle(host, {"op": "pause", "round": 1})
+    assert not room.solo and room.paused_at is None
+    monkeypatch.setattr("server.now", lambda: bot.due + 0.1)
+    room.tick()
+    assert bot.plan is not None
+    rooms.clear()

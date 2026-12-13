@@ -122,6 +122,7 @@ export class Board {
     this.clear()
   }
   reset() {
+    this.combo = null
     this.ghosts.clear()
     this.pending = false
     this.clear()
@@ -217,10 +218,11 @@ export class Board {
         sound('draw')
       } else {
         const target = dstEl(event.dst)
+        const chain = event.dst >= 3 && this.scoringRun()
         if (event.losers.length) this.winRace(event.dst)
         else {
           const cue = event.dst >= 3 && rank(event.card) === 10 ? 'ten' : 'play'
-          sound(cue)
+          sound(chain && cue === 'play' ? chain : cue)
           buzz(9)
           if (event.dst >= 3) burst(target.querySelector('.pile'), cue)
         }
@@ -238,6 +240,23 @@ export class Board {
     }
     this.highlight()
     return landing
+  }
+  scoringRun() {
+    // Client feedback only, on confirmed shared plays, never on personal stacks.
+    const now = performance.now()
+    const n = this.combo && now - this.combo.time < 1650 ? this.combo.n + 1 : 1
+    this.combo = { n, time: now }
+    if (n < 2) return
+    const tier = Math.min(n, 5) - 2
+    const label = document.createElement('span')
+    label.className = 'combo'
+    label.textContent = ['Nice!', 'On a roll!', 'Zoomies!', 'Unleashed!'][tier]
+    const divider = this.main.querySelector('.divider')
+    divider.querySelector('.combo')?.remove()
+    divider.append(label)
+    if (!reduced()) pulse(label, [{ scale: '.7' }, { scale: '1.1' }, { scale: '1' }], 210)
+    setTimeout(() => label.remove(), 850)
+    return `combo${tier}`
   }
   paintDiscard(hand, drawing) {
     const pile = srcEl(4)

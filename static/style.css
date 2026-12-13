@@ -1316,3 +1316,14 @@ button.reaction {
   line-height: 0;
   filter: drop-shadow(2px 3px var(--ink)) drop-shadow(-2px -2px var(--paper));
 }
+.divider .combo {
+  position: absolute;
+  left: calc(50% + 1.5em);
+  color: #ffec76;
+  background: #165846;
+  border-radius: 5px;
+  padding: 0 .25em;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow: 1px 2px #143432;
+}

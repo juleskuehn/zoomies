@@ -39,6 +39,12 @@ with sync_playwright() as pw:
         next[14]=4;
         board.update({players,lanes:next,delay:0},hand,{kind:'move',who:'b',src:3,dst:17,card:3,losers:[]});
       };
+      window.finishPile = () => {
+        const next=lanes.slice();
+        next[2]=10;
+        board.update({players,lanes:next,delay:0},hand,{kind:'move',who:'a',card:9,dst:5,losers:[]});
+        return document.querySelectorAll('.spark.ten .bone').length;
+      };
       await document.fonts.ready
     }""")
     for w, h in [
@@ -149,7 +155,10 @@ with sync_playwright() as pw:
           preview(false);
           if(document.querySelector('.remote-card'))throw Error('stale preview');
         }""")
+    assert page.evaluate("finishPile()") == 4
+    page.wait_for_function("!document.querySelector('.spark.ten')")
     page.emulate_media(reduced_motion="reduce")
+    assert page.evaluate("finishPile()") == 0
     page.evaluate("preview(true)")
     assert page.locator(".remote-card").count() == 0
     browser.close()

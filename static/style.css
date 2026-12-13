@@ -1134,6 +1134,13 @@ body.play {
   width: 10px;
   height: 10px;
 }
+.spark.ten:has(.bone) {
+  clip-path: none;
+  background: none;
+  color: var(--paper);
+  font-size: 22px;
+  filter: drop-shadow(1px 2px var(--ink));
+}
 .spark.victory:nth-child(even) {
   background: #fff;
   width: 12px;

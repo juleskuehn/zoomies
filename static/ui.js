@@ -51,6 +51,7 @@ export function sound(name) {
     click: [490],
     draw: [260, 350],
     play: [620, 825],
+    ten: [659, 988, 1319],
     win: [523, 659, 784, 1047],
     race: [880, 1109, 1319],
     miss: [370, 220],

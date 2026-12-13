@@ -32,6 +32,10 @@ function burst(el, kind) {
     const star = document.createElement('div'),
       angle = (2 * Math.PI * i) / count
     star.className = `spark ${kind}`
+    if (kind === 'ten' && i % 2) {
+      star.innerHTML = icon('bone')
+      star.firstElementChild.style.transform = `rotate(${angle}rad)`
+    }
     document.body.append(star)
     const pos = (n) =>
       `translate(${r.left + r.width / 2 + Math.cos(angle) * r.width * n}px,${r.top + r.height / 2 + Math.sin(angle) * r.height * n}px) translate(-50%,-50%)`
@@ -215,9 +219,10 @@ export class Board {
         const target = dstEl(event.dst)
         if (event.losers.length) this.winRace(event.dst)
         else {
-          sound('play')
+          const cue = event.dst >= 3 && rank(event.card) === 10 ? 'ten' : 'play'
+          sound(cue)
           buzz(9)
-          if (event.dst >= 3) burst(target.querySelector('.pile'), 'play')
+          if (event.dst >= 3) burst(target.querySelector('.pile'), cue)
         }
         pulse(target.querySelector('.face'), [{ transform: 'scale(1.06)' }, { transform: 'none' }], 180)
       }

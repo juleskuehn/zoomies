@@ -290,6 +290,8 @@ with test_server() as url, sync_playwright() as pw:
 
     tap(a, "create")
     code = a.locator(".code").inner_text().strip()
+    expect(a.locator('[data-op="privacy"]')).to_have_text("Private")
+    tap(a, "privacy")  # Explicitly reopen the remembered private room for discovery.
     tap(b, "browse")
     tap(b, "join:" + code)
     expect(a.locator(".player")).to_have_count(2)

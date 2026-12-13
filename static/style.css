@@ -1346,6 +1346,9 @@ button.reaction {
 .menu .quick { --fill: #a0f4ca; --shade: #49c695; }
 @media (max-height: 525px) and (orientation: landscape) {
   .menu button { width: min(30vw, 188px); font-size: min(4vw, 25px); }
+  /* On short phones only the middle position has space for the settings panel. */
+  .menu button[data-op="browse"] { order: 1; }
+  dialog .panel:has([data-op="deal"]) { gap: 12px; padding-block: 14px; }
 }
 @media (max-height: 610px) and (orientation: portrait) {
   .welcome { margin: 35px 0 0; gap: 16px; }

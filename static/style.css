@@ -1532,21 +1532,45 @@ button.reaction {
 }
 
 /* Leave the full hand and the shared piles available for real drags. */
-.practice .arena.across { top: max(211px, calc(env(safe-area-inset-top) + 170px)); }
+.practice {
+  --lesson-size: clamp(19px, 5.8vw, 26px);
+  --lesson-top: calc(max(1.8dvh, env(safe-area-inset-top)) + 49px);
+}
+/* Reserve three lines for the longest prompt so the grid never jumps. */
+.practice .arena.across { top: calc(var(--lesson-top) + var(--lesson-size) * 3.4); }
 .lesson {
   position: fixed;
-  top: max(64px, calc(env(safe-area-inset-top) + 48px));
-  width: min(94vw, 395px);
+  top: var(--lesson-top);
+  width: min(92vw, 510px);
   text-align: center;
-  font-size: clamp(21px, 6vw, 26px);
+  text-wrap: balance;
+  font-size: var(--lesson-size);
   line-height: 1.04;
-  padding: 9px 11px;
-  display: grid;
-  justify-items: center;
-  gap: 5px;
   color: var(--paper);
 }
+.lesson strong {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  width: 100%;
+  left: 0;
+  font-size: .95em;
+}
 .lesson strong, .lesson h2 { color: var(--yellow); font-weight: 400; }
+.lesson.done {
+  top: 50%;
+  transform: translateY(-50%);
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  background: #11584d;
+  width: min(88vw, 340px);
+  padding: 20px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  box-shadow: 0 5px var(--ink), 0 0 0 100vmax #102e3f77;
+}
+.lesson .primary { color: #111; }
+.practice .hand button:disabled { opacity: 1; }
 .practice .coach > :is(.face, .back) {
   outline: 3px solid var(--yellow);
   outline-offset: 2px;
@@ -1560,7 +1584,8 @@ button.reaction {
 @media (orientation: landscape) and (max-height: 540px) {
   .practice .arena.across { top: 50px; }
   .practice .hand { bottom: calc(var(--foot) + 32px); }
-  .lesson { right: 1%; width: 47%; padding: 0; font-size: clamp(17px, 5dvh, 22px); }
+  .lesson:not(.done) { right: 1%; width: 47%; font-size: clamp(16px, 5dvh, 22px); }
+  .lesson strong { display: none; }
   .lesson .dog { display: none; }
   .lesson h2 { font-size: 1.2em; }
 }

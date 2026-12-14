@@ -1,6 +1,6 @@
 # Zoomies
 
-A mobile-first, simultaneous card race for 2–4 players. One Node.js process serves the app and owns all multiplayer rooms. Quick play runs entirely on the device, using the same TypeScript game engine. No accounts or database.
+A mobile-first, simultaneous card race for 2–4 players. One Node.js process serves the app and owns all multiplayer rooms. Play solo runs entirely on the device, using the same TypeScript game engine. No accounts or database.
 
 ## Local play
 
@@ -11,11 +11,11 @@ npm ci
 npm start
 ```
 
-Open http://localhost:8080. Set `PORT` to change the port. For two players use independent browser windows or a phone and laptop. Pick **Create room**, then add bots or use the share icon for a QR code, native sharing (where available), or a link. Tapping the room code also copies the link. **Browse rooms** also accepts private codes. The profile in the upper left edits the nickname and portrait. The speaker button toggles audio and haptics together. Vibration depends on browser/device support; iOS Safari generally does not offer the Vibration API.
+Open http://localhost:8080. Set `PORT` to change the port. For two players use independent browser windows or a phone and laptop. Pick **Host a game**, then add bots or invite friends by QR code or link. Tap the QR code to enlarge it, or tap the game code to copy it. **Join a game** accepts pasted codes and lists open games. Uncheck **Anyone can join** to hide a game from that list. New guests can choose their dog and nickname before taking a seat. The profile in the upper left edits the nickname and portrait. The speaker button toggles audio and haptics together. Vibration depends on browser/device support; iOS Safari generally does not offer the Vibration API.
 
-**Quick play** deals a local, five-round championship against three medium bots by default. No game messages go to the server. Tap the same spot twice to use the last settings. Bot count, difficulty and room privacy are remembered on this device. For a guided hand, open **? → Try a practice hand**.
+**Play solo** defaults to one local round against three medium bots. It remembers the last bot count and difficulty, but resets the length to one round each time. Hosts can choose the same settings, with three rounds initially selected. No game messages go to the server. Tap the same spot twice to use the last settings. Multiplayer settings are remembered separately. For a guided hand, open **? → Try a practice hand**.
 
-On HTTPS or localhost the app supports home-screen installation. On iPhone use Safari → Share → Add to Home Screen; in Chrome on Android use the browser menu → Install app / Add to Home screen. After the first complete download, **Quick play** and the practice hand both work offline. A same-tab reload restores a local championship with active play paused. Leaving clears that game; this is session recovery, not a permanent save. **Create room** and **Browse rooms** require the server, even if you only add bots to a created room. Use a stable address for installation; a temporary tunnel can expire.
+On HTTPS or localhost the app supports home-screen installation. On iPhone use Safari → Share → Add to Home Screen; in Chrome on Android use the browser menu → Install app / Add to Home screen. After the first complete download, **Play solo** and the practice hand both work offline. A same-tab reload restores a local championship with active play paused. Leaving clears that game; this is session recovery, not a permanent save. **Host a game** and **Join a game** require the server, even if you only add bots to a created room. Use a stable address for installation; a temporary tunnel can expire.
 
 ### Docker and phone testing
 
@@ -34,7 +34,7 @@ Visit `http://<host-LAN-IP>:8080` on the phone using the same Wi-Fi. Open the ho
 
 ## Rules
 
-- A Dog Bowl lasts five rounds. The first deal closes the room to new players, but reconnects work. Only cumulative points determine the podium. Ties share a place; crown and bone counts are decorations. **New championship** keeps the roster and resets points. **Back to room** clears scores and reopens the lobby (with confirmation mid-series).
+- Choose a single hand or a Dog Bowl of three or five rounds. The first deal closes the room to new players, but reconnects work. Only cumulative points determine the podium. Ties share a place; crown and bone counts are decorations. **Play again** keeps the roster and resets points. After the final round, **Game setup** reopens the lobby. Cancelling setup as host sends everyone waiting back to the menu.
 - One card left for another player at the finish earns a Photo finish callout. Rapid scoring plays trigger a combo, not bonus points. On the results screen or podium, tap another dog to send a paw-five, once per recipient per round.
 
 - Everyone plays at once. The round ends when someone empties their ten-card **Dogpile** on the far left. Play a single exposed card at a time, by dragging or tapping a card then a destination. An empty Stack immediately refills from your Dogpile.
@@ -44,13 +44,13 @@ Visit `http://<host-LAN-IP>:8080` on the phone using the same Wi-Fi. Open the ho
 - Swipe left on or tap **Fetch**, the purple deck on the far right, to flip three cards. You can play the top face-up card. When fewer than three cards remain in the deck, draw those first, then recycle the face-up cards, oldest first. For example, with `A B` left and `C D E` flipped in that order, draw `A B C`, exposing `C`, with `D E` left. If there are fewer than three total cards, draw what's available.
 - If nobody can progress through a complete draw cycle, the engine tries a one-card cut, then a second cut to reveal skipped cards. If still blocked, it scores the round without a winner.
 - Bots wait at least 1.8 seconds (Easy), 1 second (Medium) or 0.5 seconds (Hard) after spotting a move. Only the final 350 ms count as reaching for a pile. For a human opponent, the server checks for a drag of at least 80 ms that started before the winning play and ended on the same spot within 1.25 s afterward. This affects feedback only; valid plays are never delayed.
-- After a round, guests can tap **Ready!** to show a check next to their name. This is optional. The owner can start another round with scores intact, return to the lobby, or leave. A disconnected player has 3 minutes to reconnect with the same tab before losing their seat. In a solo round against bots, the pause button freezes play, including the countdown. Switching apps or tabs pauses solo rounds automatically. In a server-hosted room, disconnecting also pauses solo rounds for up to 15 minutes. Reconnect in the same tab and tap **Resume game** to continue. Rounds with multiple human players keep running when someone disconnects. Hosting transfers if the owner leaves.
+- After a round, guests can tap **Ready!** to show a check next to their name. This is optional. The host can start the next round with scores intact or leave. A disconnected player has 3 minutes to reconnect with the same tab before losing their seat. In a solo round against bots, the pause button freezes play, including the countdown. Switching apps or tabs pauses solo rounds automatically. In a server-hosted room, disconnecting also pauses solo rounds for up to 15 minutes. Reconnect in the same tab and tap **Resume game** to continue. Rounds with multiple human players keep running when someone disconnects. Hosting transfers if the host leaves during play.
 
 ## Development
 
 - `shared/engine.ts` — cards, moves, draw/recycle order and legal-play search.
 - `shared/game.ts` — seats, private hands, move arbitration, bots, scoring and rounds. No DOM or Node dependencies.
-- `shared/local.ts` — on-device Quick play adapter, tick scheduling and same-tab recovery.
+- `shared/local.ts` — on-device Play solo adapter, tick scheduling and same-tab recovery.
 - `server.ts` — HTTP, invite QR codes, room discovery, WebSockets and reconnects. Only the compiled `dist/shared/` modules are served at `/static/shared/`, not the server or tests.
 - `static/` — native JS interface, CSS, service worker, generated art and the Jersey 10 font (see `static/OFL.txt`). The PNGs can be regenerated with `pip install pillow && python tools/art.py`.
 
@@ -63,6 +63,7 @@ npm test    # compile and run the engine and championship tests
 pip install playwright
 playwright install webkit
 # These launch temporary Node servers. Override CHROMIUM for a different binary.
+CHROMIUM=/usr/bin/chromium python tests/invitations.py
 CHROMIUM=/usr/bin/chromium python tests/mobile.py
 CHROMIUM=/usr/bin/chromium python tests/championship.py
 CHROMIUM=/usr/bin/chromium python tests/offline.py

@@ -4,12 +4,12 @@ import { button, sound, dog } from './ui.js'
 // A short, local deal. Use the real board and its legality checks; accept
 // only the next move in the lesson so the player can always finish it.
 const lessons = [
-  'Start a pile. Tap the red 1 in your Dogpile, then tap anywhere on the felt.',
-  'Same color, one higher. Put the red 2 on the red 1. You can drag, too!',
-  'Your Stacks count down and alternate symbols. Put the blue 5 (bone) on the yellow 6 (paw).',
-  'The empty Stack refilled from your Dogpile. Swipe left or tap Fetch to flip three cards.',
-  'Put the red 3 you just drew on the red 2. Each card you play in the center earns a point.',
-  'Play the red 4 on the red 3. Each card left in your Dogpile costs 2 points!',
+  'Start a pile. Tap your red 1, then an empty spot in the center.',
+  'Same color, one higher. Drag or tap the red 2 onto the red 1.',
+  'Stacks count down, alternating bones and paws. Move blue 5 onto yellow 6.',
+  'Your Dogpile refills empty Stacks. Swipe left or tap Fetch to flip three cards.',
+  'Play the red 3 on the red 2. Each card in the center earns a point.',
+  'Play the red 4 to go out. Each card left in your Dogpile costs 2 points!',
 ]
 
 export function practice(main, avatar) {
@@ -33,6 +33,7 @@ export function practice(main, avatar) {
     player.roundPoints = player.played - 2 * hand.left
     board.update(table, hand, event)
     const done = step === lessons.length
+    guide.classList.toggle('done', done)
     guide.innerHTML = done
       ? `${dog(avatar)}<h2>You did it!</h2>Four points and first out. ${button('home', 'Back to menu', 'primary')}`
       : `<strong>Practice · ${step + 1} / ${lessons.length}</strong>${lessons[step]}`
@@ -66,7 +67,7 @@ export function practice(main, avatar) {
       return
     }
     step++
-    show({ who: player.id, kind: op, card, dst, losers: [] })
+    show({ who: player.id, kind: op, card, src, dst, losers: [] })
   }
   show()
   return board

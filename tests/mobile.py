@@ -60,6 +60,8 @@ with game_server("mobile") as url, sync_playwright() as pw:
     menu_box = menu.bounding_box()
     touch(a, "Start", menu)
     touch(a, "Move", a.locator("h1"))
+    # Release at rest: a fling can consume the following tap to stop momentum.
+    a.wait_for_timeout(160)
     touch(a, "End")
     tap(a, "help")
     practice = a.locator('[data-op="practice"]')
@@ -68,6 +70,7 @@ with game_server("mobile") as url, sync_playwright() as pw:
     close_box = close.bounding_box()
     touch(a, "Start", a.locator(".guide"))
     touch(a, "Move", practice)
+    a.wait_for_timeout(160)
     touch(a, "End")
     a.wait_for_function("document.querySelector('.guide').scrollTop > 0")
     assert close.bounding_box() == close_box
@@ -77,7 +80,38 @@ with game_server("mobile") as url, sync_playwright() as pw:
     expect(practice).to_be_in_viewport(ratio=1)
     tap(a, "practice")
     expect(a.locator(".lesson")).to_be_visible()
-    tap(a, "home")
+    first = a.locator('.lane').first
+    for _ in range(2):
+        a.locator('.reserve').tap()
+        first.tap()
+    a.locator('[data-src="0"]').tap()
+    a.evaluate("""() => {
+      const slot = document.querySelector('[data-src="0"]')
+      const observer = new MutationObserver(() => {
+        observer.disconnect()
+        const face = slot.querySelector('.face')
+        const flight = face.getAnimations()[0]
+        if (!flight) return
+        flight.pause()
+        flight.currentTime = 0
+        const x = el => el.getBoundingClientRect().x
+        window.fromDogpile = Math.abs(x(face) - x(document.querySelector('.reserve'))) < 1
+        flight.play()
+      })
+      observer.observe(slot, {childList:true})
+    }""")
+    a.locator('[data-src="1"]').tap()
+    assert a.evaluate('window.fromDogpile')
+    expect(a.locator('.reserve b')).to_have_text('4')
+    expect(a.locator('[data-src="0"] b')).to_have_text('8')
+    a.locator('.wood').tap()
+    a.locator('.discard').tap()
+    first.tap()
+    a.locator('.reserve').tap()
+    first.tap()
+    done = a.locator('.lesson button')
+    expect(done).to_have_css('color', 'rgb(17, 17, 17)')
+    done.tap()
     for op, panel in (("create", ".room-head"), ("browse", "#join")):
         tap(a, op)
         expect(a.locator(panel)).to_be_visible()

@@ -1,0 +1,94 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { DISCARD, Hand, STACKS, emptyLanes, fits, targets } from '../shared/engine.js'
+
+for (let left = 0; left < 3; left++) {
+  test(`wrap with ${left} left in Fetch`, () => {
+    const cards = [1, 2, 3, 4, 5]
+    const h = new Hand([], [[], [], []], cards.slice(0, left), cards.slice(left))
+    h.draw()
+    assert.deepEqual(h.discard, [1, 2, 3])
+    assert.equal(h.top(DISCARD), 3)
+    assert.deepEqual(h.wood, [4, 5])
+  })
+  test(`draw repeatedly with ${left} total`, () => {
+    const cards = [0, 1].slice(0, left)
+    const h = new Hand([], [[], [], []], cards.slice(0, 1), cards.slice(1))
+    for (let i = 0; i < 5; i++) {
+      h.draw()
+      assert.deepEqual(h.discard, cards)
+      assert.deepEqual(h.wood, [])
+    }
+  })
+}
+
+test('draw order survives discard plays', () => {
+  const h = new Hand([6], [[1], [2], [3]], [8, 9, 10, 11, 12, 13, 14])
+  h.draw()
+  assert(h.move(4, 4, emptyLanes()))
+  h.draw()
+  assert.deepEqual(h.discard, [8, 9, 11, 12, 13])
+  h.draw()
+  assert.deepEqual(h.discard, [14, 8, 9])
+  assert.deepEqual(h.wood, [11, 12, 13])
+})
+
+test('Fetch plays count with a full Dogpile', () => {
+  const h = new Hand(
+    Array.from({ length: 10 }, (_, i) => i + 20),
+    [[30], [31], [32]],
+    [2, 1, 0, 5, 4, 3, 8, 7, 6, 11, 10, 9],
+  )
+  const lanes = emptyLanes()
+  for (let i = 0; i < 12; i++) {
+    if (i % 3 === 0) h.draw()
+    assert(h.move(DISCARD, STACKS + Math.floor(i / 10), lanes))
+  }
+  assert.deepEqual([h.played, h.reserve.length, h.roundPoints], [12, 10, -8])
+})
+
+test('alternating symbols, one card at a time', () => {
+  for (const a of [0, 1, 2, 3])
+    for (const b of [0, 1, 2, 3]) {
+      assert.equal(fits(10 * a + 6, 10 * b + 7), a % 2 !== b % 2)
+      assert(!fits(10 * a + 6, 10 * b + 8))
+    }
+  const h = new Hand([1, 2], [[7, 16, 25], [36], [18]], [])
+  assert(h.move(0, 1, emptyLanes()))
+  assert.deepEqual(h.stacks, [[7, 16], [36, 25], [18]])
+  assert(!h.move(0, 2, emptyLanes()))
+})
+
+test('freeing a buried card can be productive', () => {
+  const h = new Hand([28], [[3, 12], [23], [21]], [])
+  const lanes = emptyLanes()
+  lanes[0] = 3
+  assert([...h.options(lanes)].some(([s, d]) => s === 0 && d === 1))
+  assert(h.reachable(lanes))
+})
+
+test('all sixteen independent piles and no rollover from ten to one', () => {
+  const h = Hand.deal(),
+    lanes = emptyLanes()
+  assert.deepEqual([h.reserve.length, h.stacks.length, h.wood.length], [10, 3, 27])
+  const order = [15, 7, 2, 4, 0, 8, 3, 1, 12, 6, 10, 14, 9, 11, 13, 5]
+  order.forEach((cell, j) => {
+    const card = (j % 4) * 10
+    assert.deepEqual(new Set(targets(card, lanes)), new Set(order.slice(j).map((i) => 3 + i)))
+    h.discard = [card]
+    assert(h.move(4, cell + 3, lanes))
+  })
+  assert.deepEqual(
+    order.map((i) => lanes[i]),
+    order.map((_, j) => (j % 4) * 10 + 1),
+  )
+  assert.deepEqual(targets(0, lanes), [])
+  assert.deepEqual(targets(1, lanes), [3, 12, 15, 18])
+  for (let card = 1; card <= 9; card++) {
+    h.discard = [card]
+    assert(h.move(4, 18, lanes))
+  }
+  assert.equal(lanes[15], 10)
+  assert.deepEqual(targets(1, lanes), [3, 12, 15])
+  assert.deepEqual(targets(10, lanes), [])
+})

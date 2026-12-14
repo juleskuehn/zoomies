@@ -1,3 +1,4 @@
+import { fits, targets } from './shared/engine.js'
 import { Ghosts, opponents } from './ghosts.js'
 import { icon, dog, face, esc, color, rank, signedPoints, cardName, sound, buzz } from './ui.js'
 const $ = (s) => document.querySelector(s)
@@ -6,12 +7,6 @@ const dstEl = (i) => $(`[data-dst="${i}"]`)
 const top = (h, i) => (i < 3 ? h.stacks[i].at(-1) : i === 3 ? h.reserve : h.discard)
 const stacks = [0, 1, 2]
 const cells = Array.from({ length: 16 }, (_, i) => i)
-function targets(card, lanes) {
-  if (card == null) return []
-  // lane = top card ID + 1 (or 0 on bare felt). No color columns.
-  const required = rank(card) === 1 ? 0 : card
-  return cells.filter((i) => lanes[i] === required).map((i) => i + 3)
-}
 function paint(el, html) {
   if (el._value !== html) {
     el.innerHTML = html
@@ -386,7 +381,7 @@ export class Board {
     const { card } = this.selected
     if (dst >= 3) return targets(card, this.room.lanes).includes(dst)
     const base = top(this.h, dst)
-    return rank(base) === rank(card) + 1 && color(base) % 2 !== color(card) % 2
+    return fits(card, base)
   }
   highlight() {
     document.querySelectorAll('.slot,.lane').forEach((b) => {

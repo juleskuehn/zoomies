@@ -1,9 +1,9 @@
-// Only the game shell and the local lesson work offline. Never store rooms,
+// Cache the shell and all Quick play modules. Never store rooms,
 // invite requests, WebSocket traffic, or anything from another origin.
-const cacheName = 'zoomies-shell-2'
+const cacheName = 'zoomies-shell-3'
 const assets = [
   '/',
-  ...['app.js', 'board.js', 'ui.js', 'results.js', 'practice.js', 'ghosts.js',
+  ...['app.js', 'board.js', 'shared/engine.js', 'shared/game.js', 'shared/local.js', 'ui.js', 'results.js', 'practice.js', 'ghosts.js',
       'style.css', 'Jersey10.ttf', 'manifest.webmanifest'].map(name => `/static/${name}`),
   '/static/art/felt.svg',
   ...['park', 'park-m', 'clouds', 'clouds-m', 'dog0', 'dog1', 'dog2', 'dog3', 'dog4', 'dog5',
@@ -14,7 +14,12 @@ self.addEventListener('install', event => {
   event.waitUntil(caches.open(cacheName).then(cache => cache.addAll(assets)))
 })
 self.addEventListener('activate', event => {
-  event.waitUntil(self.clients.claim())
+  event.waitUntil((async () => {
+    for (const name of await caches.keys()) {
+      if (name.startsWith('zoomies-shell-') && name !== cacheName) await caches.delete(name)
+    }
+    await self.clients.claim()
+  })())
 })
 self.addEventListener('fetch', event => {
   const { request } = event

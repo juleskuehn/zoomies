@@ -1,0 +1,540 @@
+import { Hand, STACKS, emptyLanes, isDestination, isSource, nearestFree, rank, targets } from './engine.js'
+
+// All deadlines use monotonic seconds. Feedback never delays an accepted drop.
+const LEVELS = [
+  { reaction: 1.8, low: 3, high: 5, randomMove: 0.55 },
+  { reaction: 1, low: 1.8, high: 3, randomMove: 0.18 },
+  { reaction: 0.5, low: 0.9, high: 1.6, randomMove: 0.03 },
+]
+const ROUNDS = 5,
+  MIN_DRAG = 0.08,
+  MISS_WINDOW = 1.25,
+  BOT_REACH = 0.35
+export const TICK_MS = 80
+export const now = () => performance.now() / 1000
+export const inRange = (n: unknown, min: number, max: number): n is number =>
+  typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max
+export type Command = Record<string, unknown>
+export function profile(msg: Command) {
+  const name = typeof msg.name === 'string' ? [...msg.name.trim()].slice(0, 12).join('') : ''
+  return { name: name || 'Biscuit', avatar: inRange(msg.avatar, 0, 5) ? msg.avatar : 0 }
+}
+
+type Reach = { src: number; card: number; started: number; dst: number | null }
+type Drag = { src: number; card: number } & ({ x: number; y: number } | { dst: number; ms: number })
+type Plan = 'draw' | { src: number; dst: number; card: number; version: number }
+type GameEvent =
+  | { kind: 'cut' }
+  | { kind: 'draw'; who: string }
+  | { kind: 'move'; who: string; src: number; dst: number; card: number; losers: string[] }
+type Result = {
+  high: number
+  photo: boolean
+  podium?: (ReturnType<Player['seat']> & { crowns: number; bones: number })[]
+}
+export type Update =
+  | { room: ReturnType<Room['view']>; hand: ReturnType<Hand['view']> | null; event: GameEvent | null }
+  | { room: null }
+  | { error: string }
+  | { reject: number }
+  | { motion: string; drag: Drag | null; round: number }
+  | { race: number; round: number }
+  | { five: [string, string]; round: number }
+
+export class Player {
+  readonly id = Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) =>
+    b.toString(16).padStart(2, '0'),
+  ).join('')
+  score = 0
+  crowns = 0
+  bones = 0
+  ready = false
+  room: Room | null = null
+  hand!: Hand // dealt before entering play
+  intent: Reach | null = null
+  drag: Drag | null = null
+  plan: Plan | null = null
+  due = 0
+  receive: ((message: Update) => void) | null = null
+
+  constructor(
+    public name: string,
+    public avatar: number,
+    readonly bot = false,
+  ) {}
+
+  get online() {
+    return this.bot || this.receive !== null
+  }
+  send(message: Update) {
+    this.receive?.(message)
+  }
+
+  seat() {
+    const { id, name, avatar, bot, online, score, ready } = this
+    return { id, name, avatar, bot, online, score, ready }
+  }
+
+  view() {
+    // No reserve order, face-down stock or buried discards in a rival's view.
+    const h = this.hand
+    return {
+      ...this.seat(),
+      left: h.reserve.length,
+      cards: [0, 1, 2, 3, 4].map((i) => h.top(i)),
+      wood: h.wood.length,
+      played: h.played,
+      roundPoints: h.roundPoints,
+      aim: this.intent?.dst ?? null,
+      drag: this.drag,
+    }
+  }
+}
+
+interface RoomOptions {
+  code?: string
+  public?: boolean
+  level?: unknown
+  bots?: number
+  changed?: (room: Room) => void
+  clock?: () => number
+  random?: () => number
+}
+
+export class Room {
+  readonly code: string
+  public: boolean
+  players: Player[] = []
+  level: number
+  phase: 'lobby' | 'play' | 'result' = 'lobby'
+  round = 0
+  winner: string | null = null
+  result: Result | null = null
+  fives = new Set<string>()
+  lanes = emptyLanes()
+  private finishes = new Map<string, { winner: Player; when: number }>()
+  start = 0
+  pausedAt: number | null = null
+  stall: number | null = null
+  private readonly clock: () => number
+  private readonly random: () => number
+  private readonly changed?: (room: Room) => void
+
+  constructor(
+    public owner: Player,
+    options: RoomOptions = {},
+  ) {
+    this.code = options.code ?? ''
+    this.public = options.public ?? true
+    this.level = inRange(options.level, 0, 2) ? options.level : 1
+    this.clock = options.clock ?? now
+    this.random = options.random ?? Math.random
+    this.changed = options.changed
+    this.add(owner, false)
+    if (options.bots) {
+      // Quick play never publishes an intermediate lobby or partial roster.
+      for (let i = 0; i < options.bots; i++) this.addBot(false)
+      this.begin()
+    }
+  }
+
+  static quick(owner: Player, settings: Command, options: RoomOptions = {}) {
+    const bots = inRange(settings.bots, 1, 3) ? settings.bots : 3
+    return new Room(owner, { ...options, public: false, bots, level: settings.level })
+  }
+
+  get solo() {
+    return this.players.filter((p) => !p.bot).length === 1
+  }
+
+  pause() {
+    if (this.phase !== 'play' || !this.solo || this.pausedAt !== null) return
+    this.pausedAt = this.clock()
+    for (const p of this.players) {
+      p.drag = null
+      if (!p.bot) p.intent = null
+    }
+  }
+
+  resume() {
+    if (this.pausedAt === null) return
+    const elapsed = this.clock() - this.pausedAt
+    this.pausedAt = null
+    this.start += elapsed
+    if (this.stall !== null) this.stall += elapsed
+    for (const p of this.players) {
+      p.due += elapsed
+      if (p.intent) p.intent.started += elapsed
+    }
+  }
+
+  private pick<T>(items: T[]) {
+    return items[Math.floor(this.random() * items.length)]
+  }
+
+  addBot(notify = true) {
+    const names = ['Pip', 'Mocha', 'Scout', 'Nora', 'Maple', 'Rusty']
+    const avatar = this.pick([0, 1, 2, 3, 4, 5].filter((i) => !this.players.some((p) => p.avatar === i)))
+    this.add(new Player(names[avatar], avatar, true), notify)
+  }
+
+  add(p: Player, notify = true) {
+    if (this.phase !== 'lobby' || this.players.length >= 4) return p.send({ error: 'Room full or in play' })
+    this.players.push(p)
+    p.room = this
+    p.score = p.crowns = p.bones = 0
+    p.ready = false
+    if (notify) {
+      this.sync()
+      this.changed?.(this)
+    }
+  }
+
+  remove(p: Player) {
+    this.players = this.players.filter((q) => q !== p)
+    p.room = p.intent = p.drag = null
+    p.send({ room: null })
+    const humans = this.players.filter((q) => !q.bot)
+    if (humans.length) {
+      if (p === this.owner) this.owner = humans.find((q) => q.online) ?? humans[0]
+      if (this.players.length < 2 && !(this.result && this.round === ROUNDS)) this.resetSeries()
+      else if (!this.owner.online) this.pause()
+      this.sync()
+    }
+    this.changed?.(this)
+  }
+
+  resetSeries() {
+    this.phase = 'lobby'
+    this.round = 0
+    this.pausedAt = this.winner = this.result = null
+    for (const p of this.players) {
+      p.score = p.crowns = p.bones = 0
+      p.ready = false
+    }
+  }
+
+  view() {
+    const { code, level, phase, solo, round, result, lanes, winner } = this
+    const clock = this.pausedAt ?? this.clock()
+    return {
+      code,
+      public: this.public,
+      owner: this.owner.id,
+      level,
+      phase,
+      solo,
+      paused: this.pausedAt !== null,
+      round,
+      rounds: ROUNDS,
+      result,
+      lanes,
+      winner,
+      delay: Math.max(0, Math.trunc((this.start - clock) * 1000)),
+      players: this.players.map((p) => (phase === 'lobby' ? p.seat() : p.view())),
+    }
+  }
+
+  sync(event: GameEvent | null = null) {
+    const room = this.view()
+    for (const p of this.players) {
+      if (!p.bot) p.send({ room, hand: this.phase === 'lobby' ? null : p.hand.view(), event })
+    }
+  }
+
+  begin() {
+    if (this.players.length < 2)
+      return this.owner.send({ error: 'Add a bot or invite a friend to start a round.' })
+    const away = this.players.find((p) => !p.online)
+    if (away)
+      return this.owner.send({ error: `Waiting for ${away.name} to reconnect. Try again when they're back.` })
+    if (this.round === ROUNDS) this.resetSeries()
+    this.pausedAt = this.result = this.winner = this.stall = null
+    this.fives.clear()
+    this.finishes.clear()
+    this.round++
+    this.phase = 'play'
+    this.start = this.clock() + 3
+    this.lanes = emptyLanes()
+    for (const p of this.players) {
+      p.ready = false
+      p.hand = Hand.deal(this.random)
+      p.intent = p.plan = p.drag = null
+      p.due = this.start + (0.1 + 0.55 * this.random()) * LEVELS[this.level].reaction
+    }
+    this.sync()
+    this.changed?.(this)
+  }
+
+  finish(winner: string | null) {
+    this.phase = 'result'
+    this.winner = winner
+    const high = Math.max(...this.players.map((p) => p.hand.roundPoints))
+    for (const p of this.players) {
+      p.score += p.hand.roundPoints
+      if (p.id === winner) p.crowns++
+      if (high > 0 && p.hand.roundPoints === high) p.bones++
+      p.intent = p.plan = p.drag = null
+    }
+    this.result = {
+      high,
+      photo: !!winner && this.players.some((p) => p.id !== winner && p.hand.reserve.length === 1),
+    }
+    if (this.round === ROUNDS) {
+      // Snapshot the finish line, not who's still online watching it.
+      this.result.podium = [...this.players]
+        .sort((a, b) => b.score - a.score)
+        .map((p) => ({ ...p.seat(), crowns: p.crowns, bones: p.bones }))
+    }
+  }
+
+  draw(p: Player) {
+    p.intent = p.drag = null
+    p.hand.draw()
+    this.sync({ kind: 'draw', who: p.id })
+  }
+
+  preview(p: Player, src: number, x?: unknown, y?: unknown) {
+    let drag: Drag | null = null
+    if (isSource(src) && inRange(x, 0, 1000) && inRange(y, 0, 1000)) {
+      const card = p.hand.top(src)
+      if (card != null) drag = { src, card, x, y }
+    }
+    if (!drag && !p.drag) return
+    if (
+      drag &&
+      p.drag &&
+      'x' in p.drag &&
+      p.drag.src === src &&
+      p.drag.card === drag.card &&
+      p.drag.x === x &&
+      p.drag.y === y
+    )
+      return
+    p.drag = drag
+    for (const q of this.players) {
+      if (q !== p && !q.bot) q.send({ motion: p.id, drag, round: this.round })
+    }
+  }
+
+  aim(p: Player, src: number, dst = -1) {
+    // Crossing cells must not restart a reach or claim multiple piles.
+    const prev = p.intent
+    p.intent = null
+    const card = isSource(src) ? p.hand.top(src) : null
+    if (card != null && rank(card) > 1) {
+      const same = prev && prev.src === src && prev.card === card
+      const started = same ? prev.started : this.clock()
+      const valid = targets(card, this.lanes).includes(dst)
+      // A delayed hover can arrive after the winning drop.
+      if (valid || dst === -1 || same) p.intent = { src, card, started, dst: valid ? dst : null }
+    }
+    if ((prev?.dst ?? null) !== (p.intent?.dst ?? null)) this.sync()
+  }
+
+  private confirmMiss(
+    p: Player,
+    reach: Reach | null,
+    src: number,
+    dst: number,
+    card: number,
+    version: number,
+  ) {
+    const key = `${dst}:${card}`
+    const finish = this.finishes.get(key)
+    if (!finish || !reach || reach.src !== src || reach.card !== card) return
+    const { winner, when } = finish
+    const t = this.clock()
+    if (
+      winner !== p &&
+      winner.room === this &&
+      (reach.dst === null || reach.dst === dst) &&
+      version === card &&
+      p.hand.top(src) === card &&
+      reach.started <= when &&
+      t - when <= MISS_WINDOW &&
+      t - reach.started >= MIN_DRAG &&
+      t - reach.started <= 3
+    ) {
+      this.finishes.delete(key)
+      winner.send({ race: dst, round: this.round })
+    }
+  }
+
+  move(p: Player, src: number, dst: number, card: number, version: number) {
+    const reach = p.intent
+    p.intent = p.drag = null
+    // An opening is an allocation, never a contest. Resolve stale cells at commit.
+    if (isDestination(dst) && dst >= STACKS && inRange(card, 0, 39) && rank(card) === 1) {
+      dst = nearestFree(this.lanes, dst)
+      version = 0
+    }
+    if (
+      !isSource(src) ||
+      !isDestination(dst) ||
+      p.hand.top(src) !== card ||
+      (dst >= STACKS && this.lanes[dst - STACKS] !== version) ||
+      !p.hand.move(src, dst, this.lanes)
+    ) {
+      this.confirmMiss(p, reach, src, dst, card, version)
+      p.send({ reject: card })
+      this.sync()
+      return
+    }
+    const losers: string[] = []
+    if (dst >= STACKS && rank(card) > 1) {
+      const t = this.clock()
+      for (const q of this.players) {
+        if (q.intent?.dst !== dst) continue
+        if (q.bot) {
+          if (q.due - t <= BOT_REACH) losers.push(q.id)
+          q.intent = q.plan = q.drag = null
+        } else q.intent.dst = null
+      }
+      if (!losers.length && !p.bot) this.finishes.set(`${dst}:${card}`, { winner: p, when: t })
+    }
+    this.stall = null
+    if (!p.hand.reserve.length) this.finish(p.id)
+    this.sync({ kind: 'move', who: p.id, card, src, dst, losers })
+  }
+
+  botStep(p: Player) {
+    // Observe, wait, execute that exact plan. No retargeting on the execution tick.
+    const { reaction, low, high, randomMove } = LEVELS[this.level]
+    if (p.plan) {
+      const plan = p.plan
+      p.plan = null
+      if (plan === 'draw') this.draw(p)
+      else this.move(p, plan.src, plan.dst, plan.card, plan.version)
+      p.due = this.clock() + low + this.random() * (high - low) - reaction
+      return
+    }
+    const moves = [...p.hand.options(this.lanes)]
+    p.due = this.clock() + reaction
+    if (!moves.length) {
+      p.plan = 'draw'
+      return
+    }
+    let [src, dst] = this.random() < randomMove ? this.pick(moves) : moves[0]
+    const card = p.hand.top(src)!
+    if (dst >= STACKS && rank(card) === 1) dst = this.pick(targets(card, this.lanes))
+    p.plan = { src, dst, card, version: dst >= STACKS ? this.lanes[dst - STACKS] : -1 }
+    if (dst >= STACKS) this.aim(p, src, dst)
+  }
+
+  tick() {
+    const t = this.clock()
+    if (this.phase !== 'play' || this.pausedAt !== null || t < this.start) return
+    for (const p of this.players) {
+      if (p.intent && t - p.intent.started > 3) {
+        p.intent = null
+        this.sync()
+      }
+      if (!p.bot) continue
+      const remaining = p.due - t
+      if (
+        p.plan &&
+        p.plan !== 'draw' &&
+        p.plan.dst >= STACKS &&
+        !p.drag &&
+        remaining > 0 &&
+        remaining <= BOT_REACH
+      ) {
+        const { src, dst, card } = p.plan
+        p.drag = { src, dst, card, ms: Math.round(remaining * 1000) }
+        this.sync()
+      }
+      if (remaining < 0) {
+        this.botStep(p)
+        if (this.phase !== 'play') return
+      }
+    }
+    this.stall ??= t + 7
+    if (t <= this.stall) return
+    this.stall = t + 7
+    // Original alignment plus two one-card cuts cover every possible draw.
+    for (let cut = 0; cut < 3; cut++) {
+      if (this.players.some((p) => p.hand.reachable(this.lanes))) {
+        if (cut) this.sync({ kind: 'cut' })
+        return
+      }
+      for (const { hand } of this.players) {
+        hand.wood.push(...hand.discard.splice(0))
+        if (hand.wood.length) hand.wood.push(hand.wood.shift()!)
+      }
+    }
+    this.finish(null)
+    this.sync()
+  }
+
+  private play(p: Player, msg: Command) {
+    const { op, round, src = -1, dst = -1, card = -1, version = -1 } = msg
+    if (op === 'pause' || op === 'resume') {
+      if (round === this.round && this.solo && this.owner === p) {
+        if (op === 'pause') this.pause()
+        else this.resume()
+        this.sync()
+      }
+      return
+    }
+    if (round !== this.round || this.pausedAt !== null || this.clock() < this.start) {
+      if (op === 'draw' || op === 'move') p.send({ reject: -1 })
+      return
+    }
+    const integer = (v: unknown): v is number => Number.isInteger(v)
+    if (!integer(src) || !integer(dst) || !integer(card) || !integer(version)) return
+    if (op === 'aim') {
+      this.preview(p, src, msg.x, msg.y)
+      this.aim(p, src, dst)
+    } else if (op === 'miss') {
+      this.preview(p, -1)
+      this.confirmMiss(p, p.intent, src, dst, card, version)
+      this.aim(p, -1)
+    } else if (op === 'draw') this.draw(p)
+    else if (op === 'move') this.move(p, src, dst, card, version)
+  }
+
+  handle(p: Player, msg: Command) {
+    if (p.room !== this) return
+    const { op, round, id, level } = msg
+    if (op === 'leave') return this.remove(p)
+    if (this.phase === 'play') return this.play(p, msg)
+    if (op === 'five' && this.phase === 'result' && round === this.round) {
+      const target = this.players.find((q) => q.id === id)
+      if (!target?.online || target === p) return
+      const key = `${p.id}:${target.id}`
+      if (!this.fives.has(key)) {
+        this.fives.add(key)
+        for (const q of this.players) q.send({ five: [p.id, target.id], round })
+      }
+      return
+    }
+    if (this.owner !== p) {
+      if (op === 'start') return p.send({ error: 'Only the room owner can start the next round.' })
+      if (op === 'ready' && this.phase === 'result' && round === this.round && !p.ready) {
+        p.ready = true
+        this.sync()
+      }
+      return
+    }
+    if (op === 'start') this.begin()
+    else if (op === 'lobby') {
+      this.resetSeries()
+      this.sync()
+      this.changed?.(this)
+    } else if (this.phase === 'lobby') {
+      if (op === 'bot' && this.players.length < 4) this.addBot()
+      else if (op === 'remove') {
+        const bot = this.players.find((q) => q.bot && q.id === id)
+        if (bot) this.remove(bot)
+      } else if (op === 'level' && inRange(level, 0, 2)) {
+        this.level = level
+        this.sync()
+      } else if (op === 'privacy') {
+        this.public = !this.public
+        this.sync()
+        this.changed?.(this)
+      }
+    }
+  }
+}

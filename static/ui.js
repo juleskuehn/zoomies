@@ -1,3 +1,5 @@
+import { color, rank } from './shared/engine.js'
+export { color, rank }
 const shapes = {
   pause: 'M2 1h4v14H2zM10 1h4v14h-4z',
   plus: 'M6 1h4v5h5v4h-5v5H6v-5H1V6h5z',
@@ -33,8 +35,6 @@ export const esc = (text) =>
 export const button = (op, label, cls = '', title = '') =>
   `<button type="button" data-op="${op}" class="${cls}" ${title ? `aria-label="${title}" title="${title}"` : ''}>${label}</button>`
 export const signedPoints = (points) => points > 0 ? `+${points}` : String(points)
-export const color = (c) => Math.floor(c / 10)
-export const rank = (c) => (c % 10) + 1
 export const symbol = (c) => icon(color(c) % 2 ? 'paw' : 'bone')
 export const colors = ['Red', 'Yellow', 'Blue', 'Green']
 export const face = (c) => `<div class="face c${color(c)}"><b>${rank(c)}</b>${symbol(c)}</div>`

@@ -6,3 +6,6 @@ __pycache__
 tests
 tools
 tmp/
+
+dist
+node_modules

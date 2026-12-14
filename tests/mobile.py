@@ -1,46 +1,8 @@
 """Two real touch clients. Only this test process deals identical cards."""
 
-import asyncio
 import os
-import sys
-from contextlib import contextmanager
-from pathlib import Path
-from threading import Thread
-from unittest.mock import patch
-
-from aiohttp.test_utils import TestServer
 from playwright.sync_api import expect, sync_playwright
-
-
-@contextmanager
-def test_server():
-    # Keep duplicate openings out of the actual game and exercise the real
-    # WebSocket server, including race arbitration and reconnection.
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-    from server import Hand, app
-
-    def deal():
-        deck = [i for i in range(40) if i not in (30, 31, 10)]
-        return Hand(deck[:10], [[30], [31], [10]], deck[10:])
-
-    loop = asyncio.new_event_loop()
-    server = TestServer(app)
-    thread = Thread(target=loop.run_forever, daemon=True)
-
-    def run(coro):
-        asyncio.run_coroutine_threadsafe(coro, loop).result(timeout=5)
-
-    with patch.object(Hand, "deal", side_effect=deal):
-        thread.start()
-        try:
-            run(server.start_server())
-            yield str(server.make_url("/"))
-        finally:
-            run(server.close())
-            loop.call_soon_threadsafe(loop.stop)
-            thread.join()
-            loop.close()
-
+from browser_server import game_server
 
 errors = []
 
@@ -69,7 +31,7 @@ def tap(p, op):
     p.locator('[data-op="' + op + '"]').tap()
 
 
-with test_server() as url, sync_playwright() as pw:
+with game_server("mobile") as url, sync_playwright() as pw:
     browser = pw.chromium.launch(
         executable_path=os.environ.get("CHROMIUM", "/usr/bin/chromium")
     )
@@ -331,8 +293,6 @@ with test_server() as url, sync_playwright() as pw:
     tap(b, "leave")
     expect(b.locator(".welcome")).to_be_visible()
     # A guest wins the second round but still trails the overall leader.
-    from server import Hand
-
     tap(a, "create")
     code = a.locator(".code").inner_text().strip()
     expect(a.locator('[data-op="privacy"]')).to_have_text("Private")
@@ -340,20 +300,18 @@ with test_server() as url, sync_playwright() as pw:
     tap(b, "browse")
     tap(b, "join:" + code)
     expect(a.locator(".player")).to_have_count(2)
-    deals = [Hand([0], [[5], [7], [9]], [], played=n) for n in (4, 0, 4, 0)]
-    with patch.object(Hand, "deal", side_effect=deals):
-        for winner in (a, b):
-            tap(a, "start")  # First rematch starts without a Ready signal.
-            winner.locator(".table").wait_for()
-            winner.locator(".countdown").wait_for(state="detached")
-            expect(winner.locator(".rival.last-card")).to_have_count(1)
-            winner.locator(".reserve.last-card").tap()
-            cell(winner, 0).tap()
-            expect(winner.locator(".finish h2")).to_have_text("You win!")
-            assert winner.locator("main").evaluate("el => el.inert")
-            assert winner.locator("header").evaluate("el => el.inert")
-            winner.touchscreen.tap(32, 35)
-            expect(winner.locator("dialog")).not_to_be_visible()
+    for winner in (a, b):
+        tap(a, "start")  # First rematch starts without a Ready signal.
+        winner.locator(".table").wait_for()
+        winner.locator(".countdown").wait_for(state="detached")
+        expect(winner.locator(".rival.last-card")).to_have_count(1)
+        winner.locator(".reserve.last-card").tap()
+        cell(winner, 0).tap()
+        expect(winner.locator(".finish h2")).to_have_text("You win!")
+        assert winner.locator("main").evaluate("el => el.inert")
+        assert winner.locator("header").evaluate("el => el.inert")
+        winner.touchscreen.tap(32, 35)
+        expect(winner.locator("dialog")).not_to_be_visible()
     expect(b.locator(".score-label")).to_have_text("Round scores")
     expect(b.locator(".player .played")).to_have_text(["1 played", "4 played"])
     expect(b.locator(".player .gain")).to_have_text(["+1", "+2"])

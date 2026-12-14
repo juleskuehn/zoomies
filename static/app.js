@@ -1,3 +1,4 @@
+import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, face, esc, sound, unlock } from './ui.js'
 import { Board } from './board.js'
 import { practice } from './practice.js'
@@ -13,6 +14,8 @@ let me,
   screen = 'home',
   board,
   ws,
+  local,
+  retry,
   ready = false,
   invite = new URL(location).searchParams.get('room')
 let toastTimer, startTimer, avatar
@@ -23,15 +26,17 @@ function toast(text, duration = 2300) {
   toastTimer = setTimeout(() => (t.textContent = ''), duration)
 }
 function send(op, args = {}) {
+  const message = { op, round: room?.round, ...args }
+  if (local) return local.send(message)
   if (ready && ws.readyState === WebSocket.OPEN) {
-    ws.send(JSON.stringify({ op, round: room?.round, ...args }))
+    ws.send(JSON.stringify(message))
     // Mobile sockets sometimes still look open after the phone wakes up.
     if (op === 'start' && !startTimer) {
       startTimer = setTimeout(() => ws.close(), 6000)
     }
   } else {
     board?.reset()
-    toast(navigator.onLine ? 'Connecting… Please try again in a moment.' : 'Games need internet. Try the practice hand in Help.')
+    toast(navigator.onLine ? 'Connecting… Please try again in a moment.' : 'Offline · Quick play and practice are available.')
   }
 }
 function clearStartTimer() {
@@ -47,25 +52,46 @@ function lockResults(locked) {
     resultLock = setTimeout(() => lockResults(false), 1000)
   }
 }
-// Ask the server to freeze bots before the OS suspends this tab. Returning
+// Freeze bots before the OS suspends this tab. Returning
 // to the page never sends resume: the player must tap Resume game.
 function pauseInBackground() {
-  if (screen === 'play' && room?.solo && ready) send('pause')
+  if (screen === 'play' && room?.solo && (local || ready)) send('pause')
 }
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pauseInBackground()
 })
 window.addEventListener('pagehide', pauseInBackground)
 
-function connect() {
-  if (!navigator.onLine) {
-    if (screen === 'home') toast('Offline · You can still practice in Help.')
-    window.addEventListener('online', connect, { once: true })
-    return
+// Only one transport can own the screen. Retire even a pending handshake
+// before dealing locally, and don't reconnect until the player leaves.
+function startLocal(game) {
+  clearTimeout(retry)
+  clearStartTimer()
+  if (ws) {
+    ws.onmessage = ws.onopen = ws.onclose = null
+    ws.close()
+    ws = null
   }
+  ready = false
+  toast('')
+  local = game
+  me = game.start(receive)
+}
+function networkStatus() {
+  document.querySelector('#offline').hidden = navigator.onLine
+}
+window.addEventListener('offline', networkStatus)
+window.addEventListener('online', () => {
+  networkStatus()
+  connect()
+})
+function connect() {
+  clearTimeout(retry)
+  if (local || ws || !navigator.onLine) return
   ws = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`)
   ws.onopen = () => ws.send(JSON.stringify({ ...profile, token: sessionStorage.token }))
   ws.onclose = (e) => {
+    ws = null
     ready = false
     clearStartTimer()
     board?.reset()
@@ -75,77 +101,82 @@ function connect() {
       return
     }
     if (room?.solo && room.phase === 'play') openScreen('paused')
-    if (screen !== 'practice') toast('Reconnecting…')
-    setTimeout(connect, 1100)
+    if (room || screen === 'browse') toast('Reconnecting…')
+    retry = setTimeout(connect, 1100)
   }
-  ws.onmessage = ({ data }) => {
-    const m = JSON.parse(data)
-    if (m.hello) {
-      ready = true
-      me = m.hello
-      sessionStorage.token = m.token
-      toast('')
-      if (!m.active) {
-        const expired = room || sessionStorage.roomCode
-        room = null
-        delete sessionStorage.roomCode
-        if (expired) {
-          openScreen('home')
-          if (!invite) toast('That room is no longer available. Create a room or join another one.', 6000)
-        }
-        if (invite) {
-          send('join', { code: invite })
-          invite = null
-          history.replaceState({}, '', location.pathname)
-        }
+  ws.onmessage = ({ data }) => receive(JSON.parse(data))
+}
+function receive(m) {
+  if (m.hello) {
+    ready = true
+    me = m.hello
+    sessionStorage.token = m.token
+    toast('')
+    if (!m.active) {
+      const expired = room || sessionStorage.roomCode
+      room = null
+      delete sessionStorage.roomCode
+      if (expired) {
+        openScreen('home')
+        if (!invite) toast('That room is no longer available. Create a room or join another one.', 6000)
+      }
+      if (invite) {
+        send('join', { code: invite })
+        invite = null
+        history.replaceState({}, '', location.pathname)
       }
     }
-    if (m.rooms) {
-      rooms = m.rooms
-      if (screen === 'browse') renderList()
-    }
-    if (m.error || m.room?.phase === 'play' || m.room === null) clearStartTimer()
-    if (m.error) toast(m.error, 5500)
-    if (m.five && screen === 'result' && room.round === m.round) pawFive(m.five)
-    if (m.motion && room?.round === m.round) board?.ghosts.show(m.motion, m.drag)
-    if (m.race != null && room?.round === m.round) board?.winRace(m.race)
-    if ('reject' in m) board?.reject(m.reject)
-    if ('room' in m) {
-      const previous = room
-      room = m.room
+  }
+  if (m.rooms) {
+    rooms = m.rooms
+    if (screen === 'browse') renderList()
+  }
+  if (m.error || m.room?.phase === 'play' || m.room === null) clearStartTimer()
+  if (m.error) toast(m.error, 5500)
+  if (m.five && screen === 'result' && room.round === m.round) pawFive(m.five)
+  if (m.motion && room?.round === m.round) board?.ghosts.show(m.motion, m.drag)
+  if (m.race != null && room?.round === m.round) board?.winRace(m.race)
+  if ('reject' in m) board?.reject(m.reject)
+  if ('room' in m) {
+    const previous = room
+    room = m.room
+    if (local && !room) {
+      local = null
+      connect()
+    } else if (!local) {
       if (room) sessionStorage.roomCode = room.code
       else delete sessionStorage.roomCode
-      const next = room?.paused ? 'paused' : room?.phase || 'home'
-      // Lock once, including the final flight. Ready updates must not restart it.
-      if (next === 'result' && (previous?.phase !== 'result' || previous.round !== room.round)) {
-        lockResults(true)
-      }
-      if (next === 'result' && previous?.phase === 'play') {
-        const landing = board?.update(room, m.hand, m.event)
-        sound('win')
-        if (landing) {
-          // Freeze input, but let the winning card reach its pile before replacing the board.
-          board.destroy()
-          board = null
-          screen = 'finishing'
-          const finish = () => {
-            if (room === m.room) openScreen(next)
-          }
-          landing.finished.then(finish, finish)
-          return
+    }
+    const next = room?.paused ? 'paused' : room?.phase || 'home'
+    // Lock once, including the final flight. Ready updates must not restart it.
+    if (next === 'result' && (previous?.phase !== 'result' || previous.round !== room.round)) {
+      lockResults(true)
+    }
+    if (next === 'result' && previous?.phase === 'play') {
+      const landing = board?.update(room, m.hand, m.event)
+      sound('win')
+      if (landing) {
+        // Freeze input, but let the winning card reach its pile before replacing the board.
+        board.destroy()
+        board = null
+        screen = 'finishing'
+        const finish = () => {
+          if (room === m.room) openScreen(next)
         }
+        landing.finished.then(finish, finish)
+        return
       }
-      if (screen !== next || next !== 'play') {
-        openScreen(next)
-        if (next === 'play') board = new Board(main, send, me)
-      }
-      if (next === 'play') {
-        if (previous?.solo !== room.solo) header()
-        board.update(room, m.hand, m.event)
-        // The start or resume acknowledgement may arrive after the app switch.
-        if (document.hidden && (previous?.phase !== 'play' || previous.paused || !previous.solo)) {
-          pauseInBackground()
-        }
+    }
+    if (screen !== next || next !== 'play') {
+      openScreen(next)
+      if (next === 'play') board = new Board(main, send, me)
+    }
+    if (next === 'play') {
+      if (previous?.solo !== room.solo) header()
+      board.update(room, m.hand, m.event)
+      // The start or resume acknowledgement may arrive after the app switch.
+      if (document.hidden && (previous?.phase !== 'play' || previous.paused || !previous.solo)) {
+        pauseInBackground()
       }
     }
   }
@@ -189,7 +220,7 @@ function openScreen(next) {
   const host = room?.owner === me
   if (screen === 'paused') {
     dialog.innerHTML = `<section class="panel"><h2>Game paused</h2>${
-      ready ? btn('resume', 'Resume game', 'primary wide') : '<div class="waiting" role="status">Reconnecting…</div>'
+      local || ready ? btn('resume', 'Resume game', 'primary wide') : '<div class="waiting" role="status">Reconnecting…</div>'
     }</section>`
     if (!dialog.open) dialog.showModal()
   }
@@ -207,11 +238,12 @@ function openScreen(next) {
   if (screen === 'lobby') {
     const full = room.players.length === 4,
       bots = room.players.some((p) => p.bot)
-    main.innerHTML = `<section class="panel"><div class="row room-head">
+    const roomHead = local ? '<h2>Quick play</h2>' : `<div class="row room-head">
       ${btn('copy', room.code + icon('copy'), 'plain code', 'Copy invite link')}
       ${mini('invite', 'share', 'Invite friends')}
       ${btn('privacy', room.public ? icon('people') + 'Public' : icon('lock') + 'Private', 'small').replace('<button', host ? '<button' : '<button disabled')}
-      </div><div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
+      </div>`
+    main.innerHTML = `<section class="panel">${roomHead}<div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
       ${full ? '' : host ? btn('bot', icon('plus') + 'Add bot', 'empty') : '<div class="empty">…</div>'}</div>
       ${bots ? choices('level', levels, room.level, !host) : ''}
       ${host ? btn('start', 'Start · 5 rounds', 'primary wide').replace('<button', room.players.length < 2 || room.players.some((p) => !p.online) ? '<button disabled' : '<button') : `<div class="waiting">Waiting for ${esc(room.players[0].name)}…</div>`}
@@ -368,6 +400,10 @@ document.addEventListener('click', (e) => {
   if (!b) return
   let [op, v] = b.dataset.op.split(':')
   sound('click')
+  if ((op === 'create' || op === 'browse') && !navigator.onLine) {
+    toast('Offline · Quick play and practice are available.')
+    return
+  }
   switch (op) {
     case 'practice':
     case 'browse':
@@ -389,7 +425,7 @@ document.addEventListener('click', (e) => {
       localStorage.bots = bots + 1
       localStorage.level = level
       dialog.close()
-      send('quick', { bots: bots + 1, level })
+      startLocal(LocalGame.create(profile, { bots: bots + 1, level }))
       break
     }
     case 'create':
@@ -468,7 +504,10 @@ document.addEventListener('submit', (e) => {
   } else send('join', { code: value })
 })
 openScreen('home')
-connect()
+networkStatus()
+const saved = !invite && LocalGame.load()
+if (saved) startLocal(saved)
+else connect()
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {
     // Private browsing or a partial download must not block a live game.

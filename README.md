@@ -1,23 +1,21 @@
 # Zoomies
 
-A mobile-first, simultaneous card race for 2–4 players. One Python process serves the browser game and owns all rooms. No accounts, database, Node or frontend build step.
+A mobile-first, simultaneous card race for 2–4 players. One Node.js process serves the app and owns all multiplayer rooms. Quick play runs entirely on the device, using the same TypeScript game engine. No accounts or database.
 
 ## Local play
 
-From this directory, with Python 3.12:
+From this directory, with Node.js 22 or newer and npm:
 
 ```sh
-python -m venv .venv
-. .venv/bin/activate
-pip install -r requirements.txt
-python server.py
+npm ci
+npm start
 ```
 
 Open http://localhost:8080. Set `PORT` to change the port. For two players use independent browser windows or a phone and laptop. Pick **Create room**, then add bots or use the share icon for a QR code, native sharing (where available), or a link. Tapping the room code also copies the link. **Browse rooms** also accepts private codes. The profile in the upper left edits the nickname and portrait. The speaker button toggles audio and haptics together. Vibration depends on browser/device support; iOS Safari generally does not offer the Vibration API.
 
-**Quick play** deals a private game against three medium bots by default. Tap the same spot twice to use the last settings. Bot count, difficulty and room privacy are remembered on this device. For a guided hand, open **? → Try a practice hand**.
+**Quick play** deals a local, five-round championship against three medium bots by default. No game messages go to the server. Tap the same spot twice to use the last settings. Bot count, difficulty and room privacy are remembered on this device. For a guided hand, open **? → Try a practice hand**.
 
-On HTTPS or localhost the app supports home-screen installation. On iPhone use Safari → Share → Add to Home Screen; in Chrome on Android use the browser menu → Install app / Add to Home screen. After the first complete download you can practice offline. Live games (including bots) require the server. Use a stable address for installation; a temporary tunnel can expire.
+On HTTPS or localhost the app supports home-screen installation. On iPhone use Safari → Share → Add to Home Screen; in Chrome on Android use the browser menu → Install app / Add to Home screen. After the first complete download, **Quick play** and the practice hand both work offline. A same-tab reload restores a local championship with active play paused. Leaving clears that game; this is session recovery, not a permanent save. **Create room** and **Browse rooms** require the server, even if you only add bots to a created room. Use a stable address for installation; a temporary tunnel can expire.
 
 ### Docker and phone testing
 
@@ -32,7 +30,7 @@ Visit `http://<host-LAN-IP>:8080` on the phone using the same Wi-Fi. Open the ho
 
 ### Hosting
 
-`render.yaml` is a [Render Blueprint](https://render.com/docs/blueprint-spec) for one Docker web service on the [free plan](https://render.com/docs/free). Push this directory as the repository root, then create a Blueprint from that repository. Render supplies `PORT` and HTTPS. Free instances can sleep after 15 minutes of inactivity and take time to wake up. Rooms and scores live only in RAM and disappear on restart, sleep or redeploy. Use a single process and instance. Behind another proxy, preserve `Host` and forward WebSocket upgrades on `/ws`.
+`render.yaml` is a [Render Blueprint](https://render.com/docs/blueprint-spec) for one Docker web service on the [free plan](https://render.com/docs/free). Push this directory as the repository root, then create a Blueprint from that repository. Render supplies `PORT` and HTTPS. Free instances can sleep after 15 minutes of inactivity and take time to wake up. Online rooms and scores live only in RAM and disappear on restart, sleep or redeploy. Use a single process and instance. Behind another proxy, preserve `Host` and forward WebSocket upgrades on `/ws`.
 
 ## Rules
 
@@ -44,25 +42,32 @@ Visit `http://<host-LAN-IP>:8080` on the phone using the same Wi-Fi. Open the ho
 - The shared table starts empty. Every 1 starts a new pile anywhere on the shared table, even if another player drops the same color at the same time. Each 1 snaps to the closest open spot on an invisible 4×4 grid and stays there. Bots pick random open spots. Each deck is independently shuffled. Only the actual top card shows. Build on a matching color by one, up to 10. For 2–10 the first valid drop received by the server wins the spot. Opponents’ exposed cards turn and grow from their actual seats. The landing follows the confirmed pile, even if two 1s aimed at the same spot. Other players only see your drag over the shared felt, never inside your own hand. These previews do not reserve a pile or block taps. Reduced-motion mode hides them. A pile pulses when you and an opponent both target it. A playable hand card gets a slow glow after three seconds. If a competing play lands mid-drag, you can redirect the card or release on that pile for a puff and snap-back. A close finish gives the winner a short chime and sparkle. The speaker button silences both audio and vibration.
 - Your three **Stacks** count down by one and alternate symbols. Red and blue always have bones; yellow and green always have paws.
 - Swipe left on or tap **Fetch**, the purple deck on the far right, to flip three cards. You can play the top face-up card. When fewer than three cards remain in the deck, draw those first, then recycle the face-up cards, oldest first. For example, with `A B` left and `C D E` flipped in that order, draw `A B C`, exposing `C`, with `D E` left. If there are fewer than three total cards, draw what's available.
-- If nobody can progress through a complete draw cycle, the server tries a one-card cut, then a second cut to reveal skipped cards. If still blocked, it scores the round without a winner.
+- If nobody can progress through a complete draw cycle, the engine tries a one-card cut, then a second cut to reveal skipped cards. If still blocked, it scores the round without a winner.
 - Bots wait at least 1.8 seconds (Easy), 1 second (Medium) or 0.5 seconds (Hard) after spotting a move. Only the final 350 ms count as reaching for a pile. For a human opponent, the server checks for a drag of at least 80 ms that started before the winning play and ended on the same spot within 1.25 s afterward. This affects feedback only; valid plays are never delayed.
-- After a round, guests can tap **Ready!** to show a check next to their name. This is optional. The owner can start another round with scores intact, return to the lobby, or leave. A disconnected player has 3 minutes to reconnect with the same tab before losing their seat. In a solo round against bots, the pause button freezes play, including the countdown. Switching apps or tabs pauses solo rounds automatically. Disconnecting also pauses solo rounds for up to 15 minutes. Reconnect in the same tab and tap **Resume game** to continue. Rounds with multiple human players keep running when someone disconnects. Hosting transfers if the owner leaves.
+- After a round, guests can tap **Ready!** to show a check next to their name. This is optional. The owner can start another round with scores intact, return to the lobby, or leave. A disconnected player has 3 minutes to reconnect with the same tab before losing their seat. In a solo round against bots, the pause button freezes play, including the countdown. Switching apps or tabs pauses solo rounds automatically. In a server-hosted room, disconnecting also pauses solo rounds for up to 15 minutes. Reconnect in the same tab and tap **Resume game** to continue. Rounds with multiple human players keep running when someone disconnects. Hosting transfers if the owner leaves.
 
 ## Development
 
-- `engine.py` — moves, draw/recycle order, and legal-play search.
-- `server.py` — WebSocket room management, private hands, move arbitration, bot timing and rounds.
-- `static/` — native JS modules, CSS, generated art and the Jersey 10 font (see `static/OFL.txt`). The checked-in PNGs can be regenerated with `pip install pillow && python tools/art.py`.
+- `shared/engine.ts` — cards, moves, draw/recycle order and legal-play search.
+- `shared/game.ts` — seats, private hands, move arbitration, bots, scoring and rounds. No DOM or Node dependencies.
+- `shared/local.ts` — on-device Quick play adapter, tick scheduling and same-tab recovery.
+- `server.ts` — HTTP, invite QR codes, room discovery, WebSockets and reconnects. Only the compiled `dist/shared/` modules are served at `/static/shared/`, not the server or tests.
+- `static/` — native JS interface, CSS, service worker, generated art and the Jersey 10 font (see `static/OFL.txt`). The PNGs can be regenerated with `pip install pillow && python tools/art.py`.
+
+`npm start` builds then runs the server. For a standalone build use `npm run build`, followed by `node dist/server.js`. The browser imports the same compiled ES modules as the server, without a bundler. Include any new browser dependencies in `static/sw.js` and bump the shell cache name when changing the offline asset set.
 
 ```sh
-pip install pytest playwright
-python -m pytest -q
-# Two clients with controlled opening hands on a temporary server:
+npm test    # compile and run the engine and championship tests
+
+# Optional browser tests (Python + Playwright, after npm test or npm run build):
+pip install playwright
+playwright install webkit
+# These launch temporary Node servers. Override CHROMIUM for a different binary.
 CHROMIUM=/usr/bin/chromium python tests/mobile.py
-# Controlled five-round championship (also requires Playwright WebKit):
 CHROMIUM=/usr/bin/chromium python tests/championship.py
-# With the normal server running:
+CHROMIUM=/usr/bin/chromium python tests/offline.py
+# With the normal server running (override TEST_URL to change the address):
 CHROMIUM=/usr/bin/chromium python tests/layout.py
 ```
 
-The browser test uses two isolated touch clients. It checks discovery, private codes, owner-only controls, simultaneous matching 1s, exact drag targeting, contested drops, reconnecting, the draw cycle and host transfer. The layout test uses `TEST_URL` (default `http://127.0.0.1:8080`).
+The mobile test covers room discovery, privacy, ownership, simultaneous matching 1s, exact drag targeting, contested drops, reconnection and the draw cycle. The championship test plays five controlled deals across Chromium and WebKit. The offline test checks local bots, connectivity changes, same-tab recovery and a cached launch with the server stopped.

@@ -1,30 +1,8 @@
 """Play five short deals through real WebSocket clients across two browser engines."""
 
-import asyncio
 import os
-import sys
-from pathlib import Path
-from threading import Thread
-from unittest.mock import patch
-
-from aiohttp.test_utils import TestServer
 from playwright.sync_api import expect, sync_playwright
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from server import Room, app
-
-# Jump to just before the last card. The guest has earned more points, but
-# the host always wins first-out. No test shortcuts exist on the live server.
-deal = Room.begin
-
-
-def last_card(self):
-    deal(self)
-    self.start = 0
-    for player, points in zip(self.players, [0, 5, 2, 3]):
-        player.hand.reserve = [0]
-        player.hand.played = points
-    self.sync()
+from browser_server import game_server
 
 
 def tap(page, op):
@@ -101,16 +79,5 @@ def play(url):
 
 
 if __name__ == "__main__":
-    loop = asyncio.new_event_loop()
-    thread = Thread(target=loop.run_forever, daemon=True)
-    server = TestServer(app)
-    thread.start()
-    with patch.object(Room, "begin", last_card):
-        try:
-            asyncio.run_coroutine_threadsafe(server.start_server(), loop).result(5)
-            play(str(server.make_url("/")))
-        finally:
-            asyncio.run_coroutine_threadsafe(server.close(), loop).result(5)
-            loop.call_soon_threadsafe(loop.stop)
-            thread.join()
-            loop.close()
+    with game_server("championship") as url:
+        play(url)

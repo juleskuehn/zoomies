@@ -1,0 +1,115 @@
+"""Exercise the cached Quick play code, with no live server or connection."""
+
+import os
+from playwright.sync_api import expect, sync_playwright
+from browser_server import game_server
+
+
+def tap(page, op):
+    page.locator(f'[data-op="{op}"]').tap()
+
+
+def saved(page):
+    return page.evaluate("JSON.parse(sessionStorage.getItem('zoomies.quick.v1'))")
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium'))
+    context = browser.new_context(viewport={'width': 390, 'height': 844}, is_mobile=True, has_touch=True)
+    page = context.new_page()
+    errors, sockets = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.set_default_timeout(6000)
+    with game_server() as url:
+        page.goto(url)
+        page.wait_for_function('!!navigator.serviceWorker.controller && sessionStorage.token')
+        tap(page, 'quick')
+        tap(page, 'bots:0')
+        tap(page, 'difficulty:2')
+        tap(page, 'deal')
+        expect(page.locator('.rival')).to_have_count(1)
+        assert saved(page)['level'] == 2
+        assert not page.evaluate('sessionStorage.roomCode')
+        page.on('websocket', lambda ws: sockets.append(ws.url))
+        context.set_offline(True)
+        page.locator('.countdown').wait_for(state='detached')
+        page.locator('.wood').tap()
+        expect(page.locator('.wood span')).to_have_text('24')
+        # The first bot action (a draw, a play or a private stack move) ran locally.
+        page.wait_for_function('''() => {
+          const p = JSON.parse(sessionStorage.getItem('zoomies.quick.v1')).players[1];
+          return p.hand.played || p.hand.reserve.length < 10 || p.hand.wood.length < 27;
+        }''')
+        tap(page, 'pause')
+        before = saved(page)
+        assert page.reload().from_service_worker
+        expect(page.locator('[data-op="resume"]')).to_be_visible()
+        assert before == saved(page)
+        tap(page, 'resume')
+        expect(page.locator('.wood span')).to_have_text('24')
+        context.set_offline(False)
+        page.wait_for_timeout(1200)
+        assert not sockets
+        tap(page, 'leave')
+        tap(page, 'leaveNow')
+        expect(page.locator('.welcome')).to_be_visible()
+        assert not saved(page)
+        page.wait_for_function('navigator.onLine')
+        page.wait_for_timeout(350)
+        tap(page, 'create')
+        expect(page.locator('.code')).to_be_visible()
+        tap(page, 'leave')
+        expect(page.locator('.welcome')).to_be_visible()
+        context.set_offline(True)
+    # Server stopped. Boot only from the service worker, with a fresh tab.
+    offline = context.new_page()
+    offline.on('pageerror', lambda e: errors.append(str(e)))
+    offline.on('websocket', lambda ws: sockets.append(ws.url))
+    sockets.clear()
+    assert offline.goto(url).from_service_worker
+    expect(offline.locator('#offline')).to_be_visible()
+    tap(offline, 'create')
+    expect(offline.locator('#toast')).to_contain_text('Quick play')
+    tap(offline, 'quick')
+    tap(offline, 'deal')
+    expect(offline.locator('.rival')).to_have_count(1)
+    tap(offline, 'pause')
+    expect(offline.locator('dialog h2')).to_have_text('Game paused')
+    tap(offline, 'resume')
+    offline.locator('.countdown').wait_for(state='detached')
+    offline.locator('.wood').tap()
+    expect(offline.locator('.wood span')).to_have_text('24')
+    tap(offline, 'leave')
+    tap(offline, 'leaveNow')
+    # Keep each deal short using only the test page's cached module instance.
+    # The human plays a 1 before the bot's first reaction.
+    offline.set_default_timeout(6000)
+    offline.evaluate("""async () => {
+      const { Hand } = await import('/static/shared/engine.js')
+      Hand.deal = () => new Hand([0], [[5], [7], [9]], [])
+    }""")
+    tap(offline, 'quick')
+    tap(offline, 'difficulty:0')
+    tap(offline, 'deal')
+    for n in range(1, 6):
+        offline.locator('.countdown').wait_for(state='detached')
+        offline.locator('.reserve').tap()
+        offline.locator('.lane').first.tap()
+        expect(offline.locator('.finish h2')).to_have_text('You win!')
+        state = saved(offline)
+        assert state['round'] == n and state['players'][0]['score'] == n
+        offline.wait_for_function('!document.querySelector("main").inert')
+        if n == 5:
+            expect(offline.locator('.rank-1 strong')).to_have_text('5 pts')
+            assert offline.reload().from_service_worker
+            expect(offline.locator('.rank-1 strong')).to_have_text('5 pts')
+            assert saved(offline)['players'][0]['score'] == 5
+            offline.wait_for_function('!document.querySelector("main").inert')
+        tap(offline, 'start')
+    expect(offline.locator('.reserve')).to_be_visible()
+    assert len(saved(offline)['players'][0]['hand']['reserve']) == 10
+    assert saved(offline)['round'] == 1 and saved(offline)['players'][0]['score'] == 0
+    assert not sockets, sockets
+    assert not errors, errors
+    print('Cached offline startup, bot play, reload, pause, resume, multiplayer return, podium and rematch passed')
+    browser.close()

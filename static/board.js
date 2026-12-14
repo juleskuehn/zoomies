@@ -86,7 +86,7 @@ function fetchPacket(available) {
   packet.setAttribute('aria-hidden', 'true')
   $('.stock').append(packet)
   const backs = []
-  const duration = 195
+  const duration = 165
   for (let i = 0; i < count; i++) {
     const back = document.createElement('div')
     back.className = 'back'
@@ -96,14 +96,14 @@ function fetchPacket(available) {
     const lift = `translate(calc(${-74 - offset * 10}% - var(--gap)), ${-12 - offset * 3}%)`
     backs.push(back.animate([
       { transform: 'translate(0, 0) rotate(0deg) rotateY(0deg)' },
-      { transform: `${lift} rotate(${-5 - offset * 5}deg) rotateY(-8deg)`, offset: .62 },
+      { transform: `${lift} rotate(${-5 - offset * 5}deg) rotateY(-8deg)`, offset: .66 },
       { transform: 'translate(calc(-91% - var(--gap)), -13%) rotate(-5deg) rotateY(-90deg)' },
     ], { duration, fill: 'both' }))
   }
   return {
     pull(fraction) {
       // A full swipe holds just short of the turn until release.
-      const time = Math.min(1, Math.max(0, fraction)) * 140
+      const time = Math.min(1, Math.max(0, fraction)) * duration * .72
       for (const back of backs) {
         back.pause()
         back.currentTime = time
@@ -114,10 +114,9 @@ function fetchPacket(available) {
       for (const back of backs) back.play()
       return incoming.animate([
         { transform: 'translate(9%, -13%) rotate(-5deg) rotateY(90deg)' },
-        { transform: 'translate(1%, -6%) rotate(-2deg) rotateY(24deg)', offset: .55 },
-        { transform: 'translate(0, 1%) rotate(0deg) rotateY(0deg)', offset: .84 },
+        { transform: 'translate(2%, -6%) rotate(-2deg) rotateY(28deg)', offset: .55 },
         { transform: 'none' },
-      ], { delay, duration: 130, fill: 'backwards' })
+      ], { delay, duration: 110, easing: 'cubic-bezier(.26,.48,.56,1)', fill: 'backwards' })
     },
     remove: () => packet.remove(),
   }
@@ -176,6 +175,11 @@ export class Board {
     return performance.now() < this.start || this.pending
   }
   update(room, h, event) {
+    // A move from a Stack that also decreased the Dogpile refilled that slot.
+    // Practice updates the same hand object in place, so remember the old count.
+    const refill = event?.kind === 'move' && event.who === this.id && event.src < stacks.length &&
+      this.dogpileLeft === h.left + 1
+    this.dogpileLeft = h.left
     this.room = room
     this.h = h
     if (this.selected && top(h, this.selected.src) !== this.selected.card) this.cancel()
@@ -252,6 +256,17 @@ export class Board {
     }
     srcEl(3).classList.toggle('last-card', h.left === 1)
     paint(srcEl(3), (h.reserve == null ? '' : face(h.reserve)) + `${badge(h.left)}<label>Dogpile</label>`)
+    if (refill && !reduced()) {
+      // Animate the new face, not the hit target. The next Dogpile card is
+      // already in place underneath, and the Stack stays immediately playable.
+      const slot = srcEl(event.src)
+      const dx = srcEl(3).getBoundingClientRect().left - slot.getBoundingClientRect().left
+      this.refill = slot.querySelector('.face').animate([
+        { transform: `translateX(${dx}px)`, zIndex: 1 },
+        { transform: `translate(${dx * .5}px, -14%) rotate(-10deg)`, zIndex: 1 },
+        { transform: 'none', zIndex: 1 },
+      ], { duration: 215, easing: 'cubic-bezier(.3,0,.35,1)' })
+    }
     this.paintDiscard(h, event?.who === this.id && event.kind === 'draw')
     paint($('.wood'), `<div class="back">${icon('turn')}</div>${badge(h.wood)}<label>Fetch</label>`)
     $('.wood').setAttribute('aria-label', `Fetch three · ${h.wood} left`)
@@ -401,6 +416,7 @@ export class Board {
     const card = top(this.h, src)
     if (card == null) return
     if (src === 4) this.endFetch?.()
+    if (this.refill?.effect.target.parentElement === srcEl(src)) this.refill.finish()
     this.selected = { src, card }
     this.highlight()
   }

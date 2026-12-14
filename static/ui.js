@@ -75,14 +75,13 @@ function rustle(hz, level, attack, duration, delay = 0) {
 export function sound(name) {
   if (!ctx || localStorage.mute) return
   if (name === 'draw') {
-    rustle(2300, 0.065, 0.018, 0.11)
-    rustle(1550, 0.08, 0.026, 0.14, 0.042)
+    rustle(2150, 0.05, 0.014, 0.095)
+    rustle(1500, 0.055, 0.021, 0.12, 0.036)
     return
   }
-  if (name === 'settle') return rustle(480, 0.15, 0.004, 0.085)
+  if (name === 'settle' || name === 'play') return rustle(350, 0.078, 0.006, 0.075)
   const notes = {
     click: [490],
-    play: [620, 825],
     combo0: [659, 880],
     combo1: [784, 988],
     combo2: [880, 1109],

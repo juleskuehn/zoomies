@@ -203,8 +203,21 @@ main {
   justify-content: center;
   padding: 98px 14px 50px;
 }
+/* Pin just the start screen. The lobby and results can be taller than a phone. */
+html:has(> body.home) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+body.home {
+  position: fixed;
+  inset: 0;
+  min-height: 0;
+  overflow: hidden;
+}
 .home main {
+  min-height: 100%;
   padding: 0;
+  touch-action: pinch-zoom;
 }
 @media (prefers-reduced-motion: no-preference) {
   .welcome.slide-in {
@@ -580,7 +593,15 @@ dialog .mini {
 .dogs img {
   width: min(17vw, 71px);
 }
+/* Keep the title and close control in reach while reading the rules. */
+dialog .panel:has(.guide) {
+  --clearance: max(2dvh, env(safe-area-inset-top), env(safe-area-inset-bottom));
+  max-height: calc(100dvh - 2 * var(--clearance) - 13px);
+  grid-template-rows: auto minmax(0, 1fr);
+}
 .guide {
+  overflow-y: auto;
+  overscroll-behavior: contain;
   font-size: clamp(20px, 6vw, 23px);
   line-height: 1.07;
   text-align: center;
@@ -621,9 +642,6 @@ dialog .mini {
   width: min(10vw, 38px);
   font-size: min(6.6vw, 25px);
   margin: 0 auto 6px;
-}
-.guide .wide {
-  margin-top: 18px;
 }
 .example {
   display: flex;
@@ -899,13 +917,20 @@ body.play {
   z-index: 1;
   width: var(--pw);
   transform: translate(-50%, -50%);
-  opacity: 0.62;
+}
+.remote-card.free {
   transition:
     left 85ms linear,
     top 85ms linear;
-  filter: drop-shadow(0 4px 2px #10253480);
+}
+.lane:disabled {
+  opacity: 1;
+}
+.lane .pile:has(.under) > .face:first-child {
+  z-index: 1;
 }
 .lane .pile {
+  border-radius: .15em;
   width: var(--pw);
   pointer-events: none;
   position: relative;
@@ -919,8 +944,11 @@ body.play {
   background: var(--paper);
   border-radius: 0.15em;
   border: var(--border) solid var(--ink);
-  transform: translate(-2px, 4px);
+  transform: translate(-2px, 4px) rotate(var(--edge-tilt, 0deg));
 }
+/* Only cant the edges underneath; the top and its hit box stay square. */
+.discard, .lane { --edge-tilt: -2deg; }
+.lane:nth-child(3n), .lane:nth-child(5n) { --edge-tilt: 2deg; }
 .lane.bare.valid .pile {
   aspect-ratio: 1 / 1.39;
   border-radius: 0.15em;
@@ -1032,11 +1060,22 @@ body.play {
   50% { box-shadow: 0 0 0 .18em #ffeb8080; }
 }
 .stock {
+  position: relative;
   display: flex;
   gap: var(--gap);
   align-items: end;
 }
-.stock .discard .under {
+.fetch-packet {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--cw);
+  aspect-ratio: .72;
+  pointer-events: none;
+}
+.lane .pile .under,
+.stock .discard .under,
+.stock .fetch-packet .back {
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -1087,6 +1126,7 @@ body.play {
 }
 .face,
 .wood .back,
+.fetch-packet .back,
 .closed-back,
 .mini-stock {
   aspect-ratio: 0.72;
@@ -1131,6 +1171,7 @@ body.play {
   border: 2px solid var(--ink);
 }
 .wood .back,
+.fetch-packet .back,
 .closed-back,
 .mini-stock {
   --card: #6042a3;

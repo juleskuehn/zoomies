@@ -82,6 +82,52 @@ function rivalHand(p) {
     <div class="rival-cards">${cards}<div class="mini-stock back" aria-label="Fetch · ${p.wood} left">${p.wood}</div></div>`
 }
 
+// Pull the backs as one packet. Scrubbing and tapping use the same path;
+// only the server-confirmed card continues past the edge-on pose.
+function fetchPacket(available) {
+  const count = Math.min(3, available)
+  const packet = document.createElement('div')
+  packet.className = 'fetch-packet'
+  packet.setAttribute('aria-hidden', 'true')
+  $('.stock').append(packet)
+  const backs = []
+  const duration = 195
+  for (let i = 0; i < count; i++) {
+    const back = document.createElement('div')
+    back.className = 'back'
+    back.innerHTML = icon('turn')
+    packet.append(back)
+    const offset = i - (count - 1) / 2
+    const lift = `translate(calc(${-74 - offset * 10}% - var(--gap)), ${-12 - offset * 3}%)`
+    backs.push(back.animate([
+      { transform: 'translate(0, 0) rotate(0deg) rotateY(0deg)' },
+      { transform: `${lift} rotate(${-5 - offset * 5}deg) rotateY(-8deg)`, offset: .62 },
+      { transform: 'translate(calc(-91% - var(--gap)), -13%) rotate(-5deg) rotateY(-90deg)' },
+    ], { duration, fill: 'both' }))
+  }
+  return {
+    pull(fraction) {
+      // A full swipe holds just short of the turn until release.
+      const time = Math.min(1, Math.max(0, fraction)) * 140
+      for (const back of backs) {
+        back.pause()
+        back.currentTime = time
+      }
+    },
+    turn(incoming) {
+      const delay = duration - backs[0].currentTime
+      for (const back of backs) back.play()
+      return incoming.animate([
+        { transform: 'translate(9%, -13%) rotate(-5deg) rotateY(90deg)' },
+        { transform: 'translate(1%, -6%) rotate(-2deg) rotateY(24deg)', offset: .55 },
+        { transform: 'translate(0, 1%) rotate(0deg) rotateY(0deg)', offset: .84 },
+        { transform: 'none' },
+      ], { delay, duration: 130, fill: 'backwards' })
+    },
+    remove: () => packet.remove(),
+  }
+}
+
 export class Board {
   constructor(main, send, id) {
     this.id = id
@@ -98,7 +144,7 @@ export class Board {
         <div class="stock"><button class="slot discard" data-src="4"></button><button class="wood" aria-label="Fetch three"></button></div>
       </div>
     </section><div class="countdown"></div>`
-    this.ghosts = new Ghosts(main.querySelector('.lanes'), this.id)
+    this.ghosts = new Ghosts(main.querySelector('.lanes'), this.id, (card) => targets(card, this.room.lanes))
     const on = (el, name, cb) => el.addEventListener(name, cb, { signal: this.ctrl.signal })
     on(main, 'pointerdown', (e) => this.down(e))
     on(window, 'pointermove', (e) => this.move(e))
@@ -115,6 +161,7 @@ export class Board {
     })
   }
   destroy() {
+    this.endFetch?.()
     this.ghosts.clear()
     this.ctrl.abort()
     clearInterval(this.timer)
@@ -123,6 +170,7 @@ export class Board {
   }
   reset() {
     this.combo = null
+    this.endFetch?.()
     this.ghosts.clear()
     this.pending = false
     this.clear()
@@ -167,6 +215,9 @@ export class Board {
         )
       }
     }
+    const previous = event?.kind === 'move' && event.dst >= 3 && event.who !== this.id
+      ? dstEl(event.dst).querySelector('.face')
+      : null
     for (const i of cells) {
       const lane = dstEl(i + 3),
         value = room.lanes[i],
@@ -188,7 +239,7 @@ export class Board {
         }
       }
     }
-    const landing = this.ghosts.update(rivals, event)
+    const landing = this.ghosts.update(rivals, event, previous)
     for (const i of stacks) {
       const stack = h.stacks[i]
       const depth = stack.length - 1
@@ -270,36 +321,43 @@ export class Board {
     return `combo${tier}`
   }
   paintDiscard(hand, drawing) {
+    if (drawing || hand.discard == null) this.endFetch?.()
     const pile = srcEl(4)
     const previous = pile.querySelector('.face:not(.under)')
     paint(pile, hand.discard == null ? '' : face(hand.discard))
     pile.classList.toggle('deep', hand.used > 1)
     pile.disabled = hand.discard == null
-    if (!drawing || pile.disabled || reduced()) return
-    const incoming = pile.querySelector('.face:not(.under)')
-    // Animate just the incoming card, never the pile or its tap target.
-    // The previous top remains in place until the new card covers it.
-    pile.querySelector('.under')?.remove()
-    let under
-    if (previous && hand.used > 1) {
-      under = previous.cloneNode(true)
+    if (!drawing) return
+    if (pile.disabled || reduced()) {
+      this.packet?.remove()
+      this.packet = null
+      return
+    }
+    const incoming = pile.querySelector('.face')
+    // Keep the old top still, including on a wrap. Never expose an empty
+    // backing edge on the first draw, or animate the actual hit target.
+    const under = previous?.cloneNode(true)
+    if (under) {
       under.classList.add('under')
       under.setAttribute('aria-hidden', 'true')
       pile.prepend(under)
-    }
-    // On the first draw the backing edge must not appear on bare felt.
-    if (!under) incoming.classList.add('landing')
-    const flip = incoming.animate(
-      [
-        { transform: 'translateX(96%) rotateY(78deg) rotate(5deg)' },
-        { transform: 'translate(40%, -7%) rotateY(30deg) rotate(4deg)' },
-        { transform: 'none' },
-      ],
-      { duration: 190, easing: 'ease-out' },
-    )
-    flip.onfinish = flip.oncancel = () => {
+    } else incoming.classList.add('landing')
+
+    const packet = this.packet ?? fetchPacket(hand.used)
+    this.packet = null
+    const flip = packet.turn(incoming)
+    this.endFetch = () => {
+      flip.onfinish = null
+      flip.cancel()
       incoming.classList.remove('landing')
       under?.remove()
+      packet.remove()
+      this.endFetch = null
+    }
+    // A swipe has a shorter flight than a tap. Only sound the actual landing.
+    flip.onfinish = () => {
+      this.endFetch()
+      sound('settle')
     }
   }
   hint(src, card) {
@@ -348,10 +406,14 @@ export class Board {
     if (!Number.isInteger(src)) return
     const card = top(this.h, src)
     if (card == null) return
+    if (src === 4) this.endFetch?.()
     this.selected = { src, card }
     this.highlight()
   }
   clear() {
+    this.fetchDrag = null
+    this.packet?.remove()
+    this.packet = null
     this.ghost?.remove()
     this.ghost = null
     this.selected = this.drag = null
@@ -363,7 +425,7 @@ export class Board {
   }
   reject(card) {
     this.pending = false
-    if (card < 0) return
+    if (card < 0) return this.clear()
     const slot = srcEl(this.selected?.src ?? this.lastSrc)
     const target = dstEl(this.lastDst)?.querySelector('.pile')
     const from = this.ghost?.getBoundingClientRect() ?? this.release
@@ -379,8 +441,9 @@ export class Board {
     )
   }
   draw() {
-    if (!this.h.wood && !this.h.used) return
-    this.clear()
+    if (!this.h.wood && !this.h.used) return this.clear()
+    if (!this.fetchDrag) this.clear()
+    this.fetchDrag = null
     this.pending = true
     this.send('draw')
   }
@@ -415,7 +478,7 @@ export class Board {
     return nearest
   }
   down(e) {
-    if (this.locked() || !e.isPrimary || e.button !== 0) return
+    if (this.locked() || this.fetchDrag || !e.isPrimary || e.button !== 0) return
     const b = e.target.closest('button')
     const dst = this.destination(e.target, e.clientX, e.clientY)
     if (this.legal(dst)) {
@@ -427,7 +490,10 @@ export class Board {
       return
     }
     if (b.classList.contains('wood') && !b.disabled) {
-      this.draw()
+      this.cancel()
+      this.endFetch?.()
+      this.fetchDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, width: b.offsetWidth }
+      b.setPointerCapture(e.pointerId)
       return
     }
     if (b.disabled) return
@@ -441,6 +507,16 @@ export class Board {
     this.drag = { x: e.clientX, y: e.clientY, id: e.pointerId, repeat, lost: new Map() }
   }
   move(e) {
+    const pull = this.fetchDrag
+    if (pull?.id === e.pointerId) {
+      const dx = pull.x - e.clientX
+      if (Math.hypot(dx, pull.y - e.clientY) >= 9) pull.moved = true
+      if (!reduced() && (this.packet || dx >= 9) && (this.h.wood || this.h.used)) {
+        this.packet ??= fetchPacket(this.h.wood + this.h.used)
+        this.packet.pull(dx / pull.width)
+      }
+      return
+    }
     const d = this.drag
     if (!d || d.id !== e.pointerId) return
     const x = e.clientX,
@@ -480,6 +556,15 @@ export class Board {
     this.ghost.style.transform = `translate(${x}px,${y}px) translate(-50%,-74%) rotate(4deg)`
   }
   up(e) {
+    const pull = this.fetchDrag
+    if (pull?.id === e.pointerId) {
+      const dx = pull.x - e.clientX
+      const dy = pull.y - e.clientY
+      const tap = !pull.moved && Math.hypot(dx, dy) < 9
+      if (tap || (dx >= 9 && dx > Math.abs(dy))) this.draw()
+      else this.clear()
+      return
+    }
     if (this.drag?.id !== e.pointerId) return
     if (this.ghost) {
       const { clientX: x, clientY: y } = e

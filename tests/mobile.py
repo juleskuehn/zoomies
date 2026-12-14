@@ -93,6 +93,29 @@ with test_server() as url, sync_playwright() as pw:
         """)
         p.goto(url)
         p.wait_for_timeout(250)
+    # Swiping up on Home must not move the menu. Only the rules scroll in Help.
+    menu = a.locator('.menu')
+    menu_box = menu.bounding_box()
+    touch(a, "Start", menu)
+    touch(a, "Move", a.locator("h1"))
+    touch(a, "End")
+    tap(a, "help")
+    practice = a.locator('[data-op="practice"]')
+    expect(practice).to_be_in_viewport(ratio=1)
+    close = a.locator('[data-op="close"]')
+    close_box = close.bounding_box()
+    touch(a, "Start", a.locator(".guide"))
+    touch(a, "Move", practice)
+    touch(a, "End")
+    a.wait_for_function("document.querySelector('.guide').scrollTop > 0")
+    assert close.bounding_box() == close_box
+    tap(a, "close")
+    assert a.evaluate("scrollY") == 0 and menu.bounding_box() == menu_box
+    tap(a, "help")
+    expect(practice).to_be_in_viewport(ratio=1)
+    tap(a, "practice")
+    expect(a.locator(".lesson")).to_be_visible()
+    tap(a, "home")
     for op, panel in (("create", ".room-head"), ("browse", "#join")):
         tap(a, op)
         expect(a.locator(panel)).to_be_visible()
@@ -240,8 +263,11 @@ with test_server() as url, sync_playwright() as pw:
     b.evaluate("""()=>{
       window.flips=[];
       window.firstFlip=[];
+      window.packets=[];
       const pile = document.querySelector('.discard');
       new MutationObserver(()=>{
+        const backs = document.querySelectorAll('.fetch-packet .back');
+        if (backs.length) packets.push(backs.length);
         const under=pile.querySelector('.under');
         const front=pile.querySelector('.face:not(.under)');
         if (!under && front?.classList.contains('landing')) {
@@ -258,8 +284,24 @@ with test_server() as url, sync_playwright() as pw:
         }
       }).observe(pile,{childList:true});
     }""")
-    for left in [24, 21, 18, 15, 12, 9, 6, 3, 0, 24]:
-        b.locator(".wood").tap()
+    # Start a pull and cancel it. No card or draw is committed on pointerdown.
+    wood = b.locator(".wood")
+    for action in ["Cancel", "End"]:
+        touch(b, "Start", wood)
+        touch(b, "Move", b.locator(".discard"))
+        backs = b.locator(".fetch-packet .back")
+        expect(backs).to_have_count(3)
+        assert backs.last.bounding_box()["x"] < deck["x"] - deck["width"] / 2
+        expect(wood.locator("span")).to_have_text("27")
+        expect(b.locator(".discard .face")).to_have_count(0)
+        touch(b, action)
+        if action == "Cancel":
+            expect(backs).to_have_count(0)
+    for i, left in enumerate([24, 21, 18, 15, 12, 9, 6, 3, 0, 24]):
+        if i == 1:
+            wood.press("Enter")
+        elif i > 1:
+            wood.tap()
         expect(b.locator(".wood span")).to_have_text(str(left))
         expect(a.locator(".rival.top .mini-stock")).to_have_text(str(left))
         expect(a.locator(".rival.top .mini-slot").nth(4)).to_have_attribute(
@@ -276,6 +318,9 @@ with test_server() as url, sync_playwright() as pw:
         expect(b.locator(".discard .face:not(.under)")).to_be_visible()
         expect(b.locator(".discard.deep")).to_have_count(1)
     expect(b.locator(".discard .under")).to_have_count(0)
+    # All ten draws, including the wrap, turn three backs as one packet.
+    expect(b.locator(".fetch-packet")).to_have_count(0)
+    assert b.evaluate("packets") == [3] * 10
     flips = b.evaluate("flips")
     assert len(flips) >= 9 and all(
         old != new and position == "absolute" for old, new, position in flips

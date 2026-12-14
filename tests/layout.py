@@ -19,7 +19,7 @@ with sync_playwright() as pw:
       profile.textContent='←';
       const board=new Board(document.querySelector('main'),()=>{},'a');
       const players=[0,1,4,5].map((avatar,i)=>({avatar,id:'abcd'[i],left:10,played:0,roundPoints:-20,online:true,name:'LongNickname',cards:[11,24,35,3,12],wood:24}));
-      const lanes=[31,11,6,31,13,20,25,21,33,36,29,8,31,2,19,31];
+      const lanes=[31,11,6,31,13,20,25,21,33,36,29,8,31,2,3,31];
       const hand={stacks:[[36,25,14,3],[11],[32]],reserve:31,left:10,wood:24,discard:4,used:1};
       board.update({players,lanes,delay:0},hand);
       if(document.querySelector('.discard.deep'))throw Error('single discard has stack depth');
@@ -31,6 +31,11 @@ with sync_playwright() as pw:
           const src=[null,3,0,4][i];
           players[i].drag=enabled?{src,card:players[i].cards[src],dst:i+3,ms:340}:null;
         }
+        board.update({players,lanes,delay:0},hand);
+      };
+      window.reach = () => {
+        // Off-center human sample over the only legal red 3.
+        players[1].drag={src:3,card:3,x:506,y:770};
         board.update({players,lanes,delay:0},hand);
       };
       window.land = () => {
@@ -150,10 +155,33 @@ with sync_playwright() as pw:
           land(); // Tap-to-play, no prior drag.
           const tap=document.querySelector('[data-dst="17"] .face');
           const source=document.querySelector('.rival.left [data-rival-src="3"]');
+          const under=tap.parentElement.querySelector('.under');
+          if(!under || under.textContent!=='3')throw Error('old pile vanished before contact');
           same(sample(tap,0),source.getBoundingClientRect(),'wrong tap start');
           same(sample(tap,210),target,'wrong tap target');
           preview(false);
           if(document.querySelector('.remote-card'))throw Error('stale preview');
+
+          // Confirmation must not restart the travel, or flash a settled face.
+          for(const t of [65,150]) {
+            reach();
+            const ghost=document.querySelector('.remote-card');
+            if(getComputedStyle(ghost).opacity!=='1')throw Error('translucent preview');
+            const face=ghost.firstElementChild;
+            const pose=sample(face,t);
+            land();
+            const top=document.querySelector('[data-dst="17"] .face');
+            same(top.getBoundingClientRect(),pose,'jump on handoff');
+            if(getComputedStyle(top).opacity!=='1')throw Error('landing flash');
+            if(t<150){
+              if(top.getAnimations()[0]!==face.flight)throw Error('flight restarted');
+              same(sample(top,150),target,'wrong drag target');
+            } else {
+              same(pose,target,'off-center preview');
+              if(top.getAnimations().length)throw Error('second landing');
+              if(!top.parentElement.getAnimations().length)throw Error('missing halo');
+            }
+          }
         }""")
     assert page.evaluate("finishPile()") == 4
     page.wait_for_function("!document.querySelector('.spark.ten')")

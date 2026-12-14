@@ -286,7 +286,8 @@ function quickPlay(button) {
 dialog.addEventListener('close', () => dialog.removeAttribute('style'))
 function help() {
   popup(`<h2>How to play</h2>
-    <div class="guide">
+    <div class="guide" tabindex="0" role="region" aria-label="Game rules">
+      ${!room && screen !== 'practice' ? btn('practice', 'Try a practice hand', 'primary wide') : ''}
       <p><strong>Everyone plays at once!</strong> Anyone can start a pile in the center with a 1. Add to anyone’s pile by counting up to 10 in the same color.</p>
       <div class="example" aria-hidden="true">${face(0)} → ${face(1)} → ${face(2)} … ${face(9)}</div>
       <h3>Score points and empty your Dogpile</h3>
@@ -303,12 +304,11 @@ function help() {
         <div><div class="mini-stock back">${icon('turn')}</div>Fetch</div>
       </div>
       <p>Play the top card from your Dogpile or any of your three Stacks. Drag it, or tap it and then tap where it goes.</p>
-      <p>Stuck? Tap <strong>Fetch</strong> to flip three cards. You can play the top card.</p>
+      <p>Stuck? Swipe left or tap <strong>Fetch</strong> to flip three cards. You can play the top card.</p>
       <h3>Making room</h3>
       <p>On your Stacks, count <strong>down</strong> by one and alternate bones and paws.</p>
       <div class="example" aria-hidden="true">${face(7)} → ${face(16)} → ${face(25)}</div>
       <p>Empty a Stack and it automatically refills from your Dogpile.</p>
-      ${!room && screen !== 'practice' ? btn('practice', 'Try a practice hand', 'primary wide') : ''}
       <details class="install"><summary>Add to home screen</summary>
         <p><strong>iPhone:</strong> In Safari, tap Share, then choose Add to Home Screen.</p>
         <p><strong>Android:</strong> In Chrome, tap the three-dot menu, then choose Add to Home screen or Install app.</p>

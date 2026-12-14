@@ -48,11 +48,40 @@ export function unlock() {
     ctx.resume().catch(() => {}) // Retry on the next user gesture if activation was denied.
   }
 }
+// Reuse a short patch of noise. A broad filter keeps the paper unpitched;
+// vary the starting point so repeated draws don't sound identical.
+let paper
+function rustle(hz, level, attack, duration, delay = 0) {
+  if (!paper) {
+    paper = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate)
+    const samples = paper.getChannelData(0)
+    for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1
+  }
+  const source = ctx.createBufferSource()
+  const filter = ctx.createBiquadFilter()
+  const gain = ctx.createGain()
+  const t = ctx.currentTime + delay
+  source.buffer = paper
+  filter.type = 'bandpass'
+  filter.Q.value = 0.8
+  filter.frequency.setValueAtTime(hz, t)
+  filter.frequency.exponentialRampToValueAtTime(hz * 0.45, t + duration)
+  gain.gain.setValueAtTime(0, t)
+  gain.gain.linearRampToValueAtTime(level, t + attack)
+  gain.gain.exponentialRampToValueAtTime(0.0001, t + duration)
+  source.connect(filter).connect(gain).connect(ctx.destination)
+  source.start(t, Math.random() * (paper.duration - duration), duration)
+}
 export function sound(name) {
   if (!ctx || localStorage.mute) return
+  if (name === 'draw') {
+    rustle(2300, 0.065, 0.018, 0.11)
+    rustle(1550, 0.08, 0.026, 0.14, 0.042)
+    return
+  }
+  if (name === 'settle') return rustle(480, 0.15, 0.004, 0.085)
   const notes = {
     click: [490],
-    draw: [260, 350],
     play: [620, 825],
     combo0: [659, 880],
     combo1: [784, 988],

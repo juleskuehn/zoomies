@@ -81,8 +81,8 @@ def play(url):
                     expect(p.locator(".rank-1 .podium-name")).to_have_text(
                         "Marshmallow"
                     )
-                    expect(p.locator(".rank-1 strong")).to_have_text("25 pts")
-                    expect(p.locator(".rank-4 .medals .crown")).to_be_visible()
+                    expect(p.locator(".rank-1 strong")).to_have_text("15 pts")
+                    expect(p.locator(".rank-2 .medals .crown")).to_be_visible()
             for page in (a, b):
                 expect(page.locator(".reaction img")).to_have_count(4)
                 page.wait_for_function(

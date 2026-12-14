@@ -337,14 +337,9 @@ def shiba():
     box(29, 36, 1, 2, "#aa3145")
     mirror()
     save("dog0")
-    awake = im.copy()
-    for x in (17, 42):
-        oval(x, 25, 3, 4, fur)
-        box(x - 3, 25, 7, 2, ink)
-    return awake, im.copy()
 
 
-dog, sleep = shiba()
+shiba()
 
 
 # The other five portraits use distinct outlines, not palette swaps.
@@ -532,6 +527,28 @@ nose(26)
 smile(33)
 finish(3)
 
+# Nora on the title and launcher: her Samoyed portrait with a big, tongue-out smile.
+box(12, 21, 9, 5, "white")
+box(11, 27, 7, 2, "#ff9e99")
+box(12, 27, 3, 1, "#ffdacf")
+box(20, 31, 2, 3, ink)
+box(21, 33, 9, 2, ink)
+box(23, 35, 7, 6, ink)
+box(24, 41, 6, 2, ink)
+box(26, 43, 4, 1, ink)
+box(25, 35, 5, 6, "#f85373")
+box(26, 40, 4, 2, "#ff99a2")
+box(26, 36, 1, 2, "#ff99a2")
+box(29, 35, 1, 3, "#a12d51")
+eye(17, 22)
+mirror()
+nora = im.copy()
+oval(17, 22, 3, 4, "white")
+box(13, 22, 9, 2, ink)
+box(12, 21, 2, 2, ink)
+mirror()
+blink = im.copy()
+
 # Blenheim King Charles spaniel: long wavy ears, big eyes and a short snout.
 new(60, 50)
 for x, y, r in [(16, 15, 11), (10, 25, 9), (10, 34, 9), (14, 40, 8), (22, 41, 6)]:
@@ -643,94 +660,67 @@ def reactions():
 
 reactions()
 
-# Custom logotype
+# Custom logotype: ten-pixel capitals with a stepped forward lean.
 letters = {
-    "D": [
-        "1111100",
-        "1111110",
-        "1100111",
-        "1100011",
-        "1100011",
-        "1100011",
-        "1100111",
-        "1111110",
-        "1111100",
-    ],
-    "O": ["0111110", "1111111"] + ["1100011"] * 5 + ["1111111", "0111110"],
-    "G": [
-        "0111110",
-        "1111111",
-        "1100011",
-        "1100000",
-        "1101111",
-        "1100111",
-        "1100011",
-        "1111111",
-        "0111110",
-    ],
-    "B": [
-        "1111110",
-        "1111111",
-        "1100011",
-        "1100011",
-        "1111110",
-        "1100011",
-        "1100011",
-        "1111111",
-        "1111110",
-    ],
-    "L": ["110000"] * 7 + ["111111"] * 2,
-    "I": ["111"] * 9,
-    "T": ["11111111"] * 2 + ["00111000"] * 7,
     "Z": [
-        "1111111",
-        "1111111",
-        "0000111",
-        "0001110",
-        "0011100",
-        "0111000",
-        "1110000",
-        "1111111",
-        "1111111",
+        "11111111",
+        "11111111",
+        "00000111",
+        "00001110",
+        "00011100",
+        "00111000",
+        "01110000",
+        "11100000",
+        "11111111",
+        "11111111",
+    ],
+    "O": ["01111110", "11111111"] + ["11100111"] * 6 + ["11111111", "01111110"],
+    "M": [
+        "1110000111",
+        "1111001111",
+        "1111111111",
+        "1111111111",
+        "1110110111",
+        "1110110111",
+    ] + ["1110000111"] * 4,
+    "I": ["111"] * 10,
+    "E": (
+        ["11111111"] * 2
+        + ["11100000"] * 2
+        + ["11111110"] * 2
+        + ["11100000"] * 2
+        + ["11111111"] * 2
+    ),
+    "S": [
+        "01111110",
+        "11111111",
+        "11100111",
+        "11100000",
+        "11111110",
+        "01111111",
+        "00000111",
+        "11100111",
+        "11111111",
+        "01111110",
     ],
 }
 new(210, 97)
-x = 12
-for k, ch in enumerate("DOGBLITZ"):
+x = 13
+gold = (
+    ["#fffdd0"] * 2
+    + ["#ffee5a"] * 11
+    + ["#ffcc28"] * 10
+    + ["#ffa21c"] * 5
+    + ["#ff791c"] * 2
+)
+for k, ch in enumerate("ZOOMIES"):
     a = letters[ch]
-    y0 = 54 + abs(k - 3) * 1
-    for j, line in enumerate(a):
-        for i, p in enumerate(line):
+    y0 = 54 + abs(k - 3)
+    for t, col in enumerate(gold):
+        for i, p in enumerate(a[t // 3]):
             if p == "1":
-                for v in range(3):
-                    t = j * 3 + v
-                    col = (
-                        (
-                            "#ffffff"
-                            if t < 5
-                            else (
-                                "#fff7dc"
-                                if t < 19
-                                else "#ffe7b6" if t < 24 else "#ffb47b"
-                            )
-                        )
-                        if k < 3
-                        else (
-                            "#fffaa2"
-                            if t < 2
-                            else (
-                                "#ffed55"
-                                if t < 12
-                                else (
-                                    "#ffcc28"
-                                    if t < 21
-                                    else "#ffa21c" if t < 25 else "#ff751c"
-                                )
-                            )
-                        )
-                    )
-                    box(x + i * 3 - t // 5, y0 + t, 3, 1, col)
-    x += len(a[0]) * 3 + (9 if k == 2 else 4)
+                box(x + i * 3 - t // 5, y0 + t, 3, 1, col)
+    x += len(a[0]) * 3 + 5
 text = im.copy()
 print("logo", im.getbbox())
 mask = im.getchannel("A").filter(ImageFilter.MaxFilter(7))
@@ -801,17 +791,17 @@ for x, y, s in [
     )
     box(x - 1, y - 1, 3, 3, "#ffe140")
 back = im.copy()
-for suffix, face in [("", dog), ("-blink", sleep)]:
+for suffix, face in [("", nora), ("-blink", blink)]:
     im = back.copy()
     d = ImageDraw.Draw(im)
     im.alpha_composite(face.resize((72, 60), Image.Resampling.NEAREST), (69, 0))
     im.alpha_composite(title)
     for x in (76, 134):
         oval(x, 53, 9, 7, ink)
-        oval(x, 53, 7, 5, "#ffd198")
-        oval(x, 52, 7, 4, cream)
-        box(x - 3, 54, 1, 4, "#c6794b")
-        box(x + 2, 54, 1, 4, "#c6794b")
+        oval(x, 53, 7, 5, "#d3d8f0")
+        oval(x, 52, 7, 4, "white")
+        box(x - 3, 54, 1, 4, "#9399c6")
+        box(x + 2, 54, 1, 4, "#9399c6")
     save("logo" + suffix)
 
 
@@ -836,7 +826,7 @@ def app_icons():
             box(x, y - 2, 1, 5, cream)
             box(x - 1, y, 3, 1, cream)
         w = round(80 * scale)
-        head = dog.resize((w, round(w * 5 / 6)), Image.Resampling.NEAREST)
+        head = nora.resize((w, round(w * 5 / 6)), Image.Resampling.NEAREST)
         im.alpha_composite(head, (40 - w // 2, 40 - head.height // 2))
         im.convert("RGB").resize((size, size), Image.Resampling.NEAREST).save(
             f"static/art/icon-{name}.png", optimize=True

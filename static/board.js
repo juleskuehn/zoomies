@@ -1,5 +1,5 @@
 import { Ghosts, opponents } from './ghosts.js'
-import { icon, dog, face, esc, color, rank, cardName, sound, buzz } from './ui.js'
+import { icon, dog, face, esc, color, rank, signedPoints, cardName, sound, buzz } from './ui.js'
 const $ = (s) => document.querySelector(s)
 const srcEl = (i) => $(`[data-src="${i}"]`)
 const dstEl = (i) => $(`[data-dst="${i}"]`)
@@ -71,7 +71,7 @@ function rebound(card, from, slot) {
 }
 const badge = (n) => `<span class="count-badge">${n}</span>`
 function rivalHand(p) {
-  // Reserve, three stacks, then the discard and face-down stock in local hand order.
+  // Dogpile, Stacks, flipped card and Fetch deck in local hand order.
   const cards = [3, 0, 1, 2, 4]
     .map((i) => {
       const c = p.cards[i]
@@ -79,7 +79,7 @@ function rivalHand(p) {
     })
     .join('')
   return `<div class="rival-tag">${dog(p.avatar)}<span>${esc(p.name)}</span><strong>${p.left}</strong></div>
-    <div class="rival-cards">${cards}<div class="mini-stock back" aria-label="Wood ${p.wood}">${p.wood}</div></div>`
+    <div class="rival-cards">${cards}<div class="mini-stock back" aria-label="Fetch · ${p.wood} left">${p.wood}</div></div>`
 }
 
 export class Board {
@@ -95,7 +95,7 @@ export class Board {
       <div class="hand">
         <button class="slot reserve" data-src="3"></button>
         <div class="stacks">${stacks.map((i) => `<button class="slot" data-src="${i}" data-dst="${i}"></button>`).join('')}</div>
-        <div class="stock"><button class="slot discard" data-src="4"></button><button class="wood" aria-label="Draw three"></button></div>
+        <div class="stock"><button class="slot discard" data-src="4"></button><button class="wood" aria-label="Fetch three"></button></div>
       </div>
     </section><div class="countdown"></div>`
     this.ghosts = new Ghosts(main.querySelector('.lanes'), this.id)
@@ -202,13 +202,13 @@ export class Board {
         .join('')
       paint(srcEl(i), peeks + face(stack.at(-1)))
     }
-    const points = room.players.find((p) => p.id === this.id).played
-    paint($('#total'), `+${points}`)
+    const { played, roundPoints } = room.players.find((p) => p.id === this.id)
+    paint($('#total'), `${played} played · ${signedPoints(roundPoints)} pts`)
     srcEl(3).classList.toggle('last-card', h.left === 1)
-    paint(srcEl(3), (h.reserve == null ? '' : face(h.reserve)) + `${badge(h.left)}<label>Reserve</label>`)
+    paint(srcEl(3), (h.reserve == null ? '' : face(h.reserve)) + `${badge(h.left)}<label>Dogpile</label>`)
     this.paintDiscard(h, event?.who === this.id && event.kind === 'draw')
-    paint($('.wood'), `<div class="back">${icon('turn')}</div>${badge(h.wood)}<label>Wood</label>`)
-    $('.wood').setAttribute('aria-label', `Draw three · ${h.wood} left`)
+    paint($('.wood'), `<div class="back">${icon('turn')}</div>${badge(h.wood)}<label>Fetch</label>`)
+    $('.wood').setAttribute('aria-label', `Fetch three · ${h.wood} left`)
     for (let i = 0; i < 5; i++) {
       const c = top(h, i)
       srcEl(i).setAttribute('aria-label', c == null ? 'Empty' : cardName(c))
@@ -216,7 +216,7 @@ export class Board {
     }
     srcEl(3).setAttribute(
       'aria-label',
-      `Reserve · ${h.left} left${h.reserve == null ? '' : ' · ' + cardName(h.reserve)}`,
+      `Dogpile · ${h.left} left${h.reserve == null ? '' : ' · ' + cardName(h.reserve)}`,
     )
     if (event?.kind === 'cut') {
       this.clear()

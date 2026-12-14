@@ -457,9 +457,10 @@ h1 img + img {
   .result-actions { gap: 4px; }
   .result-actions .wide { min-height: 43px; padding-block: 2px 6px; }
 }
-.row .gain {
-  color: #17895a;
-}
+.row .played { flex: none; font-size: 17px; color: #785638; }
+.totals .played { display: none; }
+.row .gain { color: #086144; }
+.row .gain.loss { color: #a6233a; }
 .row strong {
   font-weight: normal;
   min-width: 1em;
@@ -580,28 +581,60 @@ dialog .mini {
   width: min(17vw, 71px);
 }
 .guide {
-  font-size: 23px;
+  font-size: clamp(20px, 6vw, 23px);
   line-height: 1.07;
   text-align: center;
 }
 .guide h3 {
   font-weight: 400;
-  font-size: 29px;
-  margin-bottom: 9px;
+  font-size: 1.22em;
+  color: #57408a;
+  margin-top: 20px;
 }
-.guide p {
-  margin-top: 13px;
+.guide p:not(:first-child) {
+  margin-top: 9px;
+}
+.guide-score {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 12px;
+  padding: 8px;
+  text-align: left;
+  background: #f9e6b7;
+  border-radius: 8px;
+}
+.guide-score b {
+  color: #086144;
+  font-size: 1.25em;
+}
+.guide-score b:last-of-type { color: #a6233a; }
+.guide-hand {
+  display: flex;
+  justify-content: space-around;
+  margin: 12px 0;
+  font-size: .9em;
+}
+.guide-hand .example { gap: 4px; margin: 0; }
+.guide-hand .face, .guide-hand .mini-stock {
+  width: min(10vw, 38px);
+  font-size: min(6.6vw, 25px);
+  margin: 0 auto 6px;
+}
+.guide .wide {
+  margin-top: 18px;
 }
 .example {
   display: flex;
   justify-content: center;
   align-items: center;
-  gap: 9px;
+  gap: min(2vw, 9px);
   margin: 13px 0;
 }
-.example .face {
-  width: 42px;
-  font-size: 28px;
+.guide > .example .face {
+  width: min(12vw, 42px);
+  font-size: min(8vw, 28px);
 }
 #toast:not(:empty) {
   position: fixed;
@@ -1345,7 +1378,7 @@ button.reaction {
 }
 .divider .combo {
   position: absolute;
-  left: calc(50% + 1.5em);
+  left: calc(50% + 3.8em);
   color: #ffec76;
   background: #165846;
   border-radius: 5px;

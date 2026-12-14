@@ -32,6 +32,7 @@ export const esc = (text) =>
     .replaceAll('"', '&quot;')
 export const button = (op, label, cls = '', title = '') =>
   `<button type="button" data-op="${op}" class="${cls}" ${title ? `aria-label="${title}" title="${title}"` : ''}>${label}</button>`
+export const signedPoints = (points) => points > 0 ? `+${points}` : String(points)
 export const color = (c) => Math.floor(c / 10)
 export const rank = (c) => (c % 10) + 1
 export const symbol = (c) => icon(color(c) % 2 ? 'paw' : 'bone')

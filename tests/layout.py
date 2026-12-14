@@ -18,7 +18,7 @@ with sync_playwright() as pw:
       profile.className='mini';
       profile.textContent='←';
       const board=new Board(document.querySelector('main'),()=>{},'a');
-      const players=[0,1,4,5].map((avatar,i)=>({avatar,id:'abcd'[i],left:10,played:0,online:true,name:'LongNickname',cards:[11,24,35,3,12],wood:24}));
+      const players=[0,1,4,5].map((avatar,i)=>({avatar,id:'abcd'[i],left:10,played:0,roundPoints:-20,online:true,name:'LongNickname',cards:[11,24,35,3,12],wood:24}));
       const lanes=[31,11,6,31,13,20,25,21,33,36,29,8,31,2,19,31];
       const hand={stacks:[[36,25,14,3],[11],[32]],reserve:31,left:10,wood:24,discard:4,used:1};
       board.update({players,lanes,delay:0},hand);

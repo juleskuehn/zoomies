@@ -170,7 +170,7 @@ with test_server() as url, sync_playwright() as pw:
         check(p, 12, "Green 1")
         check(p, 13, "Green 1")
         expect(p.locator(".lanes img")).to_have_count(0)
-        expect(p.locator("#total")).to_have_text("+1")
+        expect(p.locator("#total")).to_have_text("1 played · -17 pts")
 
     # Previews follow the other phone; returning to private space and
     # canceling clear the ghost without placing a card.
@@ -220,14 +220,14 @@ with test_server() as url, sync_playwright() as pw:
     a.wait_for_function("cues.includes('spark victory')")
     assert b.evaluate("cues.filter(c => c.includes('returning')).length") == 1
     expect(b.locator('.stacks [aria-label="Green 2"]')).to_have_count(1)
-    expect(b.locator("#total")).to_have_text("+1")
+    expect(b.locator("#total")).to_have_text("1 played · -17 pts")
     check(b, 12, "Green 1")
     held(b, "Green 2", 12)
     target(b, 12)
     touch(b, "End")
     check(a, 12, "Green 2")
     a.reload()
-    expect(a.locator("#total")).to_have_text("+3")
+    expect(a.locator("#total")).to_have_text("3 played · -11 pts")
     for p in (a, b):
         check(p, 3, "Yellow 1")
         check(p, 12, "Green 2")
@@ -295,7 +295,7 @@ with test_server() as url, sync_playwright() as pw:
     tap(b, "browse")
     tap(b, "join:" + code)
     expect(a.locator(".player")).to_have_count(2)
-    deals = [Hand([0], [[5], [7], [9]], [], played=n) for n in (4, 0, 2, 0)]
+    deals = [Hand([0], [[5], [7], [9]], [], played=n) for n in (4, 0, 4, 0)]
     with patch.object(Hand, "deal", side_effect=deals):
         for winner in (a, b):
             tap(a, "start")  # First rematch starts without a Ready signal.
@@ -310,6 +310,7 @@ with test_server() as url, sync_playwright() as pw:
             winner.touchscreen.tap(32, 35)
             expect(winner.locator("dialog")).not_to_be_visible()
     expect(b.locator(".score-label")).to_have_text("Round scores")
+    expect(b.locator(".player .played")).to_have_text(["1 played", "4 played"])
     expect(b.locator(".player .gain")).to_have_text(["+1", "+2"])
     expect(b.locator(".player strong")).to_have_count(0)
     expect(b.locator(".player").first).to_contain_text("Second")
@@ -321,7 +322,7 @@ with test_server() as url, sync_playwright() as pw:
     expect(b.locator(".ready-done")).to_be_disabled()
     expect(a.locator(".ready-check")).to_have_count(1)
     expect(b.locator(".score-label")).to_have_text("Total scores")
-    expect(b.locator(".player strong")).to_have_text(["7", "1"])
+    expect(b.locator(".player strong")).to_have_text(["7", "-1"])
     expect(b.locator(".player").last).to_contain_text("Second")
     expect(b.locator(".finish h2")).to_have_text("You win!")
     tap(b, "leave")

@@ -1,6 +1,6 @@
 // Only the game shell and the local lesson work offline. Never store rooms,
 // invite requests, WebSocket traffic, or anything from another origin.
-const cacheName = 'dog-blitz-shell-1'
+const cacheName = 'zoomies-shell-2'
 const assets = [
   '/',
   ...['app.js', 'board.js', 'ui.js', 'results.js', 'practice.js', 'ghosts.js',

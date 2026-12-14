@@ -93,6 +93,7 @@ class Player:
                 cards=[self.hand.top(i) for i in SOURCES],
                 wood=len(self.hand.wood),
                 played=self.hand.played,
+                roundPoints=self.hand.round_points,
                 aim=self.intent.dst if self.intent else None,
                 drag=self.drag,
             )
@@ -174,7 +175,7 @@ class Room:
                 player.intent.started += elapsed
 
     def add_bot(self, notify=True):
-        names = ["Pip", "Mocha", "Scout", "Snow", "Maple", "Rusty"]
+        names = ["Pip", "Mocha", "Scout", "Nora", "Maple", "Rusty"]
         a = random.choice([i for i in range(6) if all(q.avatar != i for q in self.players)])
         self.add(Player(names[a], a, True), notify)
 
@@ -269,11 +270,11 @@ class Room:
     def finish(self, winner):
         self.phase = "result"
         self.winner = winner
-        high = max(p.hand.played for p in self.players)
+        high = max(p.hand.round_points for p in self.players)
         for p in self.players:
-            p.score += p.hand.played
+            p.score += p.hand.round_points
             p.crowns += int(p.id == winner)
-            p.bones += int(high > 0 and p.hand.played == high)
+            p.bones += int(high > 0 and p.hand.round_points == high)
             p.intent = p.plan = p.drag = None
         self.result = {
             "high": high,

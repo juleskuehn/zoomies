@@ -1,4 +1,4 @@
-import { esc, icon } from './ui.js'
+import { esc, icon, signedPoints } from './ui.js'
 
 function portrait(p, happy, me, online = p.online) {
   const send = p.id !== me && online
@@ -34,15 +34,13 @@ export function pawFive([from, to]) {
 
 // Keep the round celebration running through Ready, reconnects and host changes.
 export function renderScores(panel, room, me, playerRow) {
+  const topScore = (p) => p.roundPoints > 0 && p.roundPoints === room.result.high
   const fresh = panel.dataset.round !== String(room.round)
   if (fresh) {
     panel.dataset.round = room.round
     panel.classList.remove('totals')
     const winner = room.players.find((p) => p.id === room.winner)
-    // Remember the round high even if the scorer leaves before the next deal.
-    const high = room.result.high
-    panel.dataset.high = high
-    const winners = room.players.filter((p) => p === winner || (high && p.played === high))
+    const winners = room.players.filter((p) => p === winner || topScore(p))
     let title = 'No moves left'
     if (winner) {
       title = winners.length > 1 ? 'Round winners!' : `${esc(winner.name)} wins!`
@@ -67,15 +65,16 @@ export function renderScores(panel, room, me, playerRow) {
   if (panel.classList.contains('final')) return showPodium(panel, room, me)
   // Show the first finisher first, followed by the highest round scores.
   const players = [...room.players].sort((a, b) =>
-    Number(b.id === room.winner) - Number(a.id === room.winner) || b.played - a.played,
+    Number(b.id === room.winner) - Number(a.id === room.winner) || b.roundPoints - a.roundPoints,
   )
   const totals = panel.classList.contains('totals')
   if (totals) players.sort((a, b) => b.score - a.score)
   panel.querySelector('.seats').innerHTML = players
     .map((p) => {
-      const points = `<span class="gain" data-total="${p.score}">+${p.played}</span>`
+      const points = `<small class="played">${p.played} played</small>
+        <span class="gain${p.roundPoints < 0 ? ' loss' : ''}" data-total="${p.score}">${signedPoints(p.roundPoints)}</span>`
       const first = p.id === room.winner
-      const top = p.played > 0 && p.played === Number(panel.dataset.high)
+      const top = topScore(p)
       const label = first && top ? 'First + top' : first ? 'First out' : 'Top score'
       const award = first || top ? `<small class="award">${top ? icon('bone') : ''}${label}</small>` : ''
       return playerRow(p, points + (totals ? `<strong>${p.score}</strong>` : ''), award, portrait(p, first || top, me))

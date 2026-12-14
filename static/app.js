@@ -1,4 +1,4 @@
-import { button as btn, icon, dog, esc, sound, unlock } from './ui.js'
+import { button as btn, icon, dog, face, esc, sound, unlock } from './ui.js'
 import { Board } from './board.js'
 import { practice } from './practice.js'
 import { renderScores, pawFive } from './results.js'
@@ -195,7 +195,7 @@ function openScreen(next) {
   }
   if (screen === 'home')
     main.innerHTML = `<section class="welcome${changed ? ' slide-in' : ''}">
-      <h1 aria-label="Dog Blitz"><img alt="Dog Blitz" draggable="false" src="/static/art/logo.png"><img alt="" draggable="false" src="/static/art/logo-blink.png"></h1>
+      <h1 aria-label="Zoomies"><img alt="Zoomies" draggable="false" src="/static/art/logo.png"><img alt="" draggable="false" src="/static/art/logo-blink.png"></h1>
       <div class="menu">${btn('create', icon('plus') + 'Create room', 'primary')}${btn('browse', icon('people') + 'Browse rooms')}${btn('quick', icon('paw') + 'Quick play', 'quick')}</div>
     </section>`
   if (screen === 'browse') {
@@ -286,20 +286,38 @@ function quickPlay(button) {
 dialog.addEventListener('close', () => dialog.removeAttribute('style'))
 function help() {
   popup(`<h2>How to play</h2>
-    ${!room && screen !== 'practice' ? btn('practice', 'Try a practice hand', 'primary wide') : ''}
     <div class="guide">
-    <p><strong>Empty your reserve first.</strong> Drag a card or tap it, then tap where it goes.</p>
-    <p><strong>Shared piles:</strong> Start with a 1. Count up in the same color. A 10 closes the pile.</p>
-    <p><strong>Your stacks:</strong> Count down by one, alternating paws and bones. Empty stacks refill from your reserve. Tap the purple deck to draw three.</p>
-    <p><strong>Scoring:</strong> Each shared card earns a point. Most points after five rounds wins.</p>
-    <details class="install"><summary>Add to home screen</summary>
-    On an iPhone, open Safari’s Share menu and choose Add to Home Screen. On Android, open Chrome’s menu and choose Add to Home screen or Install app.
-    <p>Practice works offline after the game downloads. Live games, even with bots, need a connection.</p>
-    </details></div>`)
+      <p><strong>Everyone plays at once!</strong> Anyone can start a pile in the center with a 1. Add to anyone’s pile by counting up to 10 in the same color.</p>
+      <div class="example" aria-hidden="true">${face(0)} → ${face(1)} → ${face(2)} … ${face(9)}</div>
+      <h3>Score points and empty your Dogpile</h3>
+      <p>Play as many cards as you can. The round ends as soon as someone empties their <strong>Dogpile</strong>, the pile on the far left.</p>
+      <div class="guide-score">
+        <b>+1</b> for each card you play in the center
+        <b>−2</b> for each card left in your Dogpile
+      </div>
+      <p>Most points after five rounds wins.</p>
+      <h3>Making moves</h3>
+      <div class="guide-hand" aria-hidden="true">
+        <div>${face(0)}Dogpile</div>
+        <div><div class="example">${face(24)}${face(15)}${face(29)}</div>Stacks</div>
+        <div><div class="mini-stock back">${icon('turn')}</div>Fetch</div>
+      </div>
+      <p>Play the top card from your Dogpile or any of your three Stacks. Drag it, or tap it and then tap where it goes.</p>
+      <p>Stuck? Tap <strong>Fetch</strong> to flip three cards. You can play the top card.</p>
+      <h3>Making room</h3>
+      <p>On your Stacks, count <strong>down</strong> by one and alternate bones and paws.</p>
+      <div class="example" aria-hidden="true">${face(7)} → ${face(16)} → ${face(25)}</div>
+      <p>Empty a Stack and it automatically refills from your Dogpile.</p>
+      ${!room && screen !== 'practice' ? btn('practice', 'Try a practice hand', 'primary wide') : ''}
+      <details class="install"><summary>Add to home screen</summary>
+        <p><strong>iPhone:</strong> In Safari, tap Share, then choose Add to Home Screen.</p>
+        <p><strong>Android:</strong> In Chrome, tap the three-dot menu, then choose Add to Home screen or Install app.</p>
+      </details>
+    </div>`)
 }
 function edit() {
   avatar = profile.avatar
-  popup(`<h2>Profile</h2><form id="edit"><div class="dogs">${[0, 1, 2, 3, 4, 5].map((n) => btn('dog:' + n, dog(n), 'plain ' + (avatar === n ? 'active' : ''), ['Shiba Inu', 'Great Dane', 'German Shepherd', 'Samoyed', 'King Charles Spaniel', 'Bloodhound'][n])).join('')}</div>
+  popup(`<h2>Profile</h2><form id="edit"><div class="dogs">${[0, 1, 2, 3, 4, 5].map((n) => btn('dog:' + n, dog(n), 'plain ' + (avatar === n ? 'active' : ''), ['Shiba Inu', 'Great Dane', 'German Shepherd', 'Nora (Samoyed)', 'King Charles Spaniel', 'Bloodhound'][n])).join('')}</div>
     <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(profile.name)}" autocomplete="off"><button class="primary wide">Save</button></form>`)
 }
 const inviteLink = () => location.origin + '/?room=' + room.code
@@ -313,7 +331,7 @@ function inviteFriends() {
 }
 async function share() {
   try {
-    await navigator.share({ title: 'Dog Blitz', text: 'Join my Dog Blitz room!', url: inviteLink() })
+    await navigator.share({ title: 'Zoomies', text: 'Join my Zoomies room!', url: inviteLink() })
   } catch (e) {
     if (e.name !== 'AbortError') copy()
   }

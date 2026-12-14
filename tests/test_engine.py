@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from engine import Hand, fits
+from engine import CELLS, DISCARD, STACKS, Hand, fits
 from server import Player, Room, handle, rooms
 
 
@@ -35,6 +35,20 @@ def test_draws_after_discard_plays():
     assert h.discard == [8, 9, 11, 12, 13]
     h.draw()
     assert h.discard == [14, 8, 9] and h.wood == [11, 12, 13]
+
+
+def test_fetch_plays_count_even_with_a_full_dogpile():
+    # Flip four groups of three and play each group from the top down.
+    deck = [2, 1, 0, 5, 4, 3, 8, 7, 6, 11, 10, 9]
+    hand = Hand(list(range(20, 30)), [[30], [31], [32]], deck)
+    lanes = [0] * CELLS
+    for i in range(12):
+        if i % 3 == 0:
+            hand.draw()
+        assert hand.move(DISCARD, STACKS + i // 10, lanes)
+    assert hand.played == 12
+    assert len(hand.reserve) == 10
+    assert hand.round_points == -8
 
 
 def test_alternating_symbols_and_one_card_only():
@@ -100,7 +114,7 @@ def test_bot_rounds_finish_and_keep_cards_unique():
                     + [card for stack in h.stacks for card in stack]
                 )
                 assert len(set(cards)) == len(cards) == 40 - h.played
-                assert p.score == h.played
+                assert p.score == h.played - 2 * len(h.reserve)
             old = a.score
             r.begin()
             assert a.score == old and a.hand.played == 0 and r.round == 2
@@ -500,6 +514,22 @@ def test_multiplayer_disconnect_does_not_enable_pause(monkeypatch):
     rooms.clear()
 
 
+def test_dogpile_penalty_on_stalemate():
+    a, b = Player("A", 0, True), Player("B", 1, True)
+    room = Room(a)
+    room.add(b)
+    room.begin()
+    a.hand.played = 5
+    a.hand.reserve = [0, 1, 2]
+    b.hand.played = 2
+    b.hand.reserve = [0]
+    room.finish(None)
+    assert a.view(True)["roundPoints"] == a.score == -1
+    assert b.score == room.result["high"] == 0
+    assert a.bones == b.bones == 0
+    rooms.clear()
+
+
 def test_five_round_podium_is_points_only_and_replay_resets():
     a, b, c = [Player(str(n), n) for n in range(3)]
     a.ws = b.ws = c.ws = True
@@ -508,9 +538,10 @@ def test_five_round_podium_is_points_only_and_replay_resets():
     room.add(c)
     for i in range(5):
         room.begin()
-        for p, points in zip(room.players, [1, 2, 2]):
-            p.hand.played = points
-        b.hand.reserve = [0]
+        # Different numbers of plays and remaining cards can tie on net points.
+        for p, played, left in zip(room.players, [1, 4, 6], [0, 1, 2]):
+            p.hand.played = played
+            p.hand.reserve = list(range(left))
         room.finish(a.id)
         assert room.result['photo']
         room.add(Player('Late', 4))

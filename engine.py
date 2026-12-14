@@ -1,4 +1,4 @@
-"""Dog Blitz rules. Cards 0..39, in red, yellow, blue, green order."""
+"""Zoomies rules. Cards 0..39, in red, yellow, blue, green order."""
 
 import random
 from dataclasses import dataclass, field
@@ -55,6 +55,10 @@ class Hand:
     wood: list[int]
     discard: list[int] = field(default_factory=list)
     played: int = 0
+
+    @property
+    def round_points(self):
+        return self.played - 2 * len(self.reserve)
 
     @classmethod
     def deal(cls):

@@ -4,12 +4,12 @@ import { button, sound, dog } from './ui.js'
 // A short, local deal. Use the real board and its legality checks; accept
 // only the next move in the lesson so the player can always finish it.
 const lessons = [
-  'Start a pile. Tap the red 1 in your reserve, then tap anywhere on the felt.',
+  'Start a pile. Tap the red 1 in your Dogpile, then tap anywhere on the felt.',
   'Same color, one higher. Put the red 2 on the red 1. You can drag, too!',
-  'Your stacks count down and alternate symbols. Put the blue 5 (bone) on the yellow 6 (paw).',
-  'The empty stack refilled from your reserve. Tap the purple deck to draw three.',
-  'Put the red 3 you just drew on the red 2. Each shared play scores one point.',
-  'Last card! Put the red 4 on the red 3 to empty your reserve.',
+  'Your Stacks count down and alternate symbols. Put the blue 5 (bone) on the yellow 6 (paw).',
+  'The empty Stack refilled from your Dogpile. Tap Fetch to flip three cards.',
+  'Put the red 3 you just drew on the red 2. Each card you play in the center earns a point.',
+  'Play the red 4 on the red 3. Each card left in your Dogpile costs 2 points!',
 ]
 
 export function practice(main, avatar) {
@@ -30,6 +30,7 @@ export function practice(main, avatar) {
   function show(event) {
     hand.reserve = reserve.at(-1)
     hand.left = reserve.length
+    player.roundPoints = player.played - 2 * hand.left
     board.update(table, hand, event)
     const done = step === lessons.length
     guide.innerHTML = done

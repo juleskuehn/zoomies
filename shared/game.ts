@@ -185,7 +185,7 @@ export class Room {
   }
 
   add(p: Player, notify = true) {
-    if (this.phase !== 'lobby' || this.players.length >= 4) return p.send({ error: 'Room full or in play' })
+    if (this.phase !== 'lobby' || this.players.length >= 4) return p.send({ error: 'This game is full or has already started.' })
     this.players.push(p)
     p.room = this
     p.score = p.crowns = p.bones = 0
@@ -516,7 +516,7 @@ export class Room {
       return
     }
     if (this.owner !== p) {
-      if (op === 'start') return p.send({ error: 'Only the room owner can start the next round.' })
+      if (op === 'start') return p.send({ error: 'Only the host can start the next round.' })
       if (op === 'ready' && this.phase === 'result' && round === this.round && !p.ready) {
         p.ready = true
         this.sync()

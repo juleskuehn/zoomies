@@ -147,8 +147,7 @@ header {
 }
 nav,
 .profile,
-.row,
-.room-head {
+.row {
   display: flex;
   align-items: center;
 }
@@ -370,20 +369,6 @@ h1 img + img {
 .panel .mini .icon {
   width: 17px;
   height: 17px;
-}
-.room-head {
-  justify-content: space-between;
-}
-.code {
-  font-size: 35px;
-  letter-spacing: 2px;
-}
-.code .icon {
-  width: 20px;
-  height: 20px;
-}
-.small {
-  font-size: 22px;
 }
 .row {
   gap: 9px;
@@ -725,9 +710,6 @@ dialog .panel:has(.guide) {
   }
   .row {
     gap: 7px;
-  }
-  .code {
-    font-size: 31px;
   }
   .welcome {
     gap: 4dvh;
@@ -1448,13 +1430,78 @@ button.reaction {
   pointer-events: none;
   text-shadow: 1px 2px #143432;
 }
-.room-head { gap: 4px; }
-.room-head .mini { margin-right: auto; flex: none; }
-.room-head .mini .icon { width: 22px; height: 22px; }
-@media (max-width: 360px) {
-  .room-head .code { font-size: 26px; }
-  .room-head .small { padding-inline: 7px; }
+/* A scannable invitation and a short, stable set of controls, even at four seats. */
+.lobby main {
+  padding-block: calc(max(env(safe-area-inset-top), var(--pad)) + 64px) max(20px, env(safe-area-inset-bottom));
 }
+.panel.setup {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(8px, 1.5dvh, 15px);
+  padding: clamp(10px, 2dvh, 20px);
+}
+.room-head {
+  display: grid;
+  align-items: center;
+  grid-template-columns: 43% 1fr;
+  gap: 10px;
+}
+.room-head .scan {
+  padding: 0;
+  width: min(100%, 19dvh);
+  justify-self: center;
+  border: 2px solid var(--ink);
+  background: white;
+}
+.scan .qr { width: 100%; }
+.links {
+  display: grid;
+  justify-items: center;
+  font-size: clamp(23px, 3.5dvh, 32px);
+}
+.links .code {
+  font-size: clamp(26px, 8vw, 34px);
+  letter-spacing: .06em;
+  color: #502fa0;
+}
+.code .icon { width: .56em; height: .56em; }
+.links button:not(.code) {
+  font-size: clamp(20px, 6vw, 25px);
+  padding: 6px 10px 10px;
+  margin: 3px 0 5px;
+}
+.privacy {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(20px, 6vw, 24px);
+  cursor: pointer;
+  min-height: 36px;
+}
+.privacy input {
+  width: 21px;
+  height: 21px;
+  margin: 0;
+  accent-color: #502fa0;
+  cursor: pointer;
+  box-shadow: none;
+}
+.privacy small { margin-left: auto; font-size: .8em; color: #785638; }
+.setup .seats { gap: 0; grid-template-columns: minmax(0, 1fr); }
+.setup .player { min-height: clamp(38px, 6.1dvh, 52px); }
+.setup .dog { width: clamp(35px, 5.6dvh, 48px); }
+.setup .empty { padding: 6px; margin-top: 5px; }
+.setup .waiting { overflow-wrap: anywhere; }
+@media (max-height: 670px) {
+  .lobby main { padding-block: max(69px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-bottom)); }
+  .panel.setup { gap: 6px; padding: 10px; }
+  .setup .settings { gap: 4px; }
+  .setup .wide { min-height: 44px; padding-block: 2px 6px; }
+  .setup .empty { font-size: 22px; padding-block: 5px; }
+  .links .code { padding-block: 2px; }
+  .privacy { min-height: 30px; }
+}
+.scan-tip { font-size: 21px; color: #785638; text-align: center; }
+.open-games { font-weight: normal; font-size: 28px; border-bottom: 2px dashed #e5cca1; }
 .qr {
   margin: auto;
   width: min(64vw, 265px, 42dvh);

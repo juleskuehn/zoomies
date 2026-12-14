@@ -119,7 +119,7 @@ function receive(m) {
       delete sessionStorage.roomCode
       if (expired) {
         openScreen('home')
-        if (!invite) toast('That room is no longer available. Create a room or join another one.', 6000)
+        if (!invite) toast('That game is no longer available. Host a game or join another one.', 6000)
       }
       if (invite) {
         send('join', { code: invite })
@@ -228,28 +228,40 @@ function openScreen(next) {
   if (screen === 'home')
     main.innerHTML = `<section class="welcome${changed ? ' slide-in' : ''}">
       <h1 aria-label="Zoomies"><img alt="Zoomies" draggable="false" src="/static/art/logo.png"><img alt="" draggable="false" src="/static/art/logo-blink.png"></h1>
-      <div class="menu">${btn('create', icon('plus') + 'Create room', 'primary')}${btn('browse', icon('people') + 'Browse rooms')}${btn('quick', icon('paw') + 'Play solo', 'quick')}</div>
+      <div class="menu">${btn('create', icon('plus') + 'Host a game', 'primary')}${btn('browse', icon('people') + 'Join a game')}${btn('quick', icon('paw') + 'Play solo', 'quick')}</div>
     </section>`
   if (screen === 'browse') {
-    main.innerHTML = `<section class="panel"><h2>Browse rooms</h2>
-    <form id="join"><input aria-label="Room code" autocapitalize="characters" placeholder="Room code" maxlength="5" required autocomplete="off"><button class="primary">Join</button></form>
-    <div id="list"></div></section>`
+    main.innerHTML = `<section class="panel"><h2>Join a game</h2>
+    <form id="join"><input aria-label="Game code" autocapitalize="characters" placeholder="Game code" maxlength="5" required autocomplete="off"><button class="primary">Join</button></form>
+    <div class="scan-tip">Or scan the host’s QR code with your camera.</div>
+    <h3 class="open-games">Open games</h3><div id="list"></div></section>`
     renderList()
   }
   if (screen === 'lobby') {
     const full = room.players.length === 4,
       bots = room.players.some((p) => p.bot)
-    const roomHead = local ? '<h2>Play solo</h2>' : `<div class="row room-head">
-      ${btn('copy', room.code + icon('copy'), 'plain code', 'Copy invite link')}
-      ${mini('invite', 'share', 'Invite friends')}
-      ${btn('privacy', room.public ? icon('people') + 'Public' : icon('lock') + 'Private', 'small').replace('<button', host ? '<button' : '<button disabled')}
-      </div>`
-    main.innerHTML = `<section class="panel">${roomHead}<div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
-      ${full ? '' : host ? btn('bot', icon('plus') + 'Add bot', 'empty') : '<div class="empty">…</div>'}</div>
-      <div class="settings">${bots ? choices('Bot difficulty', 'level', levels, room.level, !host) : ''}
-      ${choices('Rounds', 'rounds', roundOptions, roundOptions.indexOf(room.rounds), !host)}</div>
-      ${host ? btn('start', 'Start game', 'primary wide').replace('<button', room.players.length < 2 || room.players.some((p) => !p.online) ? '<button disabled' : '<button') : `<div class="waiting">Waiting for ${esc(room.players[0].name)}…</div>`}
-      </section>`
+    const canStart = room.players.length > 1 && room.players.every((p) => p.online)
+    const owner = room.players.find((p) => p.id === room.owner)
+    main.innerHTML = `<section class="panel setup">
+      <div class="room-head">
+        ${btn('invite', qr(), 'plain scan', 'Enlarge QR code')}
+        <div class="links">
+          <div>Scan to join</div>
+          ${btn('code', room.code + icon('copy'), 'plain code', 'Copy game code ' + room.code)}
+          ${shareButton()}
+        </div>
+      </div>
+      ${host ? `<label class="privacy"><input type="checkbox" data-op="privacy" ${room.public ? 'checked' : ''}>Anyone can join
+        <small>${room.public ? 'Listed in open games' : 'Invite only'}</small></label>` : ''}
+      <div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
+        ${!full && host ? btn('bot', icon('plus') + 'Add bot', 'empty') : ''}
+      </div>
+      <div class="settings">
+        ${bots ? choices('Bot difficulty', 'level', levels, room.level, !host) : ''}
+        ${choices('Rounds', 'rounds', roundOptions, roundOptions.indexOf(room.rounds), !host)}
+      </div>
+      ${host ? btn('start', 'Start game', 'primary wide').replace('<button', canStart ? '<button' : '<button disabled') : `<div class="waiting">Waiting for ${esc(owner.name)} to start…</div>`}
+    </section>`
   }
   if (screen === 'result') {
     if (!main.querySelector('.scoreboard')) {
@@ -282,7 +294,7 @@ function renderList() {
         ),
       )
       .join('') ||
-    `<div class="blank">${icon('people')}No public rooms</div>${btn('create', icon('plus') + 'Create room', 'wide')}`
+    `<div class="blank">${icon('people')}No open games yet</div>${btn('create', icon('plus') + 'Host a game', 'wide')}`
 }
 function resultActions() {
   const final = room.round === room.rounds
@@ -343,7 +355,7 @@ function help() {
       </div>
       <p>Play the top card from your Dogpile or any of your three Stacks. Drag it, or tap it and then tap where it goes.</p>
       <p>Stuck? Swipe left or tap <strong>Fetch</strong> to flip three cards. You can play the top card.</p>
-      <h3>Making room</h3>
+      <h3>Rearranging Stacks</h3>
       <p>On your Stacks, count <strong>down</strong> by one and alternate bones and paws.</p>
       <div class="example" aria-hidden="true">${face(7)} → ${face(16)} → ${face(25)}</div>
       <p>Empty a Stack and it automatically refills from your Dogpile.</p>
@@ -359,30 +371,34 @@ function edit() {
     <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(profile.name)}" autocomplete="off"><button class="primary wide">Save</button></form>`)
 }
 const inviteLink = () => location.origin + '/?room=' + room.code
-function inviteFriends() {
+function qr() {
   const secure = location.protocol === 'https:' ? 1 : 0
-  popup(`<h2>Invite friends</h2>
-    <img class="qr" alt="Scan to join room ${room.code}" src="/invite/${room.code}.svg?secure=${secure}">
+  return `<img class="qr" alt="Scan to join game ${room.code}" src="/invite/${room.code}.svg?secure=${secure}">`
+}
+function shareButton() {
+  return navigator.share ? btn('share', icon('share') + 'Share link') : btn('copy', icon('copy') + 'Copy link')
+}
+function inviteFriends() {
+  popup(`<h2>Scan to join</h2>${qr()}
     <div class="invite-code">${room.code}</div>
-    ${navigator.share ? btn('share', icon('share') + 'Share invite', 'primary wide') : ''}
-    ${btn('copy', icon('copy') + 'Copy link', 'wide')}`)
+    ${shareButton()}${navigator.share ? btn('copy', icon('copy') + 'Copy link', 'plain') : ''}`)
 }
 async function share() {
+  const url = inviteLink()
   try {
-    await navigator.share({ title: 'Zoomies', text: 'Join my Zoomies room!', url: inviteLink() })
+    await navigator.share({ title: 'Zoomies', text: 'Join my Zoomies game!', url })
   } catch (e) {
-    if (e.name !== 'AbortError') copy()
+    if (e.name !== 'AbortError') copy(url, 'Link')
   }
 }
-async function copy() {
-  const link = inviteLink()
+async function copy(value, label) {
   try {
-    await navigator.clipboard.writeText(link)
+    await navigator.clipboard.writeText(value)
     dialog.close()
-    toast('Link copied')
+    toast(label + ' copied')
     sound('copy')
   } catch {
-    popup(`<h2>Invite</h2><input aria-label="Invite link" readonly value="${link}">`)
+    popup(`<h2>${label}</h2><input aria-label="${label}" readonly value="${esc(value)}">`)
     dialog.querySelector('input').select()
   }
 }
@@ -399,10 +415,10 @@ document.addEventListener('click', (e) => {
   if (e.target === dialog) dialog.close()
   if (e.target === main || e.target === document.body) {
     if (screen === 'browse') openScreen('home')
-    else if (screen === 'lobby') send('leave')
+    else if (screen === 'lobby' && room.players.length === 1) send('leave')
     return
   }
-  const b = e.target.closest('button[data-op]')
+  const b = e.target.closest('button[data-op], input[data-op]')
   if (!b) return
   let [op, v] = b.dataset.op.split(':')
   sound('click')
@@ -443,8 +459,8 @@ document.addEventListener('click', (e) => {
       })
       break
     case 'privacy':
-      if (room.public) localStorage.privateRoom = '1'
-      else delete localStorage.privateRoom
+      if (b.checked) delete localStorage.privateRoom
+      else localStorage.privateRoom = '1'
       send('privacy')
       break
     case 'profile':
@@ -470,8 +486,11 @@ document.addEventListener('click', (e) => {
     case 'share':
       share()
       break
+    case 'code':
+      copy(room.code, 'Game code')
+      break
     case 'copy':
-      copy()
+      copy(inviteLink(), 'Link')
       break
     case 'dog':
       avatar = +v

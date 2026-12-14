@@ -9,7 +9,7 @@ import { Player, Room, TICK_MS, now, profile, type Command } from './shared/game
 
 const rooms = new Map<string, Room>()
 const people = new Map<string, Session>()
-const unavailable = 'That room is no longer available. Create a room or join another one.'
+const unavailable = 'That game is no longer available. Host a game or join another one.'
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 
 class Session {

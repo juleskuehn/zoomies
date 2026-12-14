@@ -300,7 +300,7 @@ with game_server("mobile") as url, sync_playwright() as pw:
     # A guest wins the second round but still trails the overall leader.
     tap(a, "create")
     code = a.locator(".code").inner_text().strip()
-    expect(a.locator('[data-op="privacy"]')).to_have_text("Private")
+    expect(a.locator('[data-op="privacy"]')).not_to_be_checked()
     tap(a, "privacy")  # Explicitly reopen the remembered private room for discovery.
     tap(b, "browse")
     tap(b, "join:" + code)

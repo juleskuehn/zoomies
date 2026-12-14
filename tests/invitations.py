@@ -38,7 +38,7 @@ with game_server() as url, sync_playwright() as pw:
     tap(host, 'copy')
     assert host.evaluate('window.copied') == link
     tap(host, 'privacy')
-    expect(host.locator('.privacy small')).to_have_text('Invite only')
+    expect(host.locator('#toast')).to_contain_text('Invite only')
     guest.goto(link)
     expect(guest.locator('dialog h2')).to_have_text('Join Biscuit’s game')
     expect(guest.locator('#edit input')).not_to_have_value('')
@@ -64,6 +64,17 @@ with game_server() as url, sync_playwright() as pw:
     for p in (host, guest):
         assert p.evaluate('document.documentElement.scrollHeight <= innerHeight')
         assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    guest.touchscreen.tap(3, 220)
+    expect(guest.locator('dialog h2')).to_have_text('Leave game?')
+    tap(guest, 'close')
+    host.touchscreen.tap(3, 220)
+    expect(host.locator('dialog h2')).to_have_text('Cancel game?')
+    host.locator('dialog .wide[data-op="close"]').tap()
+    tap(host, 'leave')
+    tap(host, 'cancelGame')
+    for p in host, guest:
+        expect(p.locator('.welcome')).to_be_visible()
+    expect(guest.locator('#toast')).to_contain_text('host cancelled')
     assert not errors, errors
     browser.close()
     print('Invite sharing, new/returning players and compact multiplayer setup passed')

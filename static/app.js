@@ -135,6 +135,7 @@ function receive(m) {
   }
   if (m.error || m.room?.phase === 'play' || m.room === null) clearStartTimer()
   if (m.error) toast(m.error, 5500)
+  if (m.cancelled) toast('The host cancelled the game.', 5000)
   if (m.five && screen === 'result' && room.round === m.round) pawFive(m.five)
   if (m.motion && room?.round === m.round) board?.ghosts.show(m.motion, m.drag)
   if (m.race != null && room?.round === m.round) board?.winRace(m.race)
@@ -247,13 +248,13 @@ function openScreen(next) {
       <div class="room-head">
         ${btn('invite', qr(), 'plain scan', 'Enlarge QR code')}
         <div class="links">
-          <div>Scan to join</div>
           ${btn('code', room.code + icon('copy'), 'plain code', 'Copy game code ' + room.code)}
           ${shareButton()}
+          ${host ? `<label class="privacy" title="List this game in Open games">
+            <input type="checkbox" data-op="privacy" ${room.public ? 'checked' : ''}>Anyone can join
+          </label>` : ''}
         </div>
       </div>
-      ${host ? `<label class="privacy"><input type="checkbox" data-op="privacy" ${room.public ? 'checked' : ''}>Anyone can join
-        <small>${room.public ? 'Listed in open games' : 'Invite only'}</small></label>` : ''}
       <div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
         ${!full && host ? btn('bot', icon('plus') + 'Add bot', 'empty') : ''}
       </div>
@@ -321,7 +322,7 @@ function quickPlay(button) {
   popup(`<h2>Play solo</h2>
     <div class="settings">
       ${choices('Opponents', 'bots', [1, 2, 3], Number(localStorage.bots || 3) - 1)}
-      ${choices('Difficulty', 'difficulty', levels, Number(localStorage.level ?? 0))}
+      ${choices('Difficulty', 'difficulty', levels, Number(localStorage.level ?? 1))}
       ${choices('Rounds', 'soloRounds', roundOptions, 0)}
     </div>
     ${btn('deal', 'Deal!', 'wide primary')}`)
@@ -415,13 +416,22 @@ document.addEventListener('touchend', unlock, { capture: true, passive: true })
 dialog.addEventListener('cancel', (e) => {
   if (screen === 'paused') e.preventDefault()
 })
+function leaveGame() {
+  if (local && screen === 'result' && room.round === room.rounds) return send('leave')
+  if (screen === 'lobby' && room.owner === me) {
+    if (room.solo) return send('leave')
+    return popup(`<h2>Cancel game?</h2><p class="cancel-note">Everyone waiting will return to the main menu.</p>
+      ${btn('cancelGame', 'Cancel game', 'primary wide')}${btn('close', 'Keep waiting', 'plain wide')}`)
+  }
+  popup(`<h2>${local ? 'Quit game?' : 'Leave game?'}</h2>${btn('leaveNow', local ? 'Quit' : 'Leave', 'wide primary')}`)
+}
 document.addEventListener('click', (e) => {
   unlock()
   if (screen === 'paused' && !e.target.closest('[data-op="resume"]')) return
   if (e.target === dialog) dialog.close()
   if (e.target === main || e.target === document.body) {
     if (screen === 'browse') openScreen('home')
-    else if (screen === 'lobby' && room.players.length === 1) send('leave')
+    else if (screen === 'lobby' || (!main.inert && local && screen === 'result' && room.round === room.rounds)) leaveGame()
     return
   }
   const b = e.target.closest('button[data-op], input[data-op]')
@@ -468,6 +478,7 @@ document.addEventListener('click', (e) => {
       if (b.checked) delete localStorage.privateRoom
       else localStorage.privateRoom = '1'
       send('privacy')
+      toast(b.checked ? 'Listed in Open games' : 'Invite only · Share the link or code')
       break
     case 'profile':
       edit()
@@ -504,8 +515,7 @@ document.addEventListener('click', (e) => {
       b.classList.add('active')
       break
     case 'leave':
-      if (screen === 'lobby' && room.players.length === 1) send('leave')
-      else popup(`<h2>${local ? 'Quit game?' : 'Leave game?'}</h2>${btn('leaveNow', local ? 'Quit' : 'Leave', 'wide primary')}`)
+      leaveGame()
       break
     case 'leaveNow':
       send('leave')

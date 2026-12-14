@@ -36,7 +36,7 @@ type Result = {
 }
 export type Update =
   | { room: ReturnType<Room['view']>; hand: ReturnType<Hand['view']> | null; event: GameEvent | null }
-  | { room: null }
+  | { room: null; cancelled?: boolean }
   | { error: string }
   | { invitation: { code: string; host: string; name: string; avatar: number } }
   | { reject: number }
@@ -549,7 +549,14 @@ export class Room {
       this.sync()
       this.changed?.(this)
     } else if (this.phase === 'lobby') {
-      if (op === 'bot' && this.players.length < 4) this.addBot()
+      if (op === 'cancelGame') {
+        // Explicit host cancellation only. Disconnects still allow reconnection.
+        for (const q of this.players.splice(0)) {
+          q.room = null
+          q.send({ room: null, cancelled: q !== p })
+        }
+        this.changed?.(this)
+      } else if (op === 'bot' && this.players.length < 4) this.addBot()
       else if (op === 'remove') {
         const bot = this.players.find((q) => q.bot && q.id === id)
         if (bot) this.remove(bot)

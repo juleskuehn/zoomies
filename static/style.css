@@ -101,10 +101,11 @@ input:focus-visible {
   outline-offset: 3px;
 }
 @media (hover: hover) {
-  button:enabled:hover {
+  button:enabled:not(.active):hover {
     filter: brightness(1.055);
   }
-  button.plain:enabled:hover {
+  .levels button:enabled:not(.active):hover { background: #fff4; }
+  button.plain:enabled:not(.active, [aria-pressed], .scan):hover {
     background: #edcf9d;
   }
 }
@@ -1457,7 +1458,7 @@ button.reaction {
 .links {
   display: grid;
   justify-items: center;
-  font-size: clamp(23px, 3.5dvh, 32px);
+  gap: 5px;
 }
 .links .code {
   font-size: clamp(26px, 8vw, 34px);
@@ -1466,27 +1467,29 @@ button.reaction {
 }
 .code .icon { width: .56em; height: .56em; }
 .links button:not(.code) {
-  font-size: clamp(20px, 6vw, 25px);
-  padding: 6px 10px 10px;
-  margin: 3px 0 5px;
+  width: min(100%, 158px);
+  font-size: clamp(24px, 6.9vw, 29px);
+  padding: 8px 4px 12px;
+  margin-bottom: 5px;
 }
 .privacy {
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: clamp(20px, 6vw, 24px);
+  color: #765437;
+  font-size: clamp(19px, 5.3vw, 22px);
   cursor: pointer;
-  min-height: 36px;
+  min-height: 32px;
 }
 .privacy input {
-  width: 21px;
-  height: 21px;
+  width: 17px;
+  height: 17px;
   margin: 0;
-  accent-color: #502fa0;
+  accent-color: #765437;
   cursor: pointer;
   box-shadow: none;
 }
-.privacy small { margin-left: auto; font-size: .8em; color: #785638; }
+.cancel-note { text-align: center; }
 .setup .seats { gap: 0; grid-template-columns: minmax(0, 1fr); }
 .setup .player { min-height: clamp(38px, 6.1dvh, 52px); }
 .setup .dog { width: clamp(35px, 5.6dvh, 48px); }
@@ -1498,6 +1501,7 @@ button.reaction {
   .setup .settings { gap: 4px; }
   .setup .wide { min-height: 44px; padding-block: 2px 6px; }
   .setup .empty { font-size: 22px; padding-block: 5px; }
+  .links { gap: 2px; }
   .links .code { padding-block: 2px; }
   .privacy { min-height: 30px; }
 }

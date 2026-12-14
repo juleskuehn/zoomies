@@ -55,8 +55,9 @@ function handle(s: Session, msg: Command) {
     }
   } else if (op === 'join') {
     const room = typeof msg.code === 'string' && rooms.get(msg.code.toUpperCase())
-    if (room) room.add(p)
-    else s.send({ error: unavailable })
+    if (!room) s.send({ error: unavailable })
+    else if (msg.preview === true) room.inviteGuest(p)
+    else room.add(p)
   } else if (op === 'start' || op === 'ready' || op === 'lobby') {
     s.send({ error: unavailable, room: null })
   } else if (op === 'profile') Object.assign(p, profile(msg))

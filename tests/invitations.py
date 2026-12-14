@@ -1,0 +1,69 @@
+"""Phone setup and first-time/returning invitations on two isolated profiles."""
+import os
+
+from playwright.sync_api import expect, sync_playwright
+from browser_server import game_server
+
+
+def tap(page, op):
+    page.locator(f'[data-op="{op}"]').tap()
+
+
+with game_server() as url, sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium'))
+    host, guest = [browser.new_page(viewport={'width': 320, 'height': 568}, is_mobile=True,
+                                    has_touch=True) for _ in range(2)]
+    errors = []
+    for page in [host, guest]:
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.set_default_timeout(4500)
+    host.add_init_script('''
+      navigator.share = async data => window.shared = data.url
+      navigator.clipboard.writeText = async text => window.copied = text
+    ''')
+    host.goto(url)
+    host.wait_for_function('sessionStorage.token')
+    expect(host.locator('.menu button')).to_have_text(['Host a game', 'Join a game', 'Play solo'])
+    tap(host, 'create')
+    code = host.locator('.code').inner_text().strip()
+    link = f'{url}?room={code}'
+    expect(host.locator('.levels .active')).to_have_text(['3'])
+    expect(host.locator('[data-op="privacy"]')).to_be_checked()
+    host.wait_for_function("document.querySelector('.scan img')?.naturalWidth > 0")
+    tap(host, 'code')
+    assert host.evaluate('window.copied') == code
+    tap(host, 'share')
+    assert host.evaluate('window.shared') == link, (host.evaluate('window.shared'), link)
+    tap(host, 'invite')
+    tap(host, 'copy')
+    assert host.evaluate('window.copied') == link
+    tap(host, 'privacy')
+    expect(host.locator('.privacy small')).to_have_text('Invite only')
+    guest.goto(link)
+    expect(guest.locator('dialog h2')).to_have_text('Join Biscuit’s game')
+    expect(guest.locator('#edit input')).not_to_have_value('')
+    expect(guest.locator('[data-op="dog:0"]')).not_to_have_class('plain active')
+    expect(host.locator('.player')).to_have_count(1)
+    guest.locator('#edit input').fill('Muffin')
+    guest.locator('#edit button.primary').tap()
+    expect(host.locator('.player')).to_have_count(2)
+    expect(guest.locator('.my-name')).to_have_text('Muffin')
+    tap(guest, 'leave')
+    tap(guest, 'leaveNow')
+    expect(guest.locator('.welcome')).to_be_visible()
+    guest.goto(link)
+    expect(guest.locator('.my-name')).to_have_text('Muffin')
+    expect(guest.locator('dialog')).not_to_be_visible()
+    tap(host, 'rounds:0')
+    expect(guest.locator('[data-op="rounds:0"].active')).to_be_disabled()
+    for count in [3, 4]:
+        tap(host, 'bot')
+        expect(host.locator('.player')).to_have_count(count)
+    tap(host, 'level:2')
+    expect(guest.locator('.levels .active')).to_have_text(['Hard', '1'])
+    for p in (host, guest):
+        assert p.evaluate('document.documentElement.scrollHeight <= innerHeight')
+        assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert not errors, errors
+    browser.close()
+    print('Invite sharing, new/returning players and compact multiplayer setup passed')

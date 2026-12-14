@@ -584,6 +584,7 @@ dialog {
 dialog::backdrop {
   background: #16152b90;
 }
+dialog .panel:has(#edit) h2 { overflow-wrap: anywhere; }
 dialog .mini {
   position: absolute;
   right: 14px;

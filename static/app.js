@@ -122,12 +122,13 @@ function receive(m) {
         if (!invite) toast('That game is no longer available. Host a game or join another one.', 6000)
       }
       if (invite) {
-        send('join', { code: invite })
+        joinGame(invite)
         invite = null
         history.replaceState({}, '', location.pathname)
       }
     }
   }
+  if (m.invitation) edit(m.invitation)
   if (m.rooms) {
     rooms = m.rooms
     if (screen === 'browse') renderList()
@@ -365,10 +366,15 @@ function help() {
       </details>
     </div>`)
 }
-function edit() {
-  avatar = profile.avatar
-  popup(`<h2>Profile</h2><form id="edit"><div class="dogs">${[0, 1, 2, 3, 4, 5].map((n) => btn('dog:' + n, dog(n), 'plain ' + (avatar === n ? 'active' : ''), ['Shiba Inu', 'Great Dane', 'German Shepherd', 'Nora (Samoyed)', 'King Charles Spaniel', 'Bloodhound'][n])).join('')}</div>
-    <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(profile.name)}" autocomplete="off"><button class="primary wide">Save</button></form>`)
+function joinGame(code) {
+  send('join', { code, preview: !localStorage.profile })
+}
+function edit(invitation) {
+  const player = invitation || profile
+  avatar = player.avatar
+  const title = invitation ? `Join ${esc(invitation.host)}’s game` : 'Profile'
+  popup(`<h2>${title}</h2><form id="edit" data-code="${invitation?.code || ''}"><div class="dogs">${[0, 1, 2, 3, 4, 5].map((n) => btn('dog:' + n, dog(n), 'plain ' + (avatar === n ? 'active' : ''), ['Shiba Inu', 'Great Dane', 'German Shepherd', 'Nora (Samoyed)', 'King Charles Spaniel', 'Bloodhound'][n])).join('')}</div>
+    <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off"><button class="primary wide">${invitation ? 'Join game' : 'Save'}</button></form>`)
 }
 const inviteLink = () => location.origin + '/?room=' + room.code
 function qr() {
@@ -505,7 +511,7 @@ document.addEventListener('click', (e) => {
       send('leave')
       break
     case 'join':
-      send('join', { code: v })
+      joinGame(v)
       break
     case 'five':
     case 'remove':
@@ -527,12 +533,15 @@ document.addEventListener('submit', (e) => {
   e.preventDefault()
   const value = e.target.querySelector('input').value.trim()
   if (e.target.id === 'edit') {
+    const code = e.target.dataset.code
+    if (code && !ready) return toast('Connecting… Please try again in a moment.')
     profile = { avatar, name: value || 'Biscuit' }
     localStorage.profile = JSON.stringify(profile)
     if (ready) send('profile', profile)
     dialog.close()
     header()
-  } else send('join', { code: value })
+    if (code) joinGame(code)
+  } else joinGame(value)
 })
 openScreen('home')
 networkStatus()

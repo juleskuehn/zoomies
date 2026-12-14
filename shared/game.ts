@@ -38,6 +38,7 @@ export type Update =
   | { room: ReturnType<Room['view']>; hand: ReturnType<Hand['view']> | null; event: GameEvent | null }
   | { room: null }
   | { error: string }
+  | { invitation: { code: string; host: string; name: string; avatar: number } }
   | { reject: number }
   | { motion: string; drag: Drag | null; round: number }
   | { race: number; round: number }
@@ -178,14 +179,33 @@ export class Room {
     return items[Math.floor(this.random() * items.length)]
   }
 
-  addBot(notify = true) {
+  private availableDog() {
     const names = ['Pip', 'Mocha', 'Scout', 'Nora', 'Maple', 'Rusty']
     const avatar = this.pick([0, 1, 2, 3, 4, 5].filter((i) => !this.players.some((p) => p.avatar === i)))
-    this.add(new Player(names[avatar], avatar, true), notify)
+    return { avatar, name: names[avatar] }
+  }
+
+  addBot(notify = true) {
+    if (this.players.length >= 4) return
+    const { name, avatar } = this.availableDog()
+    this.add(new Player(name, avatar, true), notify)
+  }
+
+  private canJoin(p: Player) {
+    if (this.phase === 'lobby' && this.players.length < 4) return true
+    p.send({ error: 'This game is full or has already started.' })
+    return false
+  }
+
+  inviteGuest(p: Player) {
+    // A first visit doesn't reserve a seat. Check availability again on Join.
+    if (this.canJoin(p)) {
+      p.send({ invitation: { code: this.code, host: this.owner.name, ...this.availableDog() } })
+    }
   }
 
   add(p: Player, notify = true) {
-    if (this.phase !== 'lobby' || this.players.length >= 4) return p.send({ error: 'This game is full or has already started.' })
+    if (!this.canJoin(p)) return
     this.players.push(p)
     p.room = this
     p.score = p.crowns = p.bones = 0

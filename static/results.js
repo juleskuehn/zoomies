@@ -41,15 +41,18 @@ export function renderScores(panel, room, me, playerRow) {
     panel.classList.remove('totals')
     const winner = room.players.find((p) => p.id === room.winner)
     const winners = room.players.filter((p) => p === winner || topScore(p))
+    const single = room.rounds === 1
     let title = 'No moves left'
     if (winner) {
-      title = winners.length > 1 ? 'Round winners!' : `${esc(winner.name)} wins!`
+      title = winners.length > 1 ? (single ? 'Winners!' : 'Round winners!') : `${esc(winner.name)} wins!`
       if (winners.some((p) => p.id === me)) title = 'You win!'
     }
+    const caption = [single ? '' : `Round ${room.round} of ${room.rounds}`, room.result.photo ? 'Photo finish!' : '']
+      .filter(Boolean).join(' · ')
     panel.innerHTML = `<div class="finish${winner ? ' celebration' : ''}">
-      Round ${room.round} of ${room.rounds}${room.result.photo ? ' · Photo finish!' : ''}<h2>${title}</h2></div>
-      <div class="score-label" aria-live="polite">Round scores</div><div class="seats"></div>`
-    setTimeout(() => {
+      ${caption}<h2>${title}</h2></div>
+      <div class="score-label" aria-live="polite">${single ? 'Scores' : 'Round scores'}</div><div class="seats"></div>`
+    if (!single) setTimeout(() => {
       if (panel.isConnected && panel.dataset.round === String(room.round)) tally(panel)
     }, 2800)
     if (room.result.podium) {
@@ -150,7 +153,7 @@ function showPodium(panel, room, me) {
     const seat = standings.length >= 3 && champs.length === 1 && index < 2 ? 1 - index : index
     return `<div class="place rank-${rank}" style="order:${seat}">
       <div class="podium-dog">${portrait(p, rank === 1, me, !!active?.online)}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>
-      <div class="podium-name" title="${esc(p.name)}">${esc(p.name)}</div>
+      <div class="podium-name${p.id === me ? ' my-name' : ''}" title="${esc(p.name)}">${esc(p.name)}</div>
       <div class="medals" aria-label="${p.crowns} first out, ${p.bones} top scores">${p.crowns ? icon('crown') + p.crowns : ''}${p.bones ? icon('bone') + p.bones : ''}</div>
       <div class="plinth"><b>${rank}</b><strong>${p.score} pts</strong></div>
     </div>`

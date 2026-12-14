@@ -1,3 +1,4 @@
+import { roundOptions } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, face, esc, sound, unlock } from './ui.js'
 import { Board } from './board.js'
@@ -36,7 +37,7 @@ function send(op, args = {}) {
     }
   } else {
     board?.reset()
-    toast(navigator.onLine ? 'Connecting… Please try again in a moment.' : 'Offline · Quick play and practice are available.')
+    toast(navigator.onLine ? 'Connecting… Please try again in a moment.' : 'Offline · Play solo and practice are available.')
   }
 }
 function clearStartTimer() {
@@ -182,11 +183,11 @@ function receive(m) {
   }
 }
 const levels = ['Easy', 'Medium', 'Hard']
-function choices(op, list, active, disabled = false) {
-  return `<div class="levels">${list.map((l, i) =>
+function choices(label, op, list, active, disabled = false) {
+  return `<div class="setting" role="group" aria-label="${label}">${label}<div class="levels">${list.map((l, i) =>
     btn(op + ':' + i, l, 'plain ' + (active === i ? 'active' : ''))
       .replace('<button', `<button aria-pressed="${active === i}" ${disabled ? 'disabled' : ''}`),
-  ).join('')}</div>`
+  ).join('')}</div></div>`
 }
 const mini = (op, key, title) => btn(op, icon(key), 'mini', title)
 function header() {
@@ -198,7 +199,7 @@ function header() {
           'profile',
           'Edit profile',
         )
-      : `<nav>${mini(room ? 'leave' : 'home', 'back', room ? 'Leave room' : 'Home')}${
+      : `<nav>${mini(room ? 'leave' : 'home', 'back', room ? (local ? 'Quit game' : 'Leave game') : 'Home')}${
           screen === 'play' && room.solo ? mini('pause', 'pause', 'Pause game') : ''
         }</nav>`) +
     `<nav>${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', 'How to play')}</nav>`
@@ -227,7 +228,7 @@ function openScreen(next) {
   if (screen === 'home')
     main.innerHTML = `<section class="welcome${changed ? ' slide-in' : ''}">
       <h1 aria-label="Zoomies"><img alt="Zoomies" draggable="false" src="/static/art/logo.png"><img alt="" draggable="false" src="/static/art/logo-blink.png"></h1>
-      <div class="menu">${btn('create', icon('plus') + 'Create room', 'primary')}${btn('browse', icon('people') + 'Browse rooms')}${btn('quick', icon('paw') + 'Quick play', 'quick')}</div>
+      <div class="menu">${btn('create', icon('plus') + 'Create room', 'primary')}${btn('browse', icon('people') + 'Browse rooms')}${btn('quick', icon('paw') + 'Play solo', 'quick')}</div>
     </section>`
   if (screen === 'browse') {
     main.innerHTML = `<section class="panel"><h2>Browse rooms</h2>
@@ -238,15 +239,16 @@ function openScreen(next) {
   if (screen === 'lobby') {
     const full = room.players.length === 4,
       bots = room.players.some((p) => p.bot)
-    const roomHead = local ? '<h2>Quick play</h2>' : `<div class="row room-head">
+    const roomHead = local ? '<h2>Play solo</h2>' : `<div class="row room-head">
       ${btn('copy', room.code + icon('copy'), 'plain code', 'Copy invite link')}
       ${mini('invite', 'share', 'Invite friends')}
       ${btn('privacy', room.public ? icon('people') + 'Public' : icon('lock') + 'Private', 'small').replace('<button', host ? '<button' : '<button disabled')}
       </div>`
     main.innerHTML = `<section class="panel">${roomHead}<div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
       ${full ? '' : host ? btn('bot', icon('plus') + 'Add bot', 'empty') : '<div class="empty">…</div>'}</div>
-      ${bots ? choices('level', levels, room.level, !host) : ''}
-      ${host ? btn('start', 'Start · 5 rounds', 'primary wide').replace('<button', room.players.length < 2 || room.players.some((p) => !p.online) ? '<button disabled' : '<button') : `<div class="waiting">Waiting for ${esc(room.players[0].name)}…</div>`}
+      <div class="settings">${bots ? choices('Bot difficulty', 'level', levels, room.level, !host) : ''}
+      ${choices('Rounds', 'rounds', roundOptions, roundOptions.indexOf(room.rounds), !host)}</div>
+      ${host ? btn('start', 'Start game', 'primary wide').replace('<button', room.players.length < 2 || room.players.some((p) => !p.online) ? '<button disabled' : '<button') : `<div class="waiting">Waiting for ${esc(room.players[0].name)}…</div>`}
       </section>`
   }
   if (screen === 'result') {
@@ -267,7 +269,7 @@ function playerRow(p, end, award = '', portrait = dog(p.avatar)) {
   const crown = room.phase === 'result' ? room.winner : room.owner
   const ready = room.phase === 'result' && p.ready && p.online && p.id !== room.owner
   const check = ready ? `<span class="ready-check" role="img" aria-label="Ready">${icon('check')}</span>` : ''
-  return `<div class="row player ${p.online ? '' : 'offline'}">${portrait}<span>${esc(p.name)}${award}</span>${p.id === crown ? icon('crown') : ''}${p.bot ? icon('bot') : ''}${check}<i></i>${end}</div>`
+  return `<div class="row player ${p.online ? '' : 'offline'}">${portrait}<span>${p.id === me ? `<b class="my-name">${esc(p.name)}</b>` : esc(p.name)}${award}</span>${p.id === crown ? icon('crown') : ''}${p.bot ? icon('bot') : ''}${check}<i></i>${end}</div>`
 }
 function renderList() {
   document.querySelector('#list').innerHTML =
@@ -285,9 +287,10 @@ function renderList() {
 function resultActions() {
   const final = room.round === room.rounds
   if (room.owner === me) {
-    const play = final ? 'New championship' : 'Next round'
-    return (room.players.length > 1 ? btn('start', play, final ? 'primary wide replay' : 'primary wide') : '') +
-      btn(final ? 'lobby' : 'endSeries', 'Back to room', 'plain wide')
+    if (!final) return btn('start', 'Next round', 'primary wide')
+    const replay = room.players.length > 1
+      ? btn('start', 'Play again', 'primary wide' + (room.result.podium ? ' replay' : '')) : ''
+    return replay + (local ? btn('leaveNow', 'Main menu', 'plain wide') : btn('lobby', 'Game setup', 'plain wide'))
   }
   const host = room.players.find((p) => p.id === room.owner)
   const ready = room.players.find((p) => p.id === me).ready
@@ -302,10 +305,13 @@ function popup(contents) {
 }
 function quickPlay(button) {
   const start = button.getBoundingClientRect()
-  popup(`<h2>Quick play</h2>
-    ${choices('bots', ['1 bot', '2 bots', '3 bots'], Number(localStorage.bots || 3) - 1)}
-    ${choices('difficulty', levels, Number(localStorage.level ?? 1))}
-    ${btn('deal', 'Start · 5 rounds', 'wide primary')}`)
+  popup(`<h2>Play solo</h2>
+    <div class="settings">
+      ${choices('Opponents', 'bots', [1, 2, 3], Number(localStorage.bots || 3) - 1)}
+      ${choices('Difficulty', 'difficulty', levels, Number(localStorage.level ?? 0))}
+      ${choices('Rounds', 'soloRounds', roundOptions, 0)}
+    </div>
+    ${btn('deal', 'Deal!', 'wide primary')}`)
   // Align the second tap vertically and horizontally, even in landscape.
   const go = dialog.querySelector('[data-op="deal"]').getBoundingClientRect()
   const box = dialog.getBoundingClientRect()
@@ -328,7 +334,7 @@ function help() {
         <b>+1</b> for each card you play in the center
         <b>−2</b> for each card left in your Dogpile
       </div>
-      <p>Most points after five rounds wins.</p>
+      <p>Play one round or a Dog Bowl of three or five rounds. Most total points wins the Dog Bowl.</p>
       <h3>Making moves</h3>
       <div class="guide-hand" aria-hidden="true">
         <div>${face(0)}Dogpile</div>
@@ -401,7 +407,7 @@ document.addEventListener('click', (e) => {
   let [op, v] = b.dataset.op.split(':')
   sound('click')
   if ((op === 'create' || op === 'browse') && !navigator.onLine) {
-    toast('Offline · Quick play and practice are available.')
+    toast('Offline · Play solo and practice are available.')
     return
   }
   switch (op) {
@@ -414,6 +420,7 @@ document.addEventListener('click', (e) => {
       quickPlay(b)
       break
     case 'bots':
+    case 'soloRounds':
     case 'difficulty':
       for (const option of b.parentElement.children) {
         option.classList.toggle('active', option === b)
@@ -421,15 +428,19 @@ document.addEventListener('click', (e) => {
       }
       break
     case 'deal': {
-      const [bots, level] = Array.from(dialog.querySelectorAll('.active'), (el) => +el.dataset.op.split(':')[1])
+      const [bots, level, length] = Array.from(dialog.querySelectorAll('.active'), (el) => +el.dataset.op.split(':')[1])
       localStorage.bots = bots + 1
       localStorage.level = level
       dialog.close()
-      startLocal(LocalGame.create(profile, { bots: bots + 1, level }))
+      startLocal(LocalGame.create(profile, { bots: bots + 1, level, rounds: roundOptions[length] }))
       break
     }
     case 'create':
-      send('create', { public: !localStorage.privateRoom, level: Number(localStorage.level ?? 1) })
+      send('create', {
+        public: !localStorage.privateRoom,
+        level: Number(localStorage.hostLevel ?? 1),
+        rounds: Number(localStorage.hostRounds ?? 3),
+      })
       break
     case 'privacy':
       if (room.public) localStorage.privateRoom = '1'
@@ -467,12 +478,9 @@ document.addEventListener('click', (e) => {
       dialog.querySelector('.active').classList.remove('active')
       b.classList.add('active')
       break
-    case 'endSeries':
-      popup(`<h2>End championship?</h2><div class="waiting">Going back to the room resets everyone’s scores.</div>${btn('lobby', 'Back to room', 'wide primary')}`)
-      break
     case 'leave':
       if (screen === 'lobby' && room.players.length === 1) send('leave')
-      else popup(`<h2>Leave room?</h2>${btn('leaveNow', 'Leave', 'wide primary')}`)
+      else popup(`<h2>${local ? 'Quit game?' : 'Leave game?'}</h2>${btn('leaveNow', local ? 'Quit' : 'Leave', 'wide primary')}`)
       break
     case 'leaveNow':
       send('leave')
@@ -484,8 +492,12 @@ document.addEventListener('click', (e) => {
     case 'remove':
       send(op, { id: v })
       break
+    case 'rounds':
+      localStorage.hostRounds = roundOptions[v]
+      send('rounds', { rounds: roundOptions[v] })
+      break
     case 'level':
-      localStorage.level = v
+      localStorage.hostLevel = v
       send('level', { level: +v })
       break
     default:

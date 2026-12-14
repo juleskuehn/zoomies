@@ -47,7 +47,7 @@ function handle(s: Session, msg: Command) {
     const room =
       op === 'quick'
         ? Room.quick(p, msg, options)
-        : new Room(p, { ...options, public: msg.public !== false, level: msg.level })
+        : new Room(p, { ...options, public: msg.public !== false, level: msg.level, rounds: msg.rounds })
     rooms.set(code, room)
     if (op === 'create') {
       room.sync()

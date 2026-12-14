@@ -6,8 +6,10 @@ const LEVELS = [
   { reaction: 1, low: 1.8, high: 3, randomMove: 0.18 },
   { reaction: 0.5, low: 0.9, high: 1.6, randomMove: 0.03 },
 ]
-const ROUNDS = 5,
-  MIN_DRAG = 0.08,
+export const roundOptions = [1, 3, 5] as const
+type RoundCount = (typeof roundOptions)[number]
+const validRounds = (n: unknown): n is RoundCount => roundOptions.some((count) => n === count)
+const MIN_DRAG = 0.08,
   MISS_WINDOW = 1.25,
   BOT_REACH = 0.35
 export const TICK_MS = 80
@@ -94,6 +96,7 @@ export class Player {
 interface RoomOptions {
   code?: string
   public?: boolean
+  rounds?: unknown
   level?: unknown
   bots?: number
   changed?: (room: Room) => void
@@ -107,6 +110,7 @@ export class Room {
   players: Player[] = []
   level: number
   phase: 'lobby' | 'play' | 'result' = 'lobby'
+  rounds: RoundCount
   round = 0
   winner: string | null = null
   result: Result | null = null
@@ -126,6 +130,8 @@ export class Room {
   ) {
     this.code = options.code ?? ''
     this.public = options.public ?? true
+    // Pre-selector clients and their saved championships always played five.
+    this.rounds = validRounds(options.rounds) ? options.rounds : 5
     this.level = inRange(options.level, 0, 2) ? options.level : 1
     this.clock = options.clock ?? now
     this.random = options.random ?? Math.random
@@ -140,7 +146,7 @@ export class Room {
 
   static quick(owner: Player, settings: Command, options: RoomOptions = {}) {
     const bots = inRange(settings.bots, 1, 3) ? settings.bots : 3
-    return new Room(owner, { ...options, public: false, bots, level: settings.level })
+    return new Room(owner, { ...options, public: false, bots, level: settings.level, rounds: settings.rounds })
   }
 
   get solo() {
@@ -197,7 +203,7 @@ export class Room {
     const humans = this.players.filter((q) => !q.bot)
     if (humans.length) {
       if (p === this.owner) this.owner = humans.find((q) => q.online) ?? humans[0]
-      if (this.players.length < 2 && !(this.result && this.round === ROUNDS)) this.resetSeries()
+      if (this.players.length < 2 && !(this.result && this.round === this.rounds)) this.resetSeries()
       else if (!this.owner.online) this.pause()
       this.sync()
     }
@@ -226,7 +232,7 @@ export class Room {
       solo,
       paused: this.pausedAt !== null,
       round,
-      rounds: ROUNDS,
+      rounds: this.rounds,
       result,
       lanes,
       winner,
@@ -248,7 +254,7 @@ export class Room {
     const away = this.players.find((p) => !p.online)
     if (away)
       return this.owner.send({ error: `Waiting for ${away.name} to reconnect. Try again when they're back.` })
-    if (this.round === ROUNDS) this.resetSeries()
+    if (this.round === this.rounds) this.resetSeries()
     this.pausedAt = this.result = this.winner = this.stall = null
     this.fives.clear()
     this.finishes.clear()
@@ -280,7 +286,7 @@ export class Room {
       high,
       photo: !!winner && this.players.some((p) => p.id !== winner && p.hand.reserve.length === 1),
     }
-    if (this.round === ROUNDS) {
+    if (this.rounds > 1 && this.round === this.rounds) {
       // Snapshot the finish line, not who's still online watching it.
       this.result.podium = [...this.players]
         .sort((a, b) => b.score - a.score)
@@ -529,6 +535,9 @@ export class Room {
         if (bot) this.remove(bot)
       } else if (op === 'level' && inRange(level, 0, 2)) {
         this.level = level
+        this.sync()
+      } else if (op === 'rounds' && validRounds(msg.rounds)) {
+        this.rounds = msg.rounds
         this.sync()
       } else if (op === 'privacy') {
         this.public = !this.public

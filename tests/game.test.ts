@@ -475,3 +475,35 @@ for (const [settings, count, level] of [
     assert.equal(new Set(r.players.map((q) => q.avatar)).size, count + 1)
   })
 }
+
+test('only the host can set a supported round count before dealing', () => {
+  const { a, b, r } = game()
+  const choose = (rounds: unknown, p = a) => r.handle(p, { op: 'rounds', rounds })
+  choose(3)
+  choose(1, b)
+  for (const invalid of [0, 2, 6, '1', null]) choose(invalid)
+  assert.equal(r.view().rounds, 3)
+  for (let i = 1; i <= 3; i++) {
+    r.begin()
+    choose(1)
+    r.finish(a.id)
+    choose(1)
+    assert.equal(r.rounds, 3)
+    assert.equal(!!r.result?.podium, i === 3)
+  }
+  r.handle(a, { op: 'lobby' })
+  assert.equal(r.rounds, 3)
+  choose(1)
+  assert.equal(r.rounds, 1)
+})
+
+test('a single round ends without a podium, and Play again resets the scores', () => {
+  const a = human()
+  const r = Room.quick(a, { rounds: 1, bots: 1 })
+  r.finish(a.id)
+  assert.equal(r.view().rounds, 1)
+  assert.equal(r.result?.podium, undefined)
+  r.begin()
+  assert.equal(r.round, 1)
+  assert(r.players.every((p) => !p.score && !p.crowns && !p.bones))
+})

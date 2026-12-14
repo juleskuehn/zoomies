@@ -515,6 +515,15 @@ h1 img + img {
   justify-content: center;
   align-items: center;
 }
+.settings { display: grid; gap: 9px; }
+.setting {
+  display: grid;
+  grid-template-columns: 1fr 2fr;
+  gap: 6px;
+  align-items: center;
+  font-size: clamp(20px, 5.7vw, 24px);
+}
+.my-name { font-weight: bold; color: #502fa0; }
 .levels,
 .dogs {
   display: flex;
@@ -525,7 +534,9 @@ h1 img + img {
 }
 .levels button {
   flex: 1;
-  font-size: 23px;
+  min-height: 35px;
+  padding-inline: 1px;
+  font-size: clamp(18px, 5.6vw, 23px);
 }
 .plain.active {
   background: var(--yellow);
@@ -1327,7 +1338,7 @@ body.play {
   }
 }
 
-/* The fifth round still celebrates its own winners before the Dog Bowl. */
+/* The final round still celebrates its own winners before the Dog Bowl. */
 .scoreboard:not(.final) + .result-actions .replay { display: none; }
 .scoreboard:not(.final) + .result-actions:has(.replay)::before {
   content: 'Counting up the Dog Bowl…';
@@ -1456,6 +1467,8 @@ button.reaction {
 .menu .quick { --fill: #a0f4ca; --shade: #49c695; }
 @media (max-height: 525px) and (orientation: landscape) {
   .menu button { width: min(30vw, 188px); font-size: min(4vw, 25px); }
+  dialog .panel:has([data-op="deal"]) h2 { font-size: 31px; }
+  dialog .settings { gap: 5px; }
   /* On short phones only the middle position has space for the settings panel. */
   .menu button[data-op="browse"] { order: 1; }
   dialog .panel:has([data-op="deal"]) { gap: 12px; padding-block: 14px; }

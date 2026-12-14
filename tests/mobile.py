@@ -98,7 +98,7 @@ with game_server("mobile") as url, sync_playwright() as pw:
     expect(b.locator(".player")).to_have_count(2)
     tap(a, "bot")
     tap(a, "level:2")
-    expect(b.locator(".levels .active")).to_have_text("Hard")
+    expect(b.locator('[data-op="level:2"].active')).to_have_text("Hard")
     a.locator('[data-op^="remove:"]').tap()
     expect(b.locator(".player")).to_have_count(2)
     tap(a, "start")

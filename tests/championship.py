@@ -30,8 +30,10 @@ def play(url):
         a.wait_for_function("sessionStorage.token")
         tap(a, "create")
         code = a.locator(".code").inner_text().strip()
+        tap(a, "rounds:2")
         b.goto(f"{url}?room={code}")
         expect(a.locator(".player")).to_have_count(2)
+        expect(b.locator('[data-op="rounds:2"].active')).to_be_disabled()
         for _ in range(2):
             tap(a, "bot")
         expect(b.locator(".player")).to_have_count(4)
@@ -50,11 +52,14 @@ def play(url):
                 )
                 expect(p.locator(".finish h2")).to_have_text("You win!")
                 expect(p.locator(".award")).to_have_text(["First out", "Top score"])
+            expect(b.locator(".player .my-name")).to_have_text("Marshmallow")
+            expect(a.locator('[data-op="lobby"]')).to_have_count(int(n == 5))
             a.wait_for_function('!document.querySelector("main").inert')
             if n == 1:
                 a.locator("button.reaction").first.tap()
                 b.locator(".paw-five").wait_for(state="attached")
             if n == 5:
+                expect(b.locator(".podium .my-name")).to_have_text("Marshmallow")
                 for p in (a, b):
                     expect(p.locator(".rank-1 .podium-name")).to_have_text(
                         "Marshmallow"

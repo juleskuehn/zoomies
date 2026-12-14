@@ -12,6 +12,7 @@ function snapshot(room: Room) {
     phase,
     level,
     round,
+    rounds: room.rounds,
     winner,
     result,
     lanes,

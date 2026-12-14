@@ -173,9 +173,20 @@ export class Board {
         c = value - 1
       lane.classList.toggle('bare', !value)
       lane.classList.toggle('deep', value !== 0 && rank(c) > 1)
-      lane.tabIndex = value ? 0 : -1
-      lane.setAttribute('aria-label', value ? cardName(c) : 'Open pile')
-      paint(lane.querySelector('.pile'), value ? face(c) : '')
+      const closed = value !== 0 && rank(c) === 10
+      lane.disabled = closed
+      lane.tabIndex = value && !closed ? 0 : -1
+      lane.setAttribute('aria-label', closed ? `${cardName(c)} · Closed pile` : value ? cardName(c) : 'Open pile')
+      const pile = lane.querySelector('.pile')
+      const markup = value ? face(c) : ''
+      if (!closed || !pile.querySelector('.closed-back')) paint(pile, markup)
+      if (closed && !pile.querySelector('.closed-back')) {
+        const front = pile.firstElementChild
+        front.insertAdjacentHTML('beforeend', `<div class="back closed-back">${icon('lock')}</div>`)
+        if (event?.kind === 'move' && event.dst === i + 3 && !reduced()) {
+          front.lastElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 215, duration: 155, fill: 'backwards' })
+        }
+      }
     }
     const landing = this.ghosts.update(rivals, event)
     for (const i of stacks) {

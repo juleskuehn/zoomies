@@ -1,4 +1,4 @@
-import { button as btn, icon, dog, esc, face, sound, unlock } from './ui.js'
+import { button as btn, icon, dog, esc, sound, unlock } from './ui.js'
 import { Board } from './board.js'
 import { practice } from './practice.js'
 import { renderScores, pawFive } from './results.js'
@@ -288,14 +288,10 @@ function help() {
   popup(`<h2>How to play</h2>
     ${!room && screen !== 'practice' ? btn('practice', 'Try a practice hand', 'primary wide') : ''}
     <div class="guide">
-    <h3>Empty your reserve first.</h3>
-    Drag a top card or tap it, then its destination.
-    <div class="example">${face(6)} → ${face(7)} → ${face(8)}</div>
-    Drop a 1 anywhere to start a pile. Build up by one in the same color, up to 10.
-    <div class="example">${face(7)} → ${face(16)} → ${face(25)}</div>
-    Your stacks go down by one. Alternate bones and paws. An empty stack refills from your reserve.
-    <p>Each card played on the shared table earns one point. Most points over five rounds wins. The crown is for first out, the bone for top round score.</p>
-    <p>Tap the purple deck to flip three. A pulsing pile means another player is reaching for it.</p>
+    <p><strong>Empty your reserve first.</strong> Drag a card or tap it, then tap where it goes.</p>
+    <p><strong>Shared piles:</strong> Start with a 1. Count up in the same color. A 10 closes the pile.</p>
+    <p><strong>Your stacks:</strong> Count down by one, alternating paws and bones. Empty stacks refill from your reserve. Tap the purple deck to draw three.</p>
+    <p><strong>Scoring:</strong> Each shared card earns a point. Most points after five rounds wins.</p>
     <details class="install"><summary>Add to home screen</summary>
     On an iPhone, open Safari’s Share menu and choose Add to Home Screen. On Android, open Chrome’s menu and choose Add to Home screen or Install app.
     <p>Practice works offline after the game downloads. Live games, even with bots, need a connection.</p>

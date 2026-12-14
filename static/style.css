@@ -1054,6 +1054,7 @@ body.play {
 }
 .face,
 .wood .back,
+.closed-back,
 .mini-stock {
   aspect-ratio: 0.72;
   width: 100%;
@@ -1097,6 +1098,7 @@ body.play {
   border: 2px solid var(--ink);
 }
 .wood .back,
+.closed-back,
 .mini-stock {
   --card: #6042a3;
   --dark: #412c80;
@@ -1420,3 +1422,6 @@ button.reaction {
 @media (display-mode: standalone), (display-mode: fullscreen) {
   .install { display: none; }
 }
+
+.face .closed-back { position: absolute; inset: calc(-1 * var(--border, 2px)); width: auto; filter: saturate(.7); }
+.face .closed-back .icon { width: .74em; height: .74em; }

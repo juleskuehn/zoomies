@@ -818,11 +818,12 @@ body.play {
   left: 50%;
   transform: translateX(-50%);
   top: max(58px, calc(env(safe-area-inset-top) + 50px));
-  bottom: calc(var(--foot) + var(--cw) * 1.39 + 58px + 7dvh);
+  bottom: calc(var(--foot) + var(--cw) * 1.39 + 51px + 6dvh);
   container-type: size;
 }
 .arena.sides {
-  --side: calc(var(--mini) * 1.39 + 7px);
+  --mini: min(6.2vw, 5.4dvh, 42px);
+  --side: calc(var(--mini) * 1.39 + 5px);
 }
 .arena.across {
   top: calc(max(1.8dvh, env(safe-area-inset-top)) + 56px + var(--mini) * 1.39);
@@ -920,7 +921,8 @@ body.play {
   min-height: 0;
 }
 .table .lane, .remote-card {
-  --pw: min(21cqw, 15.7cqh, 98px);
+  /* One cell minus space for the offset stack edge and selection ring. */
+  --pw: min(25cqw - clamp(7px, 1dvh, 11px), 18cqh - clamp(6px, 1dvh, 9px), 118px);
   font-size: calc(var(--pw) * 0.67);
 }
 .remote-card {
@@ -1026,7 +1028,7 @@ body.play {
   align-items: end;
   position: relative;
 }
-.stacks:after,
+#stack-label,
 .hand label {
   font-size: clamp(14px, 4.1vw, 23px);
   color: var(--paper);
@@ -1038,10 +1040,24 @@ body.play {
   white-space: nowrap;
   pointer-events: none;
 }
-.stacks:after {
-  content: 'Stacks';
+#stack-label {
+  width: 100%;
   color: #cfefd7;
+  display: flex;
+  align-items: center;
+  gap: .4em;
 }
+#stack-label::before,
+#stack-label::after {
+  content: '';
+  flex: 1;
+  height: .38em;
+  margin-top: -.38em;
+  border-bottom: 2px solid;
+  opacity: .7;
+}
+#stack-label::before { border-left: 2px solid; }
+#stack-label::after { border-right: 2px solid; }
 .hand .count-badge {
   position: absolute;
   right: -0.16em;
@@ -1094,23 +1110,6 @@ body.play {
 }
 .stock .discard:disabled {
   visibility: hidden;
-}
-.divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  position: absolute;
-  bottom: calc(var(--foot) + var(--cw) * 1.39 + 43px + 6dvh);
-  font-size: clamp(16px, 2.5dvh, 22px);
-  color: #dbffdb;
-  left: 0;
-  right: 0;
-}
-.divider:before,
-.divider:after {
-  content: '';
-  flex: 1;
-  border-top: 3px dotted #ffffff60;
 }
 .c0 {
   --card: #f54845;
@@ -1314,11 +1313,7 @@ body.play {
     left: 75%;
     bottom: calc(50% - var(--cw) * 0.8 - 38px);
   }
-  .divider {
-    bottom: calc(50% + var(--cw) * 0.6 - 38px + 6dvh);
-    left: 51%;
-  }
-  .stacks:after,
+  #stack-label,
   .hand label {
     font-size: 16px;
   }
@@ -1429,9 +1424,11 @@ button.reaction {
   line-height: 0;
   filter: drop-shadow(2px 3px var(--ink)) drop-shadow(-2px -2px var(--paper));
 }
-.divider .combo {
+.hand .combo {
   position: absolute;
-  left: calc(50% + 3.8em);
+  bottom: calc(100% + 1dvh);
+  right: 0;
+  font-size: clamp(16px, 2.5dvh, 22px);
   color: #ffec76;
   background: #165846;
   border-radius: 5px;
@@ -1498,7 +1495,6 @@ button.reaction {
 @media (orientation: landscape) and (max-height: 540px) {
   .practice .arena.across { top: 50px; }
   .practice .hand { bottom: calc(var(--foot) + 32px); }
-  .practice .divider { bottom: calc(var(--foot) + var(--cw) * 1.39 + 32px + 7dvh); }
   .lesson { right: 1%; width: 47%; padding: 0; font-size: clamp(17px, 5dvh, 22px); }
   .lesson .dog { display: none; }
   .lesson h2 { font-size: 1.2em; }

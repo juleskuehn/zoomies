@@ -1,6 +1,6 @@
 import { fits, targets } from './shared/engine.js'
 import { Ghosts, opponents } from './ghosts.js'
-import { icon, dog, face, esc, color, rank, signedPoints, cardName, sound, buzz } from './ui.js'
+import { icon, dog, face, esc, color, rank, cardName, sound, buzz } from './ui.js'
 const $ = (s) => document.querySelector(s)
 const srcEl = (i) => $(`[data-src="${i}"]`)
 const dstEl = (i) => $(`[data-dst="${i}"]`)
@@ -132,10 +132,12 @@ export class Board {
     this.hints = new Map()
     main.innerHTML = `<section class="table"><div class="arena"><div class="rivals"></div>
       <div class="lanes" aria-label="Shared table">${cells.map((i) => `<button class="lane" data-dst="${i + 3}"><div class="pile"></div></button>`).join('')}</div></div>
-      <div class="divider"><span id="total"></span></div>
       <div class="hand">
         <button class="slot reserve" data-src="3"></button>
-        <div class="stacks">${stacks.map((i) => `<button class="slot" data-src="${i}" data-dst="${i}"></button>`).join('')}</div>
+        <div class="stacks" role="group" aria-labelledby="stack-label">
+          ${stacks.map((i) => `<button class="slot" data-src="${i}" data-dst="${i}"></button>`).join('')}
+          <span id="stack-label">Stacks</span>
+        </div>
         <div class="stock"><button class="slot discard" data-src="4"></button><button class="wood" aria-label="Fetch three"></button></div>
       </div>
     </section><div class="countdown"></div>`
@@ -248,8 +250,6 @@ export class Board {
         .join('')
       paint(srcEl(i), peeks + face(stack.at(-1)))
     }
-    const { played, roundPoints } = room.players.find((p) => p.id === this.id)
-    paint($('#total'), `${played} played · ${signedPoints(roundPoints)} pts`)
     srcEl(3).classList.toggle('last-card', h.left === 1)
     paint(srcEl(3), (h.reserve == null ? '' : face(h.reserve)) + `${badge(h.left)}<label>Dogpile</label>`)
     this.paintDiscard(h, event?.who === this.id && event.kind === 'draw')
@@ -308,9 +308,8 @@ export class Board {
     const label = document.createElement('span')
     label.className = 'combo'
     label.textContent = ['Nice!', 'On a roll!', 'Zoomies!', 'Unleashed!'][tier]
-    const divider = this.main.querySelector('.divider')
-    divider.querySelector('.combo')?.remove()
-    divider.append(label)
+    this.main.querySelector('.combo')?.remove()
+    this.main.querySelector('.hand').append(label)
     if (!reduced()) pulse(label, [{ scale: '.7' }, { scale: '1.1' }, { scale: '1' }], 210)
     setTimeout(() => label.remove(), 850)
     return `combo${tier}`
@@ -455,19 +454,34 @@ export class Board {
     })
     this.clear()
   }
-  // Measure against actual screen coordinates: cells need not be square.
+  // Hover and release use the same hit test. Keep taps exact and let a
+  // deliberately aimed (or just contested) cell win over any assist.
   destination(el, x, y) {
     const dst = +el?.closest('[data-dst]')?.dataset.dst
-    if (!this.selected || rank(this.selected.card) !== 1 || !el?.closest('.lanes')) return dst
-    if (this.legal(dst)) return dst
-    let nearest,
-      best = Infinity
-    for (const free of targets(this.selected.card, this.room.lanes)) {
-      const r = dstEl(free).getBoundingClientRect()
-      const d = (r.left + r.width / 2 - x) ** 2 + (r.top + r.height / 2 - y) ** 2
-      if (d < best) {
-        nearest = free
-        best = d
+    if (!this.selected || this.legal(dst) || !Number.isFinite(x)) return dst
+    const opening = rank(this.selected.card) === 1
+    const choices = targets(this.selected.card, this.room.lanes)
+    if (opening) {
+      if (!el?.closest('.lanes')) return dst
+    } else {
+      if (!this.ghost || !el || el.closest('.hand, header')) return dst
+      // Don't redirect a near miss to another copy if a rival beat us here.
+      for (const [lost, time] of this.drag.lost) {
+        if (performance.now() - time <= 1250) choices.push(lost)
+      }
+    }
+    let nearest = dst, best = Infinity
+    for (const candidate of choices) {
+      const r = dstEl(candidate).getBoundingClientRect()
+      const dx = x - r.left - r.width / 2
+      const dy = y - r.top - r.height / 2
+      // Extend the cell towards the edges of the held card. It floats above
+      // the pointer, so a low release gets more slack than a high one.
+      if (!opening && (Math.abs(dx) > 0.85 * r.width || dy < -0.75 * r.height || dy > 0.9 * r.height)) continue
+      const distance = dx * dx + dy * dy
+      if (distance < best) {
+        nearest = candidate
+        best = distance
       }
     }
     return nearest
@@ -532,7 +546,7 @@ export class Board {
     const dst = this.destination(document.elementFromPoint(x, y), x, y)
     const aim = dst >= 3 && this.legal(dst) ? dst : undefined
     const grid = this.ghosts.grid.getBoundingClientRect()
-    const inside = x >= grid.left && x <= grid.right && y >= grid.top && y <= grid.bottom
+    const inside = aim != null || (x >= grid.left && x <= grid.right && y >= grid.top && y <= grid.bottom)
     const now = performance.now()
     // Send precise target changes immediately, sampled positions in between.
     const changed = aim !== this.selected.aim
@@ -541,7 +555,12 @@ export class Board {
       d.sent = now
       this.selected.aim = aim
       const sample = { src: this.selected.src, dst: aim ?? -1 }
-      if (inside) {
+      if (aim != null && rank(this.selected.card) !== 1) {
+        // A near-edge sample may fall in an adjacent cell. Show opponents
+        // the intended pile, including when several identical piles fit.
+        sample.x = ((aim - 3) % 4 + 0.5) * 250
+        sample.y = (Math.floor((aim - 3) / 4) + 0.5) * 250
+      } else if (inside) {
         sample.x = Math.round((1000 * (x - grid.left)) / grid.width)
         sample.y = Math.round((1000 * (y - grid.top)) / grid.height)
       }

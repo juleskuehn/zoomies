@@ -7,11 +7,11 @@ from browser_server import game_server
 errors = []
 
 
-def touch(page, action, el=None):
+def touch(page, action, el=None, x=0.5, y=0.5):
     points = []
     if el:
         r = el.bounding_box()
-        points = [{"x": r["x"] + r["width"] / 2, "y": r["y"] + r["height"] / 2}]
+        points = [{"x": r["x"] + r["width"] * x, "y": r["y"] + r["height"] * y}]
     page.cdp.send(
         "Input.dispatchTouchEvent", {"type": "touch" + action, "touchPoints": points}
     )
@@ -155,17 +155,20 @@ with game_server("mobile") as url, sync_playwright() as pw:
         check(p, 12, "Green 1")
         check(p, 13, "Green 1")
         expect(p.locator(".lanes img")).to_have_count(0)
-        expect(p.locator("#total")).to_have_text("1 played · -17 pts")
+        expect(p.locator(".reserve .count-badge")).to_have_text("9")
 
     # Previews follow the other phone; returning to private space and
     # canceling clear the ghost without placing a card.
     held(a, "Green 2", 12)
     expect(b.locator(".remote-card .c3 b")).to_have_text("2")
-    touch(a, "Move", cell(a, 13))
+    # Even with duplicate legal piles, show the other phone which one
+    # was targeted when the finger runs past its right edge.
+    touch(a, "Move", cell(a, 13), x=1.2)
+    target(a, 13)
     b.wait_for_function(
         "parseFloat(document.querySelector('.remote-card').style.left)>30"
     )
-    touch(a, "Move", a.locator(".divider"))
+    touch(a, "Move", a.locator(".reserve"))
     expect(b.locator(".remote-card")).to_have_count(0)
     touch(a, "End")
     check(b, 12, "Green 1")
@@ -205,14 +208,16 @@ with game_server("mobile") as url, sync_playwright() as pw:
     a.wait_for_function("cues.includes('spark victory')")
     assert b.evaluate("cues.filter(c => c.includes('returning')).length") == 1
     expect(b.locator('.stacks [aria-label="Green 2"]')).to_have_count(1)
-    expect(b.locator("#total")).to_have_text("1 played · -17 pts")
+    expect(b.locator(".reserve .count-badge")).to_have_text("9")
     check(b, 12, "Green 1")
     held(b, "Green 2", 12)
+    # The held card still overlaps the bottom row after the finger left the grid.
+    touch(b, "Move", cell(b, 12), y=1.2)
     target(b, 12)
     touch(b, "End")
     check(a, 12, "Green 2")
     a.reload()
-    expect(a.locator("#total")).to_have_text("3 played · -11 pts")
+    expect(a.locator(".reserve .count-badge")).to_have_text("7")
     for p in (a, b):
         check(p, 3, "Yellow 1")
         check(p, 12, "Green 2")

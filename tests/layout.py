@@ -64,6 +64,13 @@ with sync_playwright() as pw:
         page.set_viewport_size({"width": w, "height": h})
         page.wait_for_timeout(70)
         page.evaluate("""()=>{
+          const bounds = s => document.querySelector(s).getBoundingClientRect();
+          const label = bounds('#stack-label');
+          if (Math.abs(label.left - bounds('[data-src="0"]').left) > 1 ||
+              Math.abs(label.right - bounds('[data-src="2"]').right) > 1 ||
+              label.right >= bounds('.discard').left || label.bottom > innerHeight) throw Error('Stacks bracket');
+          if (document.querySelector('#total,.divider')) throw Error('unexpected score row');
+          if (innerHeight > 540 && bounds('.lane:last-child .face').bottom > bounds('.peek').top) throw Error('covered stack');
           const cards=[...document.querySelectorAll('.lanes .face,.hand .face,.wood .back')];
           if(cards.length!==22)throw Error('not all visible');
           const rects=cards.map(c=>c.getBoundingClientRect());
@@ -117,6 +124,12 @@ with sync_playwright() as pw:
                 "(els) => els.map(e => +e.dataset.dst)"
             )
             assert active == ([] if index == 1 else [index + 3]), (w, h, index, active)
+        # The edge of the next (wrong) cell still counts, but not its center.
+        corner = page.locator(".lane").first.bounding_box()
+        for x, y in [(1.25, 0.5), (0.5, 1.3)]:
+            page.mouse.move(corner["x"] + x * corner["width"], corner["y"] + y * corner["height"])
+            assert page.locator(".lane.valid").get_attribute("data-dst") == "3"
+        page.mouse.move(*center(page.locator(".lane").nth(1)))
         page.mouse.up()
         assert not page.locator(".lane.valid").count()
         page.evaluate("""()=>{

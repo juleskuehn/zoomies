@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: dog-blitz
+    name: zoomies
     runtime: docker
     plan: free
     healthCheckPath: /

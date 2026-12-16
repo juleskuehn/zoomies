@@ -3,33 +3,36 @@
 export const STACKS = 3,
   RESERVE = STACKS,
   DISCARD = STACKS + 1
+// The number of Stacks is fixed at deal time, even if a player leaves.
+// Sources: Stacks, Dogpile, Fetch. Destinations: Stacks, then center cells.
+export const DUEL_STACKS = 5
 const SIDE = 4
 export const CELLS = SIDE * SIDE
 export const color = (c: number) => Math.floor(c / 10)
 export const rank = (c: number) => 1 + (c % 10)
-export const isSource = (src: number) => Number.isInteger(src) && src >= 0 && src <= DISCARD
-export const isDestination = (dst: number) => Number.isInteger(dst) && dst >= 0 && dst < STACKS + CELLS
+export const isSource = (src: number, count = STACKS) => Number.isInteger(src) && src >= 0 && src <= count + 1
+export const isDestination = (dst: number, count = STACKS) => Number.isInteger(dst) && dst >= 0 && dst < count + CELLS
 export const emptyLanes = (): number[] => Array(CELLS).fill(0)
 
-export function fits(card: number, base: number | null, src?: number) {
+export function fits(card: number, base: number | null, src?: number, count = STACKS) {
   // Leaving the slot open changes when it refills, not what can fill it.
-  if (base == null) return src === RESERVE
+  if (base == null) return src === count
   return rank(base) === rank(card) + 1 && color(card) % 2 !== color(base) % 2
 }
 
-export function targets(card: number | null, lanes: number[]): number[] {
+export function targets(card: number | null, lanes: number[], count = STACKS): number[] {
   if (card == null) return []
   // For 2–10 the preceding card's encoded value equals this card's ID.
   const required = rank(card) === 1 ? 0 : card
   const result: number[] = []
   lanes.forEach((value, i) => {
-    if (value === required) result.push(STACKS + i)
+    if (value === required) result.push(count + i)
   })
   return result
 }
 
-export function nearestFree(lanes: number[], dst: number) {
-  const cell = dst - STACKS
+export function nearestFree(lanes: number[], dst: number, count = STACKS) {
+  const cell = dst - count
   let best = -1,
     distance = Infinity
   lanes.forEach((value, i) => {
@@ -39,7 +42,7 @@ export function nearestFree(lanes: number[], dst: number) {
     const d = dx * dx + dy * dy
     if (d < distance) {
       distance = d
-      best = i + STACKS
+      best = i + count
     }
   })
   return best
@@ -54,7 +57,7 @@ export class Hand {
     public played = 0,
   ) {}
 
-  static deal(random = Math.random) {
+  static deal(random = Math.random, count = STACKS) {
     const cards = Array.from({ length: 40 }, (_, i) => i)
     for (let i = cards.length - 1; i > 0; i--) {
       const j = Math.floor(random() * (i + 1))
@@ -62,10 +65,13 @@ export class Hand {
     }
     return new Hand(
       cards.slice(0, 10),
-      cards.slice(10, 10 + STACKS).map((c) => [c]),
-      cards.slice(10 + STACKS),
+      cards.slice(10, 10 + count).map((c) => [c]),
+      cards.slice(10 + count),
     )
   }
+
+  get count() { return this.stacks.length }
+  get sources() { return [this.count, ...this.stacks.keys(), this.count + 1] }
 
   get roundPoints() {
     return this.played - 2 * this.reserve.length
@@ -78,8 +84,8 @@ export class Hand {
   }
 
   source(index: number) {
-    if (index < STACKS) return this.stacks[index]
-    return index === RESERVE ? this.reserve : this.discard
+    if (index < this.count) return this.stacks[index]
+    return index === this.count ? this.reserve : this.discard
   }
 
   top(index: number) {
@@ -89,8 +95,8 @@ export class Hand {
   view() {
     return {
       stacks: this.stacks,
-      reserve: this.top(RESERVE),
-      discard: this.top(DISCARD),
+      reserve: this.top(this.count),
+      discard: this.top(this.count + 1),
       left: this.reserve.length,
       wood: this.wood.length,
       used: this.discard.length,
@@ -98,34 +104,34 @@ export class Hand {
   }
 
   legal(src: number, dst: number, lanes: number[]) {
-    if (!isSource(src) || !isDestination(dst)) return false
+    if (!isSource(src, this.count) || !isDestination(dst, this.count)) return false
     const card = this.top(src)
     if (card == null) return false
-    return dst >= STACKS ? targets(card, lanes).includes(dst) : fits(card, this.top(dst), src)
+    return dst >= this.count ? targets(card, lanes, this.count).includes(dst) : fits(card, this.top(dst), src, this.count)
   }
 
   move(src: number, dst: number, lanes: number[], autoFill = true) {
     if (!this.legal(src, dst, lanes)) return false
     const card = this.source(src).pop()!
-    if (dst >= STACKS) {
-      lanes[dst - STACKS] = card + 1
+    if (dst >= this.count) {
+      lanes[dst - this.count] = card + 1
       this.played++
     } else this.stacks[dst].push(card)
-    if (autoFill && src < STACKS && !this.stacks[src].length && this.reserve.length) {
+    if (autoFill && src < this.count && !this.stacks[src].length && this.reserve.length) {
       this.stacks[src].push(this.reserve.pop()!)
     }
     return true
   }
 
   *options(lanes: number[]): Generator<[number, number]> {
-    for (const src of [RESERVE, 0, 1, 2, DISCARD]) {
+    for (const src of this.sources) {
       const card = this.top(src)
       if (card == null) continue
-      for (const dst of targets(card, lanes)) yield [src, dst]
+      for (const dst of targets(card, lanes, this.count)) yield [src, dst]
       // Only dismantle runs to expose a shared play, avoiding loops.
       const buried = this.stacks[src]?.at(-2)
       if (buried != null && !targets(buried, lanes).length) continue
-      for (let dst = 0; dst < STACKS; dst++) {
+      for (let dst = 0; dst < this.count; dst++) {
         if (this.legal(src, dst, lanes)) yield [src, dst]
       }
     }
@@ -136,7 +142,7 @@ export class Hand {
     const test = new Hand(this.reserve, this.stacks, [...this.wood], [...this.discard])
     for (let i = 0; i < this.wood.length + this.discard.length; i++) {
       test.draw()
-      const card = test.top(DISCARD)!
+      const card = test.top(this.count + 1)!
       if (targets(card, lanes).length || this.stacks.some((_, d) => fits(card, this.top(d)))) return true
     }
     return false

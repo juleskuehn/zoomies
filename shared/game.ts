@@ -1,5 +1,5 @@
 import { rivals, pace, priority } from './rivals.js'
-import { Hand, DISCARD, STACKS, emptyLanes, isDestination, isSource, nearestFree, rank, targets } from './engine.js'
+import { Hand, DUEL_STACKS, STACKS, emptyLanes, isDestination, isSource, nearestFree, rank, targets } from './engine.js'
 
 // All deadlines use monotonic seconds. Feedback never delays an accepted drop.
 const LEVELS = [
@@ -106,7 +106,7 @@ export class Player {
     h.bestRun = Math.max(h.bestRun, this.run)
     if (rank(card) === 1) h.openings++
     if (rank(card) === 10) h.tens++
-    if (src === DISCARD) h.fetch++
+    if (src === this.hand.count + 1) h.fetch++
   }
 
   seat() {
@@ -120,7 +120,7 @@ export class Player {
     return {
       ...this.seat(),
       left: h.reserve.length,
-      cards: [0, 1, 2, 3, 4].map((i) => h.top(i)),
+      cards: Array.from({ length: h.count + 2 }, (_, i) => h.top(i)),
       wood: h.wood.length,
       played: h.played,
       roundPoints: h.roundPoints,
@@ -334,7 +334,7 @@ export class Room {
       p.ready = false
       p.highlights = newHighlights()
       p.run = 0
-      p.hand = Hand.deal(this.random)
+      p.hand = Hand.deal(this.random, this.players.length === 2 ? DUEL_STACKS : STACKS)
       p.intent = p.plan = p.drag = null
       p.due = this.start + (0.1 + 0.55 * this.random()) * this.pace(p).reaction
     }
@@ -375,7 +375,7 @@ export class Room {
 
   preview(p: Player, src: number, x?: unknown, y?: unknown) {
     let drag: Drag | null = null
-    if (isSource(src) && inRange(x, 0, 1000) && inRange(y, 0, 1000)) {
+    if (isSource(src, p.hand.count) && inRange(x, 0, 1000) && inRange(y, 0, 1000)) {
       const card = p.hand.top(src)
       if (card != null) drag = { src, card, x, y }
     }
@@ -400,11 +400,11 @@ export class Room {
     // Crossing cells must not restart a reach or claim multiple piles.
     const prev = p.intent
     p.intent = null
-    const card = isSource(src) ? p.hand.top(src) : null
+    const card = isSource(src, p.hand.count) ? p.hand.top(src) : null
     if (card != null && rank(card) > 1) {
       const same = prev && prev.src === src && prev.card === card
       const started = same ? prev.started : this.clock()
-      const valid = targets(card, this.lanes).includes(dst)
+      const valid = targets(card, this.lanes, p.hand.count).includes(dst)
       // A delayed hover can arrive after the winning drop.
       if (valid || dst === -1 || same) p.intent = { src, card, started, dst: valid ? dst : null }
     }
@@ -444,15 +444,15 @@ export class Room {
     const reach = p.intent
     p.intent = p.drag = null
     // An opening is an allocation, never a contest. Resolve stale cells at commit.
-    if (isDestination(dst) && dst >= STACKS && inRange(card, 0, 39) && rank(card) === 1) {
-      dst = nearestFree(this.lanes, dst)
+    if (isDestination(dst, p.hand.count) && dst >= p.hand.count && inRange(card, 0, 39) && rank(card) === 1) {
+      dst = nearestFree(this.lanes, dst, p.hand.count)
       version = 0
     }
     if (
-      !isSource(src) ||
-      !isDestination(dst) ||
+      !isSource(src, p.hand.count) ||
+      !isDestination(dst, p.hand.count) ||
       p.hand.top(src) !== card ||
-      (dst >= STACKS && this.lanes[dst - STACKS] !== version) ||
+      (dst >= p.hand.count && this.lanes[dst - p.hand.count] !== version) ||
       !p.hand.move(src, dst, this.lanes, autoFill)
     ) {
       this.confirmMiss(p, reach, src, dst, card, version)
@@ -461,7 +461,7 @@ export class Room {
       return
     }
     const losers: string[] = []
-    if (dst >= STACKS && rank(card) > 1) {
+    if (dst >= p.hand.count && rank(card) > 1) {
       const t = this.clock()
       for (const q of this.players) {
         if (q.intent?.dst !== dst) continue
@@ -473,9 +473,9 @@ export class Room {
       if (!losers.length && !p.bot) this.finishes.set(`${dst}:${card}`, { winner: p, when: t })
     }
     this.stall = null
-    if (dst >= STACKS) p.scored(this.clock(), src, card)
+    if (dst >= p.hand.count) p.scored(this.clock(), src, card)
     if (!p.hand.reserve.length) this.finish(p.id)
-    this.sync({ kind: 'move', who: p.id, card, src, dst, losers, run: dst >= STACKS ? p.run : 0 })
+    this.sync({ kind: 'move', who: p.id, card, src, dst, losers, run: dst >= p.hand.count ? p.run : 0 })
   }
 
   botStep(p: Player) {
@@ -499,9 +499,9 @@ export class Room {
     const preferred = this.rival == null ? null : priority(this.rival, p.hand, moves)
     let [src, dst] = preferred ?? (this.random() < randomMove ? this.pick(moves) : moves[0])
     const card = p.hand.top(src)!
-    if (dst >= STACKS && rank(card) === 1) dst = this.pick(targets(card, this.lanes))
-    p.plan = { src, dst, card, version: dst >= STACKS ? this.lanes[dst - STACKS] : -1 }
-    if (dst >= STACKS) this.aim(p, src, dst)
+    if (dst >= p.hand.count && rank(card) === 1) dst = this.pick(targets(card, this.lanes, p.hand.count))
+    p.plan = { src, dst, card, version: dst >= p.hand.count ? this.lanes[dst - p.hand.count] : -1 }
+    if (dst >= p.hand.count) this.aim(p, src, dst)
   }
 
   tick() {
@@ -517,7 +517,7 @@ export class Room {
       if (
         p.plan &&
         p.plan !== 'draw' &&
-        p.plan.dst >= STACKS &&
+        p.plan.dst >= p.hand.count &&
         !p.drag &&
         remaining > 0 &&
         remaining <= BOT_REACH

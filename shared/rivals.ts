@@ -1,4 +1,4 @@
-import { DISCARD, Hand, RESERVE, STACKS, rank } from './engine.js'
+import { Hand, rank } from './engine.js'
 
 // Index is the unlock level minus one. Races use only the regular legal moves
 // and visible tops; the dogs don't peek at upcoming draws or the player's hand.
@@ -14,14 +14,14 @@ export const rivals = [
 type Move = [number, number]
 export function priority(index: number, hand: Hand, moves: Move[]) {
   const find = (check: (src: number, card: number) => boolean) =>
-    moves.find(([src, dst]) => dst >= STACKS && check(src, hand.top(src)!))
+    moves.find(([src, dst]) => dst >= hand.count && check(src, hand.top(src)!))
   switch (rivals[index].name) {
     case 'Maple': return find((_, card) => rank(card) === 1)
-    case 'Rusty': return find((src) => src === DISCARD)
-    case 'Mocha': return moves.find(([src]) => src === RESERVE || (src < STACKS && hand.stacks[src].length === 1))
+    case 'Rusty': return find((src) => src === hand.count + 1)
+    case 'Mocha': return moves.find(([src]) => src === hand.count || (src < hand.count && hand.stacks[src].length === 1))
     case 'Nora':
       // Play a card that would immediately enable another visible top.
-      return find((_, card) => rank(card) < 10 && [0, 1, 2, RESERVE, DISCARD].some((s) => hand.top(s) === card + 1))
+      return find((_, card) => rank(card) < 10 && hand.sources.some((s) => hand.top(s) === card + 1))
     default: return find(() => true)
   }
 }

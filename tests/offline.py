@@ -36,11 +36,11 @@ with sync_playwright() as pw:
         context.set_offline(True)
         page.locator('.countdown').wait_for(state='detached')
         page.locator('.wood').tap()
-        expect(page.locator('.wood span')).to_have_text('24')
+        expect(page.locator('.wood span')).to_have_text('22')
         # The first bot action (a draw, a play or a private stack move) ran locally.
         page.wait_for_function('''() => {
           const p = JSON.parse(sessionStorage.getItem('zoomies.quick.v1')).players[1];
-          return p.hand.played || p.hand.reserve.length < 10 || p.hand.wood.length < 27;
+          return p.hand.played || p.hand.reserve.length < 10 || p.hand.wood.length < 25;
         }''')
         tap(page, 'pause')
         before = saved(page)
@@ -48,7 +48,7 @@ with sync_playwright() as pw:
         expect(page.locator('[data-op="resume"]')).to_be_visible()
         assert before == saved(page)
         tap(page, 'resume')
-        expect(page.locator('.wood span')).to_have_text('24')
+        expect(page.locator('.wood span')).to_have_text('22')
         context.set_offline(False)
         page.wait_for_timeout(1200)
         assert not sockets
@@ -81,7 +81,7 @@ with sync_playwright() as pw:
     tap(offline, 'resume')
     offline.locator('.countdown').wait_for(state='detached')
     offline.locator('.wood').tap()
-    expect(offline.locator('.wood span')).to_have_text('24')
+    expect(offline.locator('.wood span')).to_have_text('22')
     tap(offline, 'leave')
     tap(offline, 'leaveNow')
     # Keep each deal short using only the test page's cached module instance.

@@ -5,8 +5,7 @@ import { icon, dog, face, esc, color, rank, cardName, sound, buzz } from './ui.j
 const $ = (s) => document.querySelector(s)
 const srcEl = (i) => $(`[data-src="${i}"]`)
 const dstEl = (i) => $(`[data-dst="${i}"]`)
-const top = (h, i) => (i < 3 ? h.stacks[i].at(-1) : i === 3 ? h.reserve : h.discard)
-const stacks = [0, 1, 2]
+const top = (h, i) => (i < h.stacks.length ? h.stacks[i].at(-1) : i === h.stacks.length ? h.reserve : h.discard)
 const cells = Array.from({ length: 16 }, (_, i) => i)
 function paint(el, html) {
   if (el._value !== html) {
@@ -68,7 +67,8 @@ function rebound(card, from, slot) {
 const badge = (n) => `<span class="count-badge">${n}</span>`
 function rivalHand(p) {
   // Dogpile, Stacks, flipped card and Fetch deck in local hand order.
-  const cards = [3, 0, 1, 2, 4]
+  const count = p.cards.length - 2
+  const cards = [count, ...Array(count).keys(), count + 1]
     .map((i) => {
       const c = p.cards[i]
       return `<div class="mini-slot" data-rival-src="${i}" aria-label="${c == null ? 'Empty' : cardName(c)}">${c == null ? '' : face(c)}</div>`
@@ -131,7 +131,8 @@ function heatCurve(plays, now) {
 }
 
 export class Board {
-  constructor(main, send, id, { hints = true, autoFill = true, effects = true, centerOnly = false } = {}) {
+  constructor(main, send, id, { hints = true, autoFill = true, effects = true, centerOnly = false, count = 3 } = {}) {
+    this.count = count
     this.centerOnly = centerOnly
     this.effects = effects
     this.heat = new Map()
@@ -142,18 +143,18 @@ export class Board {
     this.main = main
     this.ctrl = new AbortController()
     this.hints = new Map()
-    main.innerHTML = `<section class="table"><div class="arena"><div class="rivals"></div>
-      <div class="lanes" aria-label="Shared table">${cells.map((i) => `<button class="lane" data-dst="${i + 3}"><div class="pile"></div></button>`).join('')}</div></div>
+    main.innerHTML = `<section class="table${count === 5 ? ' duel' : ''}"><div class="arena"><div class="rivals"></div>
+      <div class="lanes" aria-label="Shared table">${cells.map((i) => `<button class="lane" data-dst="${i + count}"><div class="pile"></div></button>`).join('')}</div></div>
       <div class="hand">
-        <button class="slot reserve" data-src="3"></button>
+        <button class="slot reserve" data-src="${count}"></button>
         <div class="stacks" role="group" aria-labelledby="stack-label">
-          ${stacks.map((i) => `<button class="slot" data-src="${i}" data-dst="${i}"></button>`).join('')}
+          ${[...Array(count).keys()].map((i) => `<button class="slot" data-src="${i}" data-dst="${i}"></button>`).join('')}
           <span id="stack-label">Stacks</span>
         </div>
-        <div class="stock"><button class="slot discard" data-src="4"></button><button class="wood" aria-label="Fetch three"></button></div>
+        <div class="stock"><button class="slot discard" data-src="${count + 1}"></button><button class="wood" aria-label="Fetch three"></button></div>
       </div>
     </section><div class="countdown"></div>`
-    this.ghosts = new Ghosts(main.querySelector('.lanes'), this.id, (card) => targets(card, this.room.lanes))
+    this.ghosts = new Ghosts(main.querySelector('.lanes'), this.id, (card) => targets(card, this.room.lanes, count), count)
     const on = (el, name, cb) => el.addEventListener(name, cb, { signal: this.ctrl.signal })
     on(main, 'pointerdown', (e) => this.down(e))
     on(window, 'pointermove', (e) => this.move(e))
@@ -191,7 +192,7 @@ export class Board {
   update(room, h, event) {
     // A move from a Stack that also decreased the Dogpile refilled that slot.
     // Practice updates the same hand object in place, so remember the old count.
-    const refill = event?.kind === 'move' && event.who === this.id && event.src < stacks.length &&
+    const refill = event?.kind === 'move' && event.who === this.id && event.src < this.count &&
       this.dogpileLeft === h.left + 1
     this.dogpileLeft = h.left
     const prior = this.room
@@ -232,17 +233,17 @@ export class Board {
       if (this.effects) this.rivalCues(el, player, prior, event)
       if (event?.kind === 'draw' && event.who === player.id) {
         pulse(
-          el.querySelector('.mini-slot:nth-child(5) .face'),
+          el.querySelector('.mini-slot:nth-last-child(2) .face'),
           [{ transform: 'translate(100%, 0) rotateY(90deg)' }, { transform: 'translate(50%, -30%) rotateY(45deg)' }, { transform: 'none' }],
           185,
         )
       }
     }
-    const previous = event?.kind === 'move' && event.dst >= 3 && event.who !== this.id
+    const previous = event?.kind === 'move' && event.dst >= this.count && event.who !== this.id
       ? dstEl(event.dst).querySelector('.face')
       : null
     for (const i of cells) {
-      const lane = dstEl(i + 3),
+      const lane = dstEl(i + this.count),
         value = room.lanes[i],
         c = value - 1
       lane.classList.toggle('bare', !value)
@@ -257,13 +258,13 @@ export class Board {
       if (closed && !pile.querySelector('.closed-back')) {
         const front = pile.firstElementChild
         front.insertAdjacentHTML('beforeend', `<div class="back closed-back">${icon('lock')}</div>`)
-        if (event?.kind === 'move' && event.dst === i + 3 && !reduced()) {
+        if (event?.kind === 'move' && event.dst === i + this.count && !reduced()) {
           front.lastElementChild.animate([{ opacity: 0 }, { opacity: 1 }], { delay: 215, duration: 155, fill: 'backwards' })
         }
       }
     }
     const landing = this.ghosts.update(rivals, event, previous)
-    for (const i of stacks) {
+    for (const i of h.stacks.keys()) {
       const stack = h.stacks[i]
       srcEl(i).classList.toggle('open-stack', !stack.length)
       if (!stack.length) {
@@ -281,14 +282,14 @@ export class Board {
         .join('')
       paint(srcEl(i), peeks + face(stack.at(-1)))
     }
-    srcEl(3).classList.toggle('last-card', h.left === 1)
-    srcEl(3).classList.toggle('low', this.effects && h.left > 1 && h.left <= 3)
-    paint(srcEl(3), (h.reserve == null ? '' : face(h.reserve)) + `${badge(h.left)}<label>Dogpile</label>`)
+    srcEl(this.count).classList.toggle('last-card', h.left === 1)
+    srcEl(this.count).classList.toggle('low', this.effects && h.left > 1 && h.left <= 3)
+    paint(srcEl(this.count), (h.reserve == null ? '' : face(h.reserve)) + `${badge(h.left)}<label>Dogpile</label>`)
     if (refill && !reduced()) {
       // Animate the new face, not the hit target. The next Dogpile card is
       // already in place underneath, and the Stack stays immediately playable.
       const slot = srcEl(event.src)
-      const dx = srcEl(3).getBoundingClientRect().left - slot.getBoundingClientRect().left
+      const dx = srcEl(this.count).getBoundingClientRect().left - slot.getBoundingClientRect().left
       this.refill = slot.querySelector('.face').animate([
         { transform: `translateX(${dx}px)`, zIndex: 1 },
         { transform: `translate(${dx * .5}px, -14%) rotate(-10deg)`, zIndex: 1 },
@@ -298,12 +299,12 @@ export class Board {
     this.paintDiscard(h, event?.who === this.id && event.kind === 'draw')
     paint($('.wood'), `<div class="back">${icon('turn')}</div>${badge(h.wood)}<label>Fetch</label>`)
     $('.wood').setAttribute('aria-label', `Fetch three · ${h.wood} left`)
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < this.count + 2; i++) {
       const c = top(h, i)
-      srcEl(i).setAttribute('aria-label', c != null ? cardName(c) : i < 3 ? 'Fill stack from Dogpile' : 'Empty')
+      srcEl(i).setAttribute('aria-label', c != null ? cardName(c) : i < this.count ? 'Fill stack from Dogpile' : 'Empty')
       this.hint(i, targets(c, room.lanes).length ? c : undefined)
     }
-    srcEl(3).setAttribute(
+    srcEl(this.count).setAttribute(
       'aria-label',
       `Dogpile · ${h.left} left${h.reserve == null ? '' : ' · ' + cardName(h.reserve)}`,
     )
@@ -321,11 +322,11 @@ export class Board {
         const run = event.run || 0
         if (event.losers.length) this.winRace(event.dst, run)
         else {
-          const cue = event.dst >= 3 && rank(event.card) === 10 ? 'ten' : 'play'
+          const cue = event.dst >= this.count && rank(event.card) === 10 ? 'ten' : 'play'
           if (cue === 'ten' || run >= 2) this.cheer(run, cue === 'ten' ? 'Closed!' : '')
           sound(run >= 2 && cue === 'play' ? `combo${Math.min(run, 5) - 2}` : cue)
           buzz(9)
-          if (this.effects && event.dst >= 3) burst(target.querySelector('.pile'), cue)
+          if (this.effects && event.dst >= this.count) burst(target.querySelector('.pile'), cue)
         }
         // Settle just the artwork; the next tap still targets the same slot.
         pulse(target.querySelector('.face'), [
@@ -334,7 +335,7 @@ export class Board {
           { transform: 'none' },
         ], 155)
       }
-    } else if (event?.kind === 'move' && event.dst >= 3) {
+    } else if (event?.kind === 'move' && event.dst >= this.count) {
       if (this.drag && rank(event.card) > 1 && this.selected.card === event.card) {
         this.drag.lost.set(event.dst, performance.now())
       }
@@ -349,7 +350,7 @@ export class Board {
     // can't restart the fade. No per-frame board updates or polling timer.
     const glow = el.querySelector('.momentum')
     const previous = this.heat.get(id)
-    const scored = event?.kind === 'move' && event.who === id && event.dst >= 3
+    const scored = event?.kind === 'move' && event.who === id && event.dst >= this.count
     if (scored || (previous && previous.glow !== glow)) {
       const now = performance.now()
       const plays = (previous?.plays || []).filter(t => t > now - HEAT_MS)
@@ -384,7 +385,7 @@ export class Board {
   }
   paintDiscard(hand, drawing) {
     if (drawing || hand.discard == null) this.endFetch?.()
-    const pile = srcEl(4)
+    const pile = srcEl(this.count + 1)
     const previous = pile.querySelector('.face:not(.under)')
     paint(pile, hand.discard == null ? '' : face(hand.discard))
     pile.classList.toggle('deep', hand.used > 1)
@@ -444,10 +445,10 @@ export class Board {
   legal(dst) {
     if (!this.selected || !Number.isInteger(dst)) return false
     const { card } = this.selected
-    if (dst >= 3) return targets(card, this.room.lanes).includes(dst)
+    if (dst >= this.count) return targets(card, this.room.lanes, this.count).includes(dst)
     if (this.centerOnly) return false
     const base = top(this.h, dst)
-    return fits(card, base, this.selected.src)
+    return fits(card, base, this.selected.src, this.count)
   }
   highlight() {
     document.querySelectorAll('.slot,.lane').forEach((b) => {
@@ -457,7 +458,7 @@ export class Board {
       b.classList.toggle('valid', valid)
       const contested =
         valid &&
-        dst >= 3 &&
+        dst >= this.count &&
         this.room.players.some((p) => p.id !== this.id && p.aim === this.selected.aim)
       b.classList.toggle('contested', contested)
       if (b.classList.contains('bare')) b.tabIndex = this.legal(+b.dataset.dst) ? 0 : -1
@@ -467,7 +468,7 @@ export class Board {
     if (!Number.isInteger(src)) return
     const card = top(this.h, src)
     if (card == null) return
-    if (src === 4) this.endFetch?.()
+    if (src === this.count + 1) this.endFetch?.()
     if (this.refill?.effect.target.parentElement === srcEl(src)) this.refill.finish()
     this.selected = { src, card }
     this.highlight()
@@ -511,7 +512,7 @@ export class Board {
   }
   fillStack(dst) {
     // A tap on an open slot is shorthand for selecting the Dogpile first.
-    if (!this.selected) this.select(3)
+    if (!this.selected) this.select(this.count)
     if (this.legal(dst)) this.drop(dst)
     else this.cancel()
   }
@@ -525,7 +526,7 @@ export class Board {
       src: this.selected.src,
       card: this.selected.card,
       dst,
-      version: dst >= 3 ? this.room.lanes[dst - 3] : -1,
+      version: dst >= this.count ? this.room.lanes[dst - this.count] : -1,
     })
     this.clear()
   }
@@ -535,7 +536,7 @@ export class Board {
     const dst = +el?.closest('[data-dst]')?.dataset.dst
     if (!this.selected || this.legal(dst) || !Number.isFinite(x)) return dst
     const opening = rank(this.selected.card) === 1
-    const choices = targets(this.selected.card, this.room.lanes)
+    const choices = targets(this.selected.card, this.room.lanes, this.count)
     if (opening) {
       if (!el?.closest('.lanes')) return dst
     } else {
@@ -626,7 +627,7 @@ export class Board {
       this.selected.aim = hover
       this.highlight()
     }
-    const aim = hover >= 3 ? hover : undefined
+    const aim = hover >= this.count ? hover : undefined
     const grid = this.ghosts.grid.getBoundingClientRect()
     const inside = aim != null || (x >= grid.left && x <= grid.right && y >= grid.top && y <= grid.bottom)
     const now = performance.now()
@@ -639,8 +640,8 @@ export class Board {
       if (aim != null && rank(this.selected.card) !== 1) {
         // A near-edge sample may fall in an adjacent cell. Show opponents
         // the intended pile, including when several identical piles fit.
-        sample.x = ((aim - 3) % 4 + 0.5) * 250
-        sample.y = (Math.floor((aim - 3) / 4) + 0.5) * 250
+        sample.x = ((aim - this.count) % 4 + 0.5) * 250
+        sample.y = (Math.floor((aim - this.count) / 4) + 0.5) * 250
       } else if (inside) {
         sample.x = Math.round((1000 * (x - grid.left)) / grid.width)
         sample.y = Math.round((1000 * (y - grid.top)) / grid.height)

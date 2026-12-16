@@ -185,7 +185,7 @@ function receive(m) {
     }
     if (screen !== next || next !== 'play') {
       openScreen(next)
-      if (next === 'play') board = new Board(main, send, me, profile)
+      if (next === 'play') board = new Board(main, send, me, { ...profile, count: m.hand.stacks.length })
     }
     if (next === 'play') {
       if (previous?.solo !== room.solo) header()
@@ -383,6 +383,7 @@ function help() {
       <p>Drag any top card, or tap it and then tap where it goes.</p>
       <p>Stuck? Tap <strong>Fetch</strong> or swipe left to flip three cards. Play the top one.</p>
       <h3>Moving cards between Stacks</h3>
+      <p>Two players get 5 Stacks each. With more players, you get 3.</p>
       <p>Count <strong>down</strong> by one. Switch between bones and paws.</p>
       <div class="example" aria-hidden="true">${face(7)} → ${face(16)} → ${face(25)}</div>
       <p>Empty Stacks refill from your Dogpile. If you turn off auto-fill in Settings, tap an empty Stack to fill it.</p>

@@ -23,6 +23,7 @@ def race(browser, url, width, height):
     expect(page.locator('.roster-row button')).to_have_count(1)
     tap(page, 'race:0')
     expect(page.locator('.rival-tag')).to_contain_text('Maple')
+    expect(page.locator(".stacks .slot")).to_have_count(5)
     tap(page, 'pause')
     # Keep this test hand short; set the winner one play from going out and
     # within 7 XP of level two. The race identity must survive a reload.
@@ -40,6 +41,7 @@ def race(browser, url, width, height):
     page.reload()
     tap(page, 'resume')
     expect(page.locator('.rival-tag')).to_contain_text('Maple')
+    expect(page.locator(".stacks .slot")).to_have_count(5)
     page.locator('.reserve').tap()
     page.locator('.lane').first.tap()
     expect(page.locator('.park-reward')).to_contain_text('Maple medal!')
@@ -51,6 +53,7 @@ def race(browser, url, width, height):
     tap(page, 'close')
     tap(page, 'start')
     expect(page.locator('.rival-tag')).to_contain_text('Maple')
+    expect(page.locator(".stacks .slot")).to_have_count(5)
     tap(page, 'leave')
     tap(page, 'leaveNow')
     tap(page, 'league')

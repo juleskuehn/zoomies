@@ -57,7 +57,8 @@ function settle(target, previous, flight) {
 }
 
 export class Ghosts {
-  constructor(grid, id, targets) {
+  constructor(grid, id, targets, count) {
+    this.count = count
     this.targets = targets
     this.grid = grid
     this.id = id
@@ -68,7 +69,7 @@ export class Ghosts {
     // Animate the real top card on acceptance, never a second copy. The server
     // can reassign an opening, and tap-to-play can skip the preview entirely.
     let landing
-    if (event?.kind === 'move' && event.dst >= 3 && event.who !== this.id && !reduced()) {
+    if (event?.kind === 'move' && event.dst >= this.count && event.who !== this.id && !reduced()) {
       const target = this.grid.querySelector(`[data-dst="${event.dst}"] .face`)
       const g = this.cards.get(event.who)
       if (!g || g.src !== event.src || g.card !== event.card) {
@@ -117,11 +118,11 @@ export class Ghosts {
       const choices = this.targets(drag.card)
       const col = Math.min(3, Math.floor(drag.x / 250))
       const row = Math.min(3, Math.floor(drag.y / 250))
-      const hovered = 3 + row * 4 + col
+      const hovered = this.count + row * 4 + col
       dst = choices.length === 1 ? choices[0] : hovered
       if (!choices.includes(dst)) return this.hide(id)
     }
-    const cell = dst - 3
+    const cell = dst - this.count
     const x = dst == null ? drag.x / 10 : ((cell % 4) + 0.5) * 25
     const y = dst == null ? drag.y / 10 : (Math.floor(cell / 4) + 0.5) * 25
     const current = this.cards.get(id)

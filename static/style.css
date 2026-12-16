@@ -975,7 +975,7 @@ body.play {
   aspect-ratio: 0.72;
 }
 .mini-slot:first-child,
-.mini-slot:nth-child(4) {
+.mini-slot:nth-last-child(3) {
   margin-right: calc(var(--size) * 0.12);
 }
 .rival-cards .mini-stock {
@@ -1742,3 +1742,13 @@ button.reaction {
 
 .face .closed-back { position: absolute; inset: calc(-1 * var(--border, 2px)); width: auto; filter: saturate(.7); }
 .face .closed-back .icon { width: .74em; height: .74em; }
+
+/* Two-player deals have five Stacks instead of three. Keep all eight
+   positions on one row, without reducing the shared piles. */
+body.play:has(.table.duel) {
+  --cw: min(11vw, 10.3dvh, 91px);
+  --gap: calc(var(--cw) * .075);
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  body.play:has(.table.duel) { --cw: min(5.25vw, 14dvh); }
+}

@@ -11,8 +11,10 @@ export const isSource = (src: number) => Number.isInteger(src) && src >= 0 && sr
 export const isDestination = (dst: number) => Number.isInteger(dst) && dst >= 0 && dst < STACKS + CELLS
 export const emptyLanes = (): number[] => Array(CELLS).fill(0)
 
-export function fits(card: number, base: number | null) {
-  return base != null && rank(base) === rank(card) + 1 && color(card) % 2 !== color(base) % 2
+export function fits(card: number, base: number | null, src?: number) {
+  // Leaving the slot open changes when it refills, not what can fill it.
+  if (base == null) return src === RESERVE
+  return rank(base) === rank(card) + 1 && color(card) % 2 !== color(base) % 2
 }
 
 export function targets(card: number | null, lanes: number[]): number[] {
@@ -99,17 +101,17 @@ export class Hand {
     if (!isSource(src) || !isDestination(dst)) return false
     const card = this.top(src)
     if (card == null) return false
-    return dst >= STACKS ? targets(card, lanes).includes(dst) : fits(card, this.top(dst))
+    return dst >= STACKS ? targets(card, lanes).includes(dst) : fits(card, this.top(dst), src)
   }
 
-  move(src: number, dst: number, lanes: number[]) {
+  move(src: number, dst: number, lanes: number[], autoFill = true) {
     if (!this.legal(src, dst, lanes)) return false
     const card = this.source(src).pop()!
     if (dst >= STACKS) {
       lanes[dst - STACKS] = card + 1
       this.played++
     } else this.stacks[dst].push(card)
-    if (src < STACKS && !this.stacks[src].length && this.reserve.length) {
+    if (autoFill && src < STACKS && !this.stacks[src].length && this.reserve.length) {
       this.stacks[src].push(this.reserve.pop()!)
     }
     return true

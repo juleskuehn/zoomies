@@ -77,32 +77,40 @@ function rivalHand(p) {
     <div class="rival-cards">${cards}<div class="mini-stock back" aria-label="Fetch · ${p.wood} left">${p.wood}</div></div>`
 }
 
-// Front and back travel the same path from opposite slots, half a turn
-// apart. Backface culling swaps them at the midpoint without a second ease.
+// Fan the packet over the thumb. A swipe scrubs the same path as a tap;
+// only reveal the new top face once the draw has been confirmed.
 function fetchPacket(available) {
   const packet = document.createElement('div')
   packet.className = 'fetch-packet'
   packet.setAttribute('aria-hidden', 'true')
-  packet.innerHTML = `<div class="back">${icon('turn')}</div>`.repeat(Math.min(3, available))
+  const count = Math.min(3, available)
+  packet.innerHTML = `<div class="back">${icon('turn')}</div>`.repeat(count)
   $('.stock').append(packet)
   const duration = 185
-  const flight = (el, start) => {
-    const frames = [start, start + 1].map((step) => ({
-      transform: `translateX(calc((100% + var(--gap)) * ${-step})) rotateX(${180 * step}deg)`,
-    }))
-    return el.animate(frames, { duration, easing: 'ease-in-out', fill: 'both' })
+  const flight = (el, layer, front = false) => {
+    const frames = Array.from({ length: 13 }, (_, i) => {
+      const t = i / 12
+      const arc = 4 * t * (1 - t)
+      const x = (front ? 1 : 0) - t + layer * .075 * arc
+      const y = (-38 + layer * 6) * arc
+      const angle = (front ? 180 : 0) - 180 * t + layer * 10 * arc
+      return { transform: `translate(calc((100% + var(--gap)) * ${x}), ${y}%) rotateY(${angle}deg)` }
+    })
+    return el.animate(frames, { duration, easing: 'cubic-bezier(.3,.2,.7,.8)', fill: 'both' })
   }
-  const back = flight(packet, 0)
+  const backs = Array.from(packet.children, (el, i) => flight(el, count - 1 - i))
   return {
     pull(fraction) {
-      // Stop just before edge-on until the draw is confirmed.
-      back.pause()
-      back.currentTime = Math.min(1, Math.max(0, fraction)) * duration * .48
+      const time = Math.min(1, Math.max(0, fraction)) * duration * .44
+      for (const back of backs) {
+        back.pause()
+        back.currentTime = time
+      }
     },
     turn(incoming) {
-      const front = flight(incoming, -1)
-      front.currentTime = back.currentTime
-      back.play()
+      const front = flight(incoming, 0, true)
+      front.currentTime = backs[0].currentTime
+      for (const back of backs) back.play()
       return front
     },
     remove: () => packet.remove(),
@@ -110,7 +118,9 @@ function fetchPacket(available) {
 }
 
 export class Board {
-  constructor(main, send, id) {
+  constructor(main, send, id, { hints = true, autoFill = true } = {}) {
+    this.showHints = hints
+    this.autoFill = autoFill
     this.id = id
     this.send = send
     this.main = main
@@ -139,6 +149,7 @@ export class Board {
       const b = e.target.closest('button')
       if (!b) return
       if (b.classList.contains('wood')) this.draw()
+      else if (b.classList.contains('open-stack')) this.fillStack(+b.dataset.dst)
       else if (this.legal(this.destination(b))) this.drop(this.destination(b))
       else this.select(+b.dataset.src)
     })
@@ -198,8 +209,8 @@ export class Board {
       if (event?.kind === 'draw' && event.who === player.id) {
         pulse(
           el.querySelector('.mini-slot:nth-child(5) .face'),
-          [{ transform: 'translateX(100%) rotateX(-90deg)' }, { transform: 'none' }],
-          190,
+          [{ transform: 'translate(100%, 0) rotateY(90deg)' }, { transform: 'translate(50%, -30%) rotateY(45deg)' }, { transform: 'none' }],
+          185,
         )
       }
     }
@@ -230,6 +241,11 @@ export class Board {
     const landing = this.ghosts.update(rivals, event, previous)
     for (const i of stacks) {
       const stack = h.stacks[i]
+      srcEl(i).classList.toggle('open-stack', !stack.length)
+      if (!stack.length) {
+        paint(srcEl(i), icon('plus'))
+        continue
+      }
       const depth = stack.length - 1
       const step = `min(21px, ${6 / Math.max(1, depth)}dvh)`
       const peeks = stack
@@ -259,7 +275,7 @@ export class Board {
     $('.wood').setAttribute('aria-label', `Fetch three · ${h.wood} left`)
     for (let i = 0; i < 5; i++) {
       const c = top(h, i)
-      srcEl(i).setAttribute('aria-label', c == null ? 'Empty' : cardName(c))
+      srcEl(i).setAttribute('aria-label', c != null ? cardName(c) : i < 3 ? 'Fill stack from Dogpile' : 'Empty')
       this.hint(i, targets(c, room.lanes).length ? c : undefined)
     }
     srcEl(3).setAttribute(
@@ -353,7 +369,7 @@ export class Board {
     flip.onfinish = this.endFetch
   }
   hint(src, card) {
-    if (this.room.players.length === 1) return // Practice has its own prompts.
+    if (!this.showHints || this.room.players.length === 1) return // Practice has its own prompts.
     const previous = this.hints.get(src)
     if (previous?.card === card) return
     clearTimeout(previous?.timer)
@@ -378,7 +394,7 @@ export class Board {
     const { card } = this.selected
     if (dst >= 3) return targets(card, this.room.lanes).includes(dst)
     const base = top(this.h, dst)
-    return fits(card, base)
+    return fits(card, base, this.selected.src)
   }
   highlight() {
     document.querySelectorAll('.slot,.lane').forEach((b) => {
@@ -440,12 +456,19 @@ export class Board {
     this.pending = true
     this.send('draw')
   }
+  fillStack(dst) {
+    // A tap on an open slot is shorthand for selecting the Dogpile first.
+    if (!this.selected) this.select(3)
+    if (this.legal(dst)) this.drop(dst)
+    else this.cancel()
+  }
   drop(dst) {
     this.pending = true
     this.lastSrc = this.selected.src
     this.lastDst = dst
     this.release = this.ghost?.getBoundingClientRect() ?? dstEl(dst).getBoundingClientRect()
     this.send('move', {
+      autoFill: this.autoFill,
       src: this.selected.src,
       card: this.selected.card,
       dst,
@@ -505,6 +528,7 @@ export class Board {
       return
     }
     if (b.disabled) return
+    if (b.classList.contains('open-stack')) return this.fillStack(dst)
     const src = +b.dataset.src
     if (!Number.isInteger(src) || top(this.h, src) == null) {
       this.cancel()

@@ -118,9 +118,17 @@ with game_server("mobile") as url, sync_playwright() as pw:
         a.touchscreen.tap(5, 220)
         expect(a.locator(".welcome")).to_be_visible()
     tap(b, "profile")
+    for setting in ["hints", "autoFill"]:
+        toggle = b.locator(f'#edit [name="{setting}"]')
+        expect(toggle).to_be_checked()
+        toggle.uncheck()
     tap(b, "dog:4")
-    b.locator("#edit input").fill("Second")
+    b.locator("#edit input[required]").fill("Second")
     b.locator("#edit button.primary").tap()
+    b.reload()
+    tap(b, "profile")
+    expect(b.locator('#edit input:checked')).to_have_count(0)
+    tap(b, "close")
     tap(a, "create")
     code = a.locator(".code").inner_text().strip()
     tap(b, "browse")
@@ -167,6 +175,7 @@ with game_server("mobile") as url, sync_playwright() as pw:
         == "hint"
     )
 
+    expect(b.locator(".slot.ready")).to_have_count(0)
     # Both attempt to open on exactly the same square. The second 1 must
     # take the closest unused spot instead of overwriting or sorting the first.
     for p in (a, b):
@@ -189,7 +198,12 @@ with game_server("mobile") as url, sync_playwright() as pw:
         check(p, 12, "Green 1")
         check(p, 13, "Green 1")
         expect(p.locator(".lanes img")).to_have_count(0)
-        expect(p.locator(".reserve .count-badge")).to_have_text("9")
+    # Only the second player opted out. Tapping the open slot refills it.
+    expect(a.locator(".reserve .count-badge")).to_have_text("9")
+    expect(b.locator(".reserve .count-badge")).to_have_text("10")
+    b.locator(".open-stack").tap()
+    expect(b.locator(".open-stack")).to_have_count(0)
+    expect(b.locator(".reserve .count-badge")).to_have_text("9")
 
     # Previews follow the other phone; returning to private space and
     # canceling clear the ghost without placing a card.
@@ -250,6 +264,11 @@ with game_server("mobile") as url, sync_playwright() as pw:
     target(b, 12)
     touch(b, "End")
     check(a, 12, "Green 2")
+    touch(b, "Start", b.locator(".reserve"))
+    touch(b, "Move", b.locator(".open-stack"))
+    expect(b.locator(".open-stack.valid")).to_have_count(1)
+    touch(b, "End")
+    expect(b.locator(".reserve .count-badge")).to_have_text("8")
     a.reload()
     expect(a.locator(".reserve .count-badge")).to_have_text("7")
     for p in (a, b):
@@ -284,13 +303,13 @@ with game_server("mobile") as url, sync_playwright() as pw:
           flips.push([under.innerText.trim(),front.innerText.trim(),getComputedStyle(under).position]);
           // Both sides move together, turning edge-on halfway between slots.
           if (flips.length === 1) {
-            const back = document.querySelector('.fetch-packet');
+            const back = document.querySelector('.fetch-packet .back:last-child');
             const animations = [back,front].map(el => el.getAnimations()[0]);
             window.midFlip = animations.map(a => {
               const duration = a.effect.getTiming().duration;
               a.currentTime = duration / 2;
               const r = a.effect.target.getBoundingClientRect();
-              return [duration,r.left,r.width,r.height];
+              return [duration,r.left,r.top,r.width,r.height];
             });
           }
         }
@@ -303,7 +322,8 @@ with game_server("mobile") as url, sync_playwright() as pw:
         touch(b, "Move", b.locator(".discard"))
         backs = b.locator(".fetch-packet .back")
         expect(backs).to_have_count(3)
-        assert backs.last.bounding_box()["x"] < deck["x"] - deck["width"] / 2
+        assert backs.last.bounding_box()['y'] < deck['y'] - deck['height'] * .3
+        assert backs.first.bounding_box()['y'] > backs.last.bounding_box()['y'] + 4
         expect(wood.locator("span")).to_have_text("27")
         expect(b.locator(".discard .face")).to_have_count(0)
         touch(b, action)
@@ -333,9 +353,10 @@ with game_server("mobile") as url, sync_playwright() as pw:
     # All ten draws, including the wrap, turn three backs as one packet.
     expect(b.locator(".fetch-packet")).to_have_count(0)
     assert b.evaluate("packets") == [3] * 10
-    for duration, x, width, height in b.evaluate('midFlip'):
-        assert duration < 220 and height < 1 and abs(width - deck['width']) < 1
-        assert abs(x - (deck['x'] - .55 * deck['width'])) < 1
+    for duration, x, y, width, height in b.evaluate('midFlip'):
+        assert duration == 185 and width < 1 and abs(height - deck['height']) < 1
+        assert abs(x - (deck['x'] - .05 * deck['width'])) < 1
+        assert y < deck['y'] - deck['height'] * .3
     flips = b.evaluate("flips")
     assert len(flips) >= 9 and all(
         old != new and position == "absolute" for old, new, position in flips

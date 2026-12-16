@@ -92,3 +92,21 @@ test('all sixteen independent piles and no rollover from ten to one', () => {
   assert.deepEqual(targets(1, lanes), [3, 12, 15])
   assert.deepEqual(targets(10, lanes), [])
 })
+
+test('manual stacks leave a 4 in the Dogpile while playing 1, 2, 3', () => {
+  const h = new Hand([7, 3], [[2], [1], [0]], [], [9])
+  const lanes = emptyLanes()
+  for (const src of [2, 1, 0]) {
+    assert(h.move(src, 3, lanes, false))
+    assert.equal(h.top(3), 3)
+    assert.equal(h.top(src), null)
+    assert(!h.legal(DISCARD, src, lanes))
+    assert(!h.legal(0, src, lanes))
+  }
+  assert(h.move(3, 3, lanes, false))
+  assert.equal(h.played, 4)
+  assert(h.reachable(lanes)) // The only move left is a manual refill.
+  assert(h.move(3, 1, lanes, false))
+  assert.deepEqual(h.stacks, [[], [7], []])
+  assert.equal(h.reserve.length, 0)
+})

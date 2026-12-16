@@ -101,7 +101,7 @@ input:focus-visible {
   outline-offset: 3px;
 }
 @media (hover: hover) {
-  button:enabled:not(.active):hover {
+  button:enabled:not(.active, .reaction):hover {
     filter: brightness(1.055);
   }
   .levels button:enabled:not(.active):hover { background: #fff4; }
@@ -109,7 +109,7 @@ input:focus-visible {
     background: #edcf9d;
   }
 }
-button:not(.slot, .lane, .plain):enabled:active {
+button:not(.slot, .lane, .plain, .reaction):enabled:active {
   transform: translateY(3px);
   box-shadow:
     0 1px var(--ink),
@@ -591,9 +591,14 @@ dialog .mini {
   right: 14px;
   top: 14px;
 }
-#edit {
-  display: grid;
-  gap: 17px;
+#edit { display: grid; gap: clamp(9px, 2dvh, 17px); }
+.preferences { display: grid; gap: 4px; }
+.preferences label { display: flex; gap: 12px; min-height: 48px; align-items: center; cursor: pointer; }
+.preferences input { width: 21px; height: 21px; flex: none; accent-color: #502fa0; box-shadow: none; cursor: pointer; }
+.preferences small { display: block; font-size: clamp(16px, 4.6vw, 19px); color: #785638; }
+@media (max-height: 660px) {
+  dialog .panel:has(#edit) { padding-block: 12px; gap: 9px; }
+  #edit .dogs img { width: min(15vw, 9dvh); }
 }
 .dogs {
   display: grid;
@@ -1019,6 +1024,13 @@ body.play {
   width: var(--cw);
   flex: none;
 }
+.stacks .open-stack {
+  color: #fff9df99;
+  outline: 2px dashed #fff9df77;
+  outline-offset: -2px;
+}
+.open-stack .icon { width: .54em; height: .54em; }
+.stacks .open-stack.valid { outline: 3px solid #ffec70; color: #ffec70; background: #ffec7024; }
 .stacks {
   display: flex;
   gap: var(--gap);
@@ -1098,12 +1110,11 @@ body.play {
   aspect-ratio: .72;
   pointer-events: none;
 }
-.fetch-packet,
+.fetch-packet .back,
 .stock .discard .face {
   backface-visibility: hidden;
 }
-.fetch-packet .back:nth-last-child(2) { transform: translateY(2px); }
-.fetch-packet .back:nth-last-child(3) { transform: translateY(4px); }
+.stock .discard .face:not(.under) { z-index: 1; }
 .lane .pile .under,
 .stock .discard .under,
 .stock .fetch-packet .back {
@@ -1349,14 +1360,8 @@ body.play {
   align-items: center;
   text-align: center;
 }
-.stat-head, .stat-key {
-  color: #785638;
-  font-size: clamp(17px, 5vw, 20px);
-  text-align: center;
-}
-.stat-head { font-size: clamp(15px, 4.35vw, 18px); padding-bottom: 4px; border-bottom: 2px dashed #e5cca1; }
+.stat-head { color: #785638; font-size: clamp(15px, 4.35vw, 18px); padding-bottom: 4px; border-bottom: 2px dashed #e5cca1; }
 .stat-head span:first-child { text-align: left; }
-.stat-key { margin-top: 5px; }
 .stat-row > div {
   min-height: 50px;
   display: flex;
@@ -1447,6 +1452,7 @@ body.play {
   50% { left: -200%; }
 }
 button.reaction {
+  -webkit-tap-highlight-color: transparent;
   padding: 0;
   border: 0;
   box-shadow: none;
@@ -1456,10 +1462,10 @@ button.reaction {
   inset: 0 auto auto 0;
   pointer-events: none;
   z-index: 6;
-  color: #ff7376;
-  font-size: 44px;
+  color: #ff4864;
+  font-size: 54px;
   line-height: 0;
-  filter: drop-shadow(2px 3px var(--ink)) drop-shadow(-2px -2px var(--paper));
+  filter: drop-shadow(2px 3px var(--ink)) drop-shadow(-2px -2px var(--paper)) drop-shadow(1px 1px var(--paper));
 }
 .hand .combo {
   position: absolute;

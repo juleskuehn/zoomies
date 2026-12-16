@@ -399,7 +399,7 @@ export class Room {
     }
   }
 
-  move(p: Player, src: number, dst: number, card: number, version: number) {
+  move(p: Player, src: number, dst: number, card: number, version: number, autoFill = true) {
     const reach = p.intent
     p.intent = p.drag = null
     // An opening is an allocation, never a contest. Resolve stale cells at commit.
@@ -412,7 +412,7 @@ export class Room {
       !isDestination(dst) ||
       p.hand.top(src) !== card ||
       (dst >= STACKS && this.lanes[dst - STACKS] !== version) ||
-      !p.hand.move(src, dst, this.lanes)
+      !p.hand.move(src, dst, this.lanes, autoFill)
     ) {
       this.confirmMiss(p, reach, src, dst, card, version)
       p.send({ reject: card })
@@ -529,7 +529,7 @@ export class Room {
       this.confirmMiss(p, p.intent, src, dst, card, version)
       this.aim(p, -1)
     } else if (op === 'draw') this.draw(p)
-    else if (op === 'move') this.move(p, src, dst, card, version)
+    else if (op === 'move') this.move(p, src, dst, card, version, msg.autoFill !== false)
   }
 
   handle(p: Player, msg: Command) {

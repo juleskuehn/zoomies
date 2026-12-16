@@ -175,7 +175,7 @@ function receive(m) {
     }
     if (screen !== next || next !== 'play') {
       openScreen(next)
-      if (next === 'play') board = new Board(main, send, me)
+      if (next === 'play') board = new Board(main, send, me, profile)
     }
     if (next === 'play') {
       if (previous?.solo !== room.solo) header()
@@ -202,7 +202,7 @@ function header() {
           'profile',
           dog(profile.avatar) + `<span>${esc(profile.name)}</span>` + icon('edit'),
           'profile',
-          'Edit profile',
+          'Profile and settings',
         )
       : `<nav>${mini(room ? 'leave' : 'home', 'back', room ? (local ? 'Quit game' : 'Leave game') : 'Home')}${
           screen === 'play' && room.solo ? mini('pause', 'pause', 'Pause game') : ''
@@ -365,7 +365,7 @@ function help() {
       <h3>Rearranging Stacks</h3>
       <p>On your Stacks, count <strong>down</strong> by one and alternate bones and paws.</p>
       <div class="example" aria-hidden="true">${face(7)} → ${face(16)} → ${face(25)}</div>
-      <p>Empty a Stack and it automatically refills from your Dogpile.</p>
+      <p>Empty Stacks refill from your Dogpile. Turn off <strong>Auto-fill stacks</strong> in Settings to leave them open. Tap an empty Stack or move a Dogpile card there to refill it.</p>
       <details class="install"><summary>Add to home screen</summary>
         <p><strong>iPhone:</strong> In Safari, tap Share, then choose Add to Home Screen.</p>
         <p><strong>Android:</strong> In Chrome, tap the three-dot menu, then choose Add to Home screen or Install app.</p>
@@ -378,9 +378,14 @@ function joinGame(code) {
 function edit(invitation) {
   const player = invitation || profile
   avatar = player.avatar
-  const title = invitation ? `Join ${esc(invitation.host)}’s game` : 'Profile'
+  const title = invitation ? `Join ${esc(invitation.host)}’s game` : 'Settings'
   popup(`<h2>${title}</h2><form id="edit" data-code="${invitation?.code || ''}"><div class="dogs">${[0, 1, 2, 3, 4, 5].map((n) => btn('dog:' + n, dog(n), 'plain ' + (avatar === n ? 'active' : ''), ['Shiba Inu', 'Great Dane', 'German Shepherd', 'Nora (Samoyed)', 'King Charles Spaniel', 'Bloodhound'][n])).join('')}</div>
-    <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off"><button class="primary wide">${invitation ? 'Join game' : 'Save'}</button></form>`)
+    <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">
+    <div class="preferences">
+      <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Glow on playable cards after 3 seconds</small></span></label>
+      <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill stacks<small>Fill empty stacks from your Dogpile</small></span></label>
+    </div>
+    <button class="primary wide">${invitation ? 'Join game' : 'Save'}</button></form>`)
 }
 const inviteLink = () => location.origin + '/?room=' + room.code
 function qr() {
@@ -550,7 +555,8 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'edit') {
     const code = e.target.dataset.code
     if (code && !ready) return toast('Connecting… Please try again in a moment.')
-    profile = { avatar, name: value || profile.name }
+    const { hints, autoFill } = e.target.elements
+    profile = { avatar, name: value || profile.name, hints: hints.checked, autoFill: autoFill.checked }
     localStorage.profile = JSON.stringify(profile)
     if (ready) send('profile', profile)
     dialog.close()

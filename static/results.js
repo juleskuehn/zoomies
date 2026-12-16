@@ -20,16 +20,13 @@ export function pawFive([from, to]) {
   paw.innerHTML = icon('paw')
   document.body.append(paw)
   const pos = (r) => `translate(${r.x + r.width / 2}px,${r.y + r.height / 2}px) translate(-50%,-50%)`
-  const frames = matchMedia('(prefers-reduced-motion: reduce)').matches
-    ? [{ transform: pos(b) }, { transform: pos(b), opacity: 0 }]
-    : [
-        { transform: pos(a) + ' scale(.4)' },
-        { transform: pos(a) + ' rotate(-15deg)', offset: .15 },
-        { transform: pos({x: (a.x+b.x)/2+19, y: (a.y+b.y)/2-30, width: a.width, height: a.height}) },
-        { transform: pos(b) + ' rotate(15deg) scale(1.25)', offset: .76 },
-        { transform: pos(b) + ' scale(1.5)', opacity: 0 },
-      ]
-  paw.animate(frames, {duration: 700, easing: 'ease-out'}).onfinish = () => paw.remove()
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches
+  paw.animate([
+    { transform: pos(still ? b : a), opacity: 1, easing: 'ease-in-out' },
+    { transform: pos(b), opacity: 1, offset: .65 },
+    { transform: pos(b), opacity: 1, offset: .9 },
+    { transform: pos(b), opacity: 0 },
+  ], 740).onfinish = () => paw.remove()
 }
 
 // Keep the round celebration running through Ready, reconnects and host changes.
@@ -207,6 +204,5 @@ function highlights(standings, dog, me) {
       <div class="${played === most ? 'leader' : ''}">${played}</div>
       <div class="${best === high ? 'leader' : ''}">${signedPoints(best)} pts<small>Round ${number}</small></div>
     </div>`).join('')}
-    <div class="stat-key">Gold marks the best in each category</div>
   </div>`
 }

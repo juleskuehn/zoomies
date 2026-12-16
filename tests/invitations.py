@@ -47,11 +47,11 @@ with game_server() as url, sync_playwright() as pw:
     expect(host.locator('#toast')).to_contain_text('Invite only')
     guest.goto(link)
     expect(guest.locator('dialog h2')).to_have_text(f'Join {name}’s game')
-    assert guest.locator('#edit input').input_value() not in bots | {name}
-    expect(guest.locator('#edit input')).not_to_have_value('')
+    assert guest.locator('#edit input[required]').input_value() not in bots | {name}
+    expect(guest.locator('#edit input[required]')).not_to_have_value('')
     expect(guest.locator('[data-op="dog:0"]')).not_to_have_class('plain active')
     expect(host.locator('.player')).to_have_count(1)
-    guest.locator('#edit input').fill('Muffin')
+    guest.locator('#edit input[required]').fill('Muffin')
     guest.locator('#edit button.primary').tap()
     expect(host.locator('.player')).to_have_count(2)
     expect(guest.locator('.my-name')).to_have_text('Muffin')

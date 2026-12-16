@@ -355,7 +355,7 @@ function resultActions() {
   if (room.owner === me) {
     if (!final) return btn('start', 'Next round', 'primary wide')
     const replay = room.players.length > 1
-      ? btn('start', 'Play again', 'primary wide') : ''
+      ? btn(local ? 'quick' : 'start', 'Play again', 'primary wide') : ''
     if (room.pair != null) {
       return room.winner === me
         ? nextPairButton(room.pair, 'primary wide') + btn('start', 'Rematch', 'plain wide')
@@ -378,12 +378,17 @@ function popup(contents) {
   if (!dialog.open) dialog.showModal()
 }
 function quickPlay() {
+  // Replay edits a completed solo game, including the introductory Chill
+  // round, without overwriting saved preferences until the player deals.
+  const opponents = room ? room.players.length - 1 : Number(localStorage.bots || 2)
+  const speed = room?.level ?? Number(localStorage.level ?? RELAXED)
+  const length = room ? roundOptions.indexOf(room.rounds) : 0
   popup(`<div class="solo-title"><h2>Play solo</h2>
-      ${newcomer() ? btn('learn', coach + 'Learn to play', 'plain') : ''}</div>
+      ${!room && newcomer() ? btn('learn', coach + 'Learn to play', 'plain') : ''}</div>
     <div class="settings">
-      ${choices('Opponents', 'bots', [1, 2, 3], Number(localStorage.bots || 2) - 1)}
-      ${choices('Speed', 'difficulty', levels, Number(localStorage.level ?? RELAXED))}
-      ${choices('Rounds', 'soloRounds', roundOptions, 0)}
+      ${choices('Opponents', 'bots', [1, 2, 3], opponents - 1)}
+      ${choices('Speed', 'difficulty', levels, speed)}
+      ${choices('Rounds', 'soloRounds', roundOptions, length)}
     </div>
     ${btn('deal', 'Deal!', 'wide primary')}`)
 }

@@ -132,11 +132,16 @@ dialog .panel:has(.park-page) {
 }
 .next-race .dog { width: 1.68em; }
 .next-race .back { rotate: 180deg; margin-left: auto; }
-.weekly { background: #dcf4e8; border-radius: 8px; padding: 10px; }
-.weekly .roster-row { padding-bottom: 0; min-height: 0; gap: 6px; }
-.weekly .roster-row > div:first-child { display: flex; }
-.weekly .dog + .dog { margin-left: -14px; margin-top: 9px; }
-.weekly .roster-row small { color: #175347; }
+.pair-card { background: #dcf4e8; border-radius: 8px; padding: 10px; }
+.pair-preview { display: flex; align-items: center; margin: 8px 0; }
+.pair-preview .dog { width: 2em; }
+.pair-preview .dog + .dog { margin: 8px 8px 0 -.65em; }
+.pair-preview small { display: block; color: #175347; font-size: .87em; }
+.pair-controls { display: flex; justify-content: space-between; gap: 6px; }
+.pair-controls button.plain { width: 44px; min-height: 42px; padding: 0; color: #175347; background: #bce8d5; }
+.pair-controls .icon { width: 20px; }
+.pair-controls button:last-child .icon { rotate: 180deg; }
+.pair-controls .quick { flex: 1; }
 .roster p { color: #795639; }
 .roster-row.locked { min-height: 46px; }
 .roster-row.locked .dog { width: 1.55em; }
@@ -155,7 +160,7 @@ dialog .panel:has(.park-page) {
 .roster-row .crown, .park-report .crown { color: #e49117; }
 .roster-row.locked .dog { filter: grayscale(1); opacity: .72; }
 .roster-row.locked > span { color: #72549d; font-size: .9em; }
-.roster-row button.quick {
+.roster-row button.quick, .pair-controls button.quick {
   min-height: 40px;
   padding: 2px 10px 6px;
   font-size: 1em;
@@ -288,8 +293,8 @@ button.plain.tricks-link { min-height: 44px; font-size: 1em; color: #502fa0; bac
   .park-page { gap: 16px; font-size: 18px; }
   .rank-card { padding: 8px; gap: 8px; }
   .park-column { gap: 10px; }
-  .weekly .dog { width: 30px; }
-  .weekly .roster-row button { padding-inline: 5px; }
+  .pair-card { padding: 7px; }
+  .pair-preview { margin-block: 5px; }
   .dash-link small { font-size: .8em; }
 }
 @media (max-height: 345px), (max-width: 360px) {

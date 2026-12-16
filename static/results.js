@@ -45,9 +45,9 @@ export function renderScores(panel, room, me, playerRow) {
       title = winners.length > 1 ? (single ? 'Winners!' : 'Round winners!') : `${esc(winner.name)} wins!`
       if (winners.some((p) => p.id === me)) title = 'You win!'
       // A rival medal depends on going out, even if the other player scored more.
-      if (room.rival != null || room.week != null) title = winner.id === me ? 'You win!' : `${esc(winner.name)} finished first!`
+      if (room.rival != null || room.pair != null) title = winner.id === me ? 'You win!' : `${esc(winner.name)} finished first!`
     }
-    const caption = [room.week != null ? 'Weekly Double' : room.rival != null ? 'Park League' : single ? '' : `Round ${room.round} of ${room.rounds}`, room.result.photo ? 'Photo finish!' : '']
+    const caption = [room.pair != null ? 'Pair race' : room.rival != null ? 'Park League' : single ? '' : `Round ${room.round} of ${room.rounds}`, room.result.photo ? 'Photo finish!' : '']
       .filter(Boolean).join(' · ')
     panel.innerHTML = `<div class="finish${winner ? ' celebration' : ''}">
       ${caption}<h2>${title}</h2>${winner ? '' : 'Even a Fetch shuffle couldn’t free a card.'}</div>

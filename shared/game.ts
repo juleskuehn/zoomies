@@ -1,4 +1,4 @@
-import { rivals, pace, priority, pairForWeek } from './rivals.js'
+import { rivals, pace, priority, pairs } from './rivals.js'
 import { Hand, DUEL_STACKS, STACKS, emptyLanes, isDestination, isSource, nearestFree, rank, targets } from './engine.js'
 
 // All deadlines use monotonic seconds. Feedback never delays an accepted drop.
@@ -149,7 +149,7 @@ interface RoomOptions {
 
 export class Room {
   rival?: number
-  week?: number
+  pair?: number
   readonly code: string
   public: boolean
   players: Player[] = []
@@ -195,11 +195,11 @@ export class Room {
     return new Room(owner, { ...options, public: false, bots, level: settings.level, rounds: settings.rounds })
   }
 
-  static challenge(owner: Player, race: number | { week: number }, options: RoomOptions = {}) {
+  static challenge(owner: Player, race: number | { pair: number }, options: RoomOptions = {}) {
     const room = new Room(owner, { ...options, public: false, rounds: 1 })
     if (typeof race === 'number') room.rival = race
-    else room.week = race.week
-    for (const index of typeof race === 'number' ? [race] : pairForWeek(race.week)) {
+    else room.pair = race.pair
+    for (const index of typeof race === 'number' ? [race] : pairs[race.pair]) {
       const rival = rivals[index]
       room.add(new Player(rival.name, rival.avatar, true), false)
     }
@@ -300,7 +300,7 @@ export class Room {
     return {
       code,
       rival: this.rival,
-      week: this.week,
+      pair: this.pair,
       public: this.public,
       owner: this.owner.id,
       level,
@@ -327,7 +327,7 @@ export class Room {
 
   private rivalFor(p: Player) {
     // Local races have fixed seats, including on resume: owner, then visitors.
-    return this.week == null ? this.rival : pairForWeek(this.week)[this.players.indexOf(p) - 1]
+    return this.pair == null ? this.rival : pairs[this.pair][this.players.indexOf(p) - 1]
   }
 
   private pace(p: Player) {

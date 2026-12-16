@@ -23,7 +23,7 @@ def race(browser, url, width, height):
     expect(page.locator('.skill')).to_have_count(0)
     expect(page.locator('.park-nav .active')).to_have_text('Today')
     page.locator('dialog [data-op=roster]').tap()
-    expect(page.locator('.weekly')).to_have_count(0)
+    expect(page.locator('.pair-card')).to_have_count(0)
     expect(page.locator('.roster-row.locked')).to_have_count(5)
     expect(page.locator('.roster .roster-row button')).to_have_count(1)
     tap(page, 'race:0')
@@ -81,9 +81,16 @@ def race(browser, url, width, height):
     expect(page.locator('.dash-link')).to_be_in_viewport(ratio=.99)
     assert page.locator('.park-page').evaluate('el => el.scrollHeight <= el.clientHeight')
     tap(page, 'roster')
-    expect(page.locator('.weekly')).to_contain_text('Weekly Double')
+    card = page.locator('.pair-card')
+    expect(card).to_contain_text('0/15 won')
+    expect(card).to_contain_text('Maple & Rusty')
+    tap(page, 'browsePair:-1')
+    expect(card).to_contain_text('Scout & Nora')
+    tap(page, 'browsePair:1')
+    expect(card).to_contain_text('Maple & Rusty')
+    expect(card.locator('.quick')).to_be_in_viewport(ratio=.99)
     assert page.locator('.park-page').evaluate('el => el.scrollWidth <= el.clientWidth')
-    page.locator('.weekly button').tap()
+    tap(page, 'pair:0')
     expect(page.locator('.rival-tag')).to_have_count(2)
     expect(page.locator('.stacks .slot')).to_have_count(3)
     tap(page, 'pause')
@@ -98,12 +105,41 @@ def race(browser, url, width, height):
     tap(page, 'resume')
     page.locator('.reserve').tap()
     page.locator('.lane').first.tap()
-    expect(page.locator('.finish')).to_contain_text('Weekly Double')
+    expect(page.locator('.finish')).to_contain_text('Pair race')
+    expect(page.locator('.result-actions .primary')).to_have_text('Next pair')
+    expect(page.locator('.result-actions [data-op=start]')).to_have_text('Rematch')
+    tap(page, 'league')
     tap(page, 'roster')
-    expect(page.locator('.weekly')).to_contain_text('Won! · Best score: 1')
+    expect(card).to_contain_text('1/15 won')
+    expect(page.locator('.pair-card')).to_contain_text('Won! · Best score: 1')
     expect(page.locator('.roster-row .crown')).to_have_count(1)
-    page.locator('dialog [data-op="race:0"]').tap()
-    expect(page.locator('.rival-tag')).to_contain_text('Maple')
+    tap(page, 'close')
+    tap(page, 'pair:1')
+    expect(page.locator('.rival-tag')).to_have_count(2)
+    expect(page.locator('.rival-tag').nth(0)).to_contain_text('Maple')
+    expect(page.locator('.rival-tag').nth(1)).to_contain_text('Mocha')
+    # A game paused before the removal of Weekly Double should resume as
+    # the same pair, including the bots' individual identities and speeds.
+    tap(page, 'pause')
+    page.evaluate('''() => {
+      const r = JSON.parse(sessionStorage['zoomies.quick.v1'])
+      delete r.pair
+      r.week = 3004 // Maple and Mocha in the old rotation
+      r.players[1].hand.reserve = [0]
+      r.players[1].plan = null
+      r.players[1].due = r.pausedAt
+      r.players[2].due += 30
+      r.start = r.pausedAt - 1
+      sessionStorage['zoomies.quick.v1'] = JSON.stringify(r)
+    }''')
+    page.reload()
+    tap(page, 'resume')
+    assert page.evaluate("JSON.parse(sessionStorage['zoomies.quick.v1']).pair") == 1
+    expect(page.locator('.finish')).to_contain_text('Maple finished first!')
+    expect(page.locator('.result-actions .primary')).to_have_text('Rematch')
+    tap(page, 'pair:2')
+    expect(page.locator('.rival-tag').nth(0)).to_contain_text('Rusty')
+    expect(page.locator('.rival-tag').nth(1)).to_contain_text('Mocha')
     assert not errors, errors
     page.close()
 
@@ -113,4 +149,4 @@ with game_server() as url, sync_playwright() as pw:
         race(chrome, url, 390, 844)
     with pw.webkit.launch() as webkit:
         race(webkit, url, 320, 568)
-    print('Park League: race, pause, medal, level up, rematch, new rival and Weekly Double passed')
+    print('Park League: race, pause, medal, level up, rematch, new rival and consecutive pair races passed')

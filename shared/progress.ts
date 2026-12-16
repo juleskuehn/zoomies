@@ -1,3 +1,5 @@
+import { legacyPair, pairs } from './rivals.js'
+
 // Local, non-competitive progress. No XP ever enters a Room or affects a deal.
 export const ranks = [
   { title: 'New pup', xp: 0 },
@@ -20,7 +22,7 @@ export type Round = {
   score: number
   first: boolean
   rival?: number
-  week?: number
+  pair?: number
   bestRun: number
   openings: number
   tens: number
@@ -31,8 +33,6 @@ export type Round = {
 // A calendar day, not a 24-hour timer. DST and the user's UTC offset don't move midnight.
 export const today = (date = new Date()) =>
   Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
-// Monday local midnight. Day zero was a Thursday.
-export const weekFor = (day: number) => Math.floor((day + 3) / 7)
 export const trickXP = 15
 const tricks = [
   [
@@ -75,7 +75,7 @@ export type Progress = {
   tens: number
   openings: number
   medals: number[]
-  weekly?: { week: number; best: number; won: boolean }
+  pairResults: Record<number, { best: number; won: boolean }>
   bestRun: number
   bestScore: number | null
   day: number
@@ -83,8 +83,26 @@ export type Progress = {
   recent: Receipt[]
 }
 export function emptyProgress(): Progress {
-  return { xp: 0, rounds: 0, firsts: 0, stacks: 0, tens: 0, openings: 0, medals: [], bestRun: 0, bestScore: null, day: -1, counts: [], recent: [] }
+  return { xp: 0, rounds: 0, firsts: 0, stacks: 0, tens: 0, openings: 0, medals: [], pairResults: {}, bestRun: 0, bestScore: null, day: -1, counts: [], recent: [] }
 }
+export function restoreProgress(saved: Partial<Progress> & { weekly?: { week: number; best: number; won: boolean } }) {
+  const { weekly, ...rest } = saved
+  const p = { ...emptyProgress(), ...rest }
+  if (weekly) p.pairResults[legacyPair(weekly.week)] ??= { best: weekly.best, won: weekly.won }
+  return p
+}
+
+// Skip pairs already beaten, but always offer a different race, even
+// after a clean sweep or when the only remaining pair is the current one.
+export function nextPair(p: Progress, current = -1) {
+  const next = (current + 1) % pairs.length
+  for (let i = 0; i < pairs.length; i++) {
+    const index = (next + i) % pairs.length
+    if (index !== current && !p.pairResults[index]?.won) return index
+  }
+  return next
+}
+
 export function goals(p: Progress, day: number) {
   return daily(day).map((goal, i) => ({ ...goal, count: p.day === day ? p.counts[i] : 0 }))
 }
@@ -122,17 +140,17 @@ export function finishRound(p: Progress, round: Round, day: number) {
   if (p.bestScore !== null && round.score > p.bestScore) records.push(`Best score: ${round.score}`)
   p.bestScore = Math.max(p.bestScore ?? round.score, round.score)
   p.bestRun = Math.max(p.bestRun, round.bestRun)
-  // A race resumed next week still earns regular XP but cannot set a
-  // record against a different pair. Keep first out separate from score.
-  if (round.week === weekFor(day)) {
-    const old = p.weekly?.week === round.week ? p.weekly : undefined
+  if (round.pair != null) {
+    const old = p.pairResults[round.pair]
     const won = round.first || !!old?.won
     const best = Math.max(old?.best ?? round.score, round.score)
-    p.weekly = { week: round.week, best, won }
-    if (round.first && !old?.won) records.unshift('Weekly Double won!')
-    else if (old && best > old.best) records.unshift(`Weekly best: ${best}`)
+    p.pairResults[round.pair] = { best, won }
+    if (round.first && !old?.won) {
+      const count = Object.values(p.pairResults).filter(result => result.won).length
+      records.unshift(count === pairs.length ? 'You beat every pair!' : `Pairs beaten: ${count}/${pairs.length}`)
+    } else if (old && best > old.best) records.unshift(`Best against this pair: ${best}`)
   }
-  const medal = round.week == null && round.first && round.rival != null && !p.medals.includes(round.rival)
+  const medal = round.pair == null && round.first && round.rival != null && !p.medals.includes(round.rival)
   if (medal) p.medals.push(round.rival!)
   p.rounds++
   if (round.first) p.firsts++

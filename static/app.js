@@ -1,7 +1,7 @@
 import { RELAXED, roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, esc, sound, unlock, soundtrack } from './ui.js'
-import { newcomer, leagueButton, leaguePage, roundReward, canRace, weeklyRace } from './league.js'
+import { newcomer, leagueButton, leaguePage, roundReward, canRace, pairRace, browsePair, nextPairButton } from './league.js'
 import { Board } from './board.js'
 import { parseChallenge, dashSeconds } from './shared/dash.js'
 import { dash } from './dash.js'
@@ -356,7 +356,12 @@ function resultActions() {
     if (!final) return btn('start', 'Next round', 'primary wide')
     const replay = room.players.length > 1
       ? btn('start', 'Play again', 'primary wide') : ''
-    if (room.rival != null || room.week != null) return btn('start', 'Rematch', 'primary wide') + btn('roster', 'Choose rival', 'plain wide')
+    if (room.pair != null) {
+      return room.winner === me
+        ? nextPairButton(room.pair, 'primary wide') + btn('start', 'Rematch', 'plain wide')
+        : btn('start', 'Rematch', 'primary wide') + nextPairButton(room.pair, 'plain wide')
+    }
+    if (room.rival != null) return btn('start', 'Rematch', 'primary wide') + btn('roster', 'Choose rival', 'plain wide')
     const exit = local ? btn('leaveNow', 'Main menu', 'plain wide') : btn('lobby', 'Game setup', 'plain wide')
     const tally = room.result.podium ? '<div class="waiting tally" role="status">Adding up scores…</div>' : ''
     return tally + replay + exit
@@ -395,7 +400,7 @@ function help() {
     <p>Your first move starts the clock.</p>
     ${btn('close', 'Got it', 'primary wide')}`)
   if (screen === 'result') {
-    const race = room.rival != null || room.week != null
+    const race = room.rival != null || room.pair != null
     return popup(`<h2>Scoring</h2>
       <p>${race ? 'Empty your Dogpile first to win the race.' : 'Empty your Dogpile first to win the race. You can also win on points with the highest score above zero.'}</p>
       <p>+1 for each card you play in the center<br>−2 for each card left in your Dogpile</p>
@@ -555,8 +560,11 @@ document.addEventListener('click', (e) => {
       popup(leaguePage(room, me, op))
       dialog.querySelector('.park-nav .active').focus({ preventScroll: true })
       break
-    case 'weekly': {
-      const race = weeklyRace(+v, room)
+    case 'browsePair':
+      browsePair(b, +v, room)
+      break
+    case 'pair': {
+      const race = pairRace(+v, room)
       if (!race) return popup(leaguePage(room, me, 'roster'))
       dialog.close()
       startLocal(LocalGame.challenge(profile, race))

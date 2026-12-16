@@ -1,6 +1,6 @@
-import { emptyProgress, finishRound, goals, daily, standing, today, weekFor, trickXP, patches, tiers } from './shared/progress.js'
+import { emptyProgress, finishRound, goals, daily, standing, today, restoreProgress, nextPair, trickXP, patches, tiers } from './shared/progress.js'
 import { dashLink } from './dash.js'
-import { rivals, pairForWeek } from './shared/rivals.js'
+import { rivals, pairs } from './shared/rivals.js'
 import { button, icon, dog, esc } from './ui.js'
 
 const key = 'zoomies.park.v1'
@@ -8,7 +8,7 @@ function load() {
   try {
     const p = JSON.parse(localStorage.getItem(key))
     if (p && Number.isSafeInteger(p.xp) && p.xp >= 0 && Array.isArray(p.recent) && Array.isArray(p.counts)) {
-      return { ...emptyProgress(), ...p }
+      return restoreProgress(p)
     }
   } catch { /* Don't hold up the scoreboard for an unreadable save. */ }
   return emptyProgress()
@@ -58,7 +58,7 @@ export function roundReward(room, me) {
   if (!result.id || !highlights || !player) return '' // pre-League offline save
   const p = load()
   const item = finishRound(p, {
-    id: result.id, rival: room.rival, week: room.week, ...highlights, cards: player.played, score: player.roundPoints, first: room.winner === me,
+    id: result.id, rival: room.rival, pair: room.pair, ...highlights, cards: player.played, score: player.roundPoints, first: room.winner === me,
   }, today())
   try {
     localStorage.setItem(key, JSON.stringify(p))
@@ -83,27 +83,43 @@ function report(item, room, me) {
     ${item.records.length ? `<div>${item.records.map(esc).join(' · ')}</div>` : ''}</section>`
 }
 
-const canStart = (room) => !room || (room.phase === 'result' && (room.rival != null || room.week != null))
+const canStart = (room) => !room || (room.phase === 'result' && (room.rival != null || room.pair != null))
 export function canRace(index, room) {
   return canStart(room) && Number.isInteger(index) && index >= 0 && index < standing(load().xp).level
 }
 
-export function weeklyRace(week, room) {
-  if (canStart(room) && standing(load().xp).level >= 2 && week === weekFor(today())) return { week }
+export function pairRace(pair, room) {
+  if (canStart(room) && standing(load().xp).level >= 2 && Number.isInteger(pair) && pairs[pair]) return { pair }
 }
 
-function weeklyCard(p, week, room) {
-  const [a, b] = pairForWeek(week).map(index => rivals[index])
-  const result = p.weekly?.week === week ? p.weekly : null
-  const status = result ? `${result.won ? 'Won! · ' : ''}Best score: ${result.best}` : 'Empty your Dogpile first'
-  return `<section class="weekly"><h3>Weekly Double <span>Changes Monday</span></h3>
-    <div class="roster-row"><div>${dog(a.avatar)}${dog(b.avatar)}</div>
-      <div>${a.name} &amp; ${b.name}<small>${status}</small></div>
-      ${canStart(room) ? button(`weekly:${week}`, 'Race!', 'quick', `Race ${a.name} and ${b.name}`) : ''}
+export function nextPairButton(pair, style) {
+  return button(`pair:${nextPair(load(), pair)}`, 'Next pair', style)
+}
+
+function pairCard(p, pair, room) {
+  const [a, b] = pairs[pair].map(index => rivals[index])
+  const result = p.pairResults[pair]
+  const won = pairs.filter((_, i) => p.pairResults[i]?.won).length
+  const status = result ? `${result.won ? 'Won! · ' : ''}Best score: ${result.best}` : 'Not raced yet'
+  return `<section class="pair-card" data-pair="${pair}"><h3>Pair races <span>${won}/${pairs.length} won</span></h3>
+    <div class="pair-preview">${dog(a.avatar)}${dog(b.avatar)}
+      <div>${a.name} &amp; ${b.name}<small>${status}</small></div></div>
+    <div class="pair-controls">
+      ${button('browsePair:-1', icon('back'), 'plain', 'Previous pair')}
+      ${canStart(room) ? button(`pair:${pair}`, 'Race!', 'quick', `Race ${a.name} and ${b.name}`) : ''}
+      ${button('browsePair:1', icon('back'), 'plain', 'Next pair')}
     </div></section>`
 }
 
-function rosterPage(p, level, room, day) {
+export function browsePair(button, delta, room) {
+  const card = button.closest('.pair-card')
+  const pair = (+card.dataset.pair + delta + pairs.length) % pairs.length
+  const parent = card.parentElement
+  card.outerHTML = pairCard(load(), pair, room)
+  parent.querySelector(`[data-op="browsePair:${delta}"]`).focus({ preventScroll: true })
+}
+
+function rosterPage(p, level, room) {
   const rows = rivals.map(({ name, avatar, tip }, i) => {
     const locked = i >= level
     const medal = p.medals.includes(i)
@@ -116,7 +132,7 @@ function rosterPage(p, level, room, day) {
   return `<div class="park-column">
       <section class="roster"><h3>Duels <span>${p.medals.length}/${rivals.length} medals</span></h3>
         <p>${full ? 'You beat every rival!' : 'Empty your Dogpile first to win a medal.'}</p></section>
-      ${level >= 2 ? weeklyCard(p, weekFor(day), room) : ''}
+      ${level >= 2 ? pairCard(p, room?.pair ?? nextPair(p), room) : ''}
       ${canStart(room) ? '' : '<p class="park-note">Start a race from the main menu.</p>'}
     </div>
     <section class="roster">${rows}</section>`
@@ -187,7 +203,7 @@ function todayPage(p, rank, room, me, day) {
 export function leaguePage(room, me, page) {
   const p = load(), rank = standing(p.xp), day = today()
   const tabs = [['league', 'Today'], ['roster', 'Rivals'], ['progress', 'Progress']]
-  const content = page === 'roster' ? rosterPage(p, rank.level, room, day) :
+  const content = page === 'roster' ? rosterPage(p, rank.level, room) :
     page === 'progress' ? progressPage(p, room) : todayPage(p, rank, room, me, day)
   return `<div class="park-head"><h2>Park League</h2>
     <div class="levels park-nav" role="group" aria-label="Park League">

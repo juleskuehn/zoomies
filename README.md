@@ -17,7 +17,7 @@ Open http://localhost:8080. Set `PORT` to change the port. For two players use i
 
 **Learn to play** is optional on the main menu and in Play solo for newcomers. Returning players can open **? → Practice hand** or **? → Guided race** directly. Practice shows how combining two Stacks gets a card out of the Dogpile and how to keep flipping Fetch. In a guided race, everyone starts with five Dogpile cards. **Ask Bean** pauses both opponents. Play any legal move, flip Fetch or tap Resume to continue. Only the full game after **Play a Chill round** counts towards Park League.
 
-**Park League → Rivals** offers six one-on-one duels. Empty your Dogpile first to collect a medal. Level two also opens **Weekly Double**, a race against two visiting rivals. Your best score and first-out win stay on this device until the pair changes on Monday. Only duels award medals.
+**Park League → Rivals** offers six one-on-one duels. Empty your Dogpile first to collect a medal. Level two opens **Pair races**. Race any two rivals together, in any order. Choose **Next pair** or **Rematch** after each race. Your best score and first-out win for each of the 15 pairs stay on this device. Only duels award medals.
 
 **Skill patches** in Park League → Progress reward six skills across solo and online games. Tap a patch to see how to earn the next tier. Bronze, silver and gold persist on this device, even after reaching Park legend.
 

@@ -4,6 +4,8 @@ Read this before turning [playbook](playbook.md) ideas into work. These are play
 
 ## Retired
 
+- **Waiting a week for a different race.** The Weekly Double rotation was too slow. Let players progress at their own pace, including trying all 15 pairs in one sitting. Daily bonuses are fine; don’t make the player wait for a calendar change to advance.
+
 - **Take Turns mode.** Explicitly rejected. Zoomies is a simultaneous race. Let the coach stop the clock for explanations, not alternate moves.
 - **Preserving same-spot double-tap to deal at all costs.** No need to anchor a dialog to a thumb. A straightforward Play solo → Deal is enough. Never delay Join or force a lesson.
 

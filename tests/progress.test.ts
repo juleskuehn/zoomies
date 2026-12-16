@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { today, weekFor, standing, goals, finishRound, emptyProgress, type Round } from '../shared/progress.js'
+import { today, restoreProgress, nextPair, standing, goals, finishRound, emptyProgress, type Round } from '../shared/progress.js'
 
 const deal: Round = { id: '1', cards: 13, score: 7, first: false, bestRun: 2, openings: 1, tens: 1, fetch: 5 }
 
@@ -84,20 +84,39 @@ test('permanent skill patches grow after level six, survive midnight and never a
   assert.equal(p.openings, 2)
 })
 
-test('Monday rotates visitors, not duel medals or regular XP; old races cannot replace this week', () => {
+test('pair bests and wins persist independently with no wait, bonus XP or duel medals', () => {
   const p = emptyProgress()
-  const day = today(new Date(2026, 11, 14))
-  const week = weekFor(day)
-  assert.equal(weekFor(day - 1), week - 1)
-  assert.equal(weekFor(day + 6), week)
-  const first = finishRound(p, { ...deal, week, score: -3 }, day)
-  assert.equal(first.xp, finishRound(emptyProgress(), { ...deal, score: -3 }, day).xp)
-  assert.deepEqual(p.weekly, { week, best: -3, won: false })
-  finishRound(p, { ...deal, week, id: '2', first: true }, day + 1)
-  finishRound(p, { ...deal, week, id: '3', score: 10 }, day + 6)
-  assert.deepEqual(p.weekly, { week, best: 10, won: true })
-  finishRound(p, { ...deal, week: week + 1, id: '4' }, day + 7)
-  finishRound(p, { ...deal, week, id: '5', first: true }, day + 7)
-  assert.deepEqual(p.weekly, { week: week + 1, best: 7, won: false })
+  const first = finishRound(p, { ...deal, pair: 0, score: -3 }, 0)
+  assert.equal(first.xp, finishRound(emptyProgress(), { ...deal, score: -3 }, 0).xp)
+  assert.deepEqual(p.pairResults[0], { best: -3, won: false })
+  assert.equal(nextPair(p, 0), 1)
+  finishRound(p, { ...deal, pair: 1, id: '2', first: true }, 0)
+  finishRound(p, { ...deal, pair: 0, id: '3', first: true }, 0)
+  assert.equal(nextPair(p), 2)
+  assert.equal(nextPair(p, 0), 2)
+  finishRound(p, { ...deal, pair: 0, id: '4', score: 10 }, 90)
+  assert.deepEqual(p.pairResults[0], { best: 10, won: true })
+  assert.deepEqual(p.pairResults[1], { best: 7, won: true })
   assert.deepEqual(p.medals, [])
+})
+
+test('all 15 pairs can be beaten in one day, then replayed', () => {
+  const p = emptyProgress()
+  for (let i = 0; i < 15; i++) {
+    assert.equal(nextPair(p), i)
+    const item = finishRound(p, { ...deal, id: String(i), pair: i, first: true }, 0)
+    if (i === 14) assert.equal(item.records[0], 'You beat every pair!')
+  }
+  assert.equal(nextPair(p, 14), 0)
+  assert.equal(nextPair(p, 0), 1)
+})
+
+test('old weekly best carries over to the correct pair without replacing newer results', () => {
+  const weekly = { week: 3011, best: 15, won: true } // Maple and Rusty
+  const p = restoreProgress({ xp: 70, weekly })
+  assert.equal(p.xp, 70)
+  assert.deepEqual(p.pairResults[0], { best: 15, won: true })
+  assert.equal(nextPair(p), 1)
+  finishRound(p, { ...deal, pair: 0, score: 20 }, 5)
+  assert.equal(restoreProgress({ ...p, weekly }).pairResults[0].best, 20)
 })

@@ -44,7 +44,7 @@ Let a new player pick their own route from the home screen, a few Maple rematche
 
 ### Park League — keep the first view short
 
-From the main menu, **Today** shows the suggested race, Daily Dash and three quests. After a round, the XP breakdown replaces the play buttons. **Rivals** holds duels and the Weekly Double. **Progress** holds patches, stats, Stack puzzles and XP details. Check whether players can find a race and their next unlock without scrolling on a small landscape phone. Don’t put every new activity or counter on Today.
+From the main menu, **Today** shows the suggested race, Daily Dash and three quests. After a round, the XP breakdown replaces the play buttons. **Rivals** holds duels and pair races. **Progress** holds patches, stats, Stack puzzles and XP details. Check whether players can find a race and their next unlock without scrolling on a small landscape phone. Don’t put every new activity or counter on Today.
 
 ### Coach Bean — ready for a first-time player
 
@@ -74,9 +74,11 @@ When a friend joins, tap the paw by their name. A greeting travels between the d
 
 From Park League → Progress, choose **Stack puzzles**. No clock, center or XP. Learn to go out by stacking, then by refilling, then by choosing the right order on five Stacks. The last puzzle deliberately lets you make a legal move that leaves you stuck. Is Undo enough to see why the 8 should move before the 7? Try auto-fill both ways, then a real race against Maple. Watch whether the lesson transfers without more explanation.
 
-### Weekly Double — ready for repeat visits
+### Pair races — play at your own pace
 
-Reach level two (50 XP), then choose Park League → Rivals. One race, two visitors, three Stacks each. Try to empty your Dogpile first. Best score and a win are recorded independently on this device; no duel medals or extra XP. New deals on rematch, new guests each Monday at local midnight. A saved race keeps its pair across reloads and can’t set a record against a new pair. Everyone gets the same 15-week rotation, even if a visitor’s duel is still locked. Does the rare Scout/Nora pairing feel exciting or discouraging at level two? Watch whether visitors prompt players to unlock their duels.
+Reach level two (50 XP), then choose Park League → Rivals. All 15 pairs are available, including dogs with locked duels. The picker starts with the easiest pair not yet beaten. The arrows let you pick a different pair before starting. After a race, **Next pair** skips pairs you’ve beaten if possible. You can move on after a loss or rematch after a win. No waiting for a new week. Wins and best scores are separate for each pair; XP is normal and medals are still for duels only. The last Weekly Double record and any unfinished game carry over to their original pair.
+
+Playtest: can someone find a new pair and return to a previous favorite without extra instructions? Can they tell which pairs they’ve beaten?
 
 ### Dog Bowl points gap — ready for a full match
 

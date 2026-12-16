@@ -2,7 +2,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { Hand } from '../shared/engine.js'
 import { Room, Player } from '../shared/game.js'
-import { rivals, pace, priority, pairForWeek } from '../shared/rivals.js'
+import { rivals, pace, priority, pairs } from '../shared/rivals.js'
 import { ranks } from '../shared/progress.js'
 
 test('each unlock offers a progressively faster, private one-round duel with a rematch', () => {
@@ -42,18 +42,17 @@ test('network Quick play cannot opt into a Park League medal', () => {
   assert.equal(Room.quick(p, { bots: 1, rival: 5 }).view().rival, undefined)
 })
 
-test('Weekly Double visits every pairing, with individual bot tempos and no duel identity', () => {
-  const pairs = new Set<string>()
-  for (let week = 0; week < 15; week++) {
-    const pair = pairForWeek(week)
+test('Pair races cover every combination, with individual bot tempos and no duel identity', () => {
+  const visited = new Set<string>()
+  assert.deepEqual(pairs[0], [0, 1])
+  for (const [index, pair] of pairs.entries()) {
     assert(pair[0] < pair[1])
-    assert(!pair.some(i => pairForWeek(week + 1).some(j => i === j)))
-    pairs.add(pair.join())
+    visited.add(pair.join())
     const player = new Player('Pup', 1)
     player.receive = () => {}
-    const room = Room.challenge(player, { week }, { clock: () => 10 })
+    const room = Room.challenge(player, { pair: index }, { clock: () => 10 })
     assert.equal(room.view().rival, undefined)
-    assert.equal(room.view().week, week)
+    assert.equal(room.view().pair, index)
     assert.equal(room.players.length, 3)
     assert.equal(player.hand.count, 3)
     for (const [seat, index] of pair.entries()) {
@@ -64,7 +63,7 @@ test('Weekly Double visits every pairing, with individual bot tempos and no duel
     }
     room.finish(player.id)
     room.begin()
-    assert.equal(room.view().week, week)
+    assert.equal(room.view().pair, index)
   }
-  assert.equal(pairs.size, 15)
+  assert.equal(visited.size, 15)
 })

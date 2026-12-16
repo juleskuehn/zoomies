@@ -33,13 +33,12 @@ export function pace(index: number, left: number, run: number) {
   return { reaction: rival.reaction * factor, low: rival.low * factor, high: rival.high * factor, randomMove: 0 }
 }
 
-// Round robin: every dog visits once in each three-week block. No dog
-// appears two weeks running, including at the end of the cycle.
-const pairs = [
-  [0, 5], [1, 4], [2, 3],
-  [1, 5], [0, 2], [3, 4],
-  [2, 5], [1, 3], [0, 4],
-  [3, 5], [2, 4], [0, 1],
-  [4, 5], [0, 3], [1, 2],
-] as const
-export const pairForWeek = (week: number) => pairs[((week % pairs.length) + pairs.length) % pairs.length]
+// Order by the faster rival, then the slower one. Append new rivals so
+// the existing pair numbers stay stable in saved games and personal bests.
+export const pairs = rivals.flatMap((_, b) => rivals.slice(0, b).map((_, a) => [a, b] as const))
+
+// Old Weekly Double saves used the calendar week as the race identifier.
+export function legacyPair(week: number) {
+  const rotation = [10, 7, 5, 11, 1, 9, 12, 4, 6, 13, 8, 0, 14, 3, 2]
+  return rotation[((week % rotation.length) + rotation.length) % rotation.length]
+}

@@ -545,6 +545,25 @@ export class Board {
   destination(el, x, y) {
     const dst = +el?.closest('[data-dst]')?.dataset.dst
     if (!this.selected || this.legal(dst) || !Number.isFinite(x)) return dst
+    // For manual refills the whole row, including gaps and its caption, is
+    // one target. Exact legal drops above still win, even onto a full Stack.
+    if (this.ghost && !this.autoFill && !this.centerOnly && this.selected.src === this.count) {
+      const row = this.main.querySelector('.stacks')
+      const box = row.getBoundingClientRect()
+      if (el?.closest('.stacks') || (x >= box.left && x <= box.right && y >= box.top &&
+          y <= row.querySelector('#stack-label').getBoundingClientRect().bottom)) {
+        let nearest = dst, best = Infinity
+        for (const slot of row.querySelectorAll('.open-stack')) {
+          const r = slot.getBoundingClientRect()
+          const distance = Math.abs(x - (r.left + r.right) / 2)
+          if (distance < best) {
+            nearest = +slot.dataset.dst
+            best = distance
+          }
+        }
+        return nearest
+      }
+    }
     const opening = rank(this.selected.card) === 1
     const choices = targets(this.selected.card, this.room.lanes, this.count)
     if (opening) {

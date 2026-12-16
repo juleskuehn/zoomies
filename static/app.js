@@ -386,7 +386,7 @@ function help() {
       <p>Two players get 5 Stacks each. With more players, you get 3.</p>
       <p>Count <strong>down</strong> by one. Switch between bones and paws.</p>
       <div class="example" aria-hidden="true">${face(7)} → ${face(16)} → ${face(25)}</div>
-      <p>Empty Stacks refill from your Dogpile. If you turn off auto-fill in Settings, tap an empty Stack to fill it.</p>
+      <p>Empty Stacks refill from your Dogpile. With auto-fill off, tap an empty Stack or drag the Dogpile card anywhere over Stacks.</p>
       <h3>Scoring</h3>
       <p>The round ends when someone empties their Dogpile.</p>
       <div class="guide-score">

@@ -18,6 +18,7 @@ export class Tracker {
   }
   start() {
     if (this.output) return
+    if (this.fading) this.stop(false)
     const ctx = this.ctx
     this.output = ctx.createGain()
     this.output.gain.value = 0
@@ -32,18 +33,30 @@ export class Tracker {
     this.schedule()
     this.timer = setInterval(() => this.schedule(), 35)
   }
-  stop() {
-    if (!this.output) return
+  stop(fade = true) {
+    if (!this.output && (fade || !this.fading)) return
     clearInterval(this.timer)
-    const bus = this.output
-    bus.gain.setTargetAtTime(0, this.ctx.currentTime, .012)
-    setTimeout(() => bus.disconnect(), 90)
+    const bus = this.output ?? this.fading
+    const now = this.ctx.currentTime
+    const duration = fade ? .8 : .02
+    // Keep playing through the fade. Cutting off new notes immediately
+    // leaves only the tail of the last short sample to fade out.
+    if (fade) this.schedule(now, duration)
+    const level = bus.gain.value
+    bus.gain.cancelScheduledValues(now)
+    bus.gain.setValueAtTime(level, now)
+    bus.gain.linearRampToValueAtTime(0, now + duration)
     this.output = null
+    this.fading = fade ? bus : null
+    setTimeout(() => {
+      bus.disconnect()
+      if (this.fading === bus) this.fading = null
+    }, duration * 1000 + 80)
   }
-  schedule(now = this.ctx.currentTime) {
+  schedule(now = this.ctx.currentTime, horizon = .125) {
     // Don't fire a burst of late notes after a device interruption.
     if (this.next < now) this.next = now + .01
-    while (this.next < now + .125) {
+    while (this.next < now + horizon) {
       const step = 30 / this.bpm
       const mix = arrangement[this.pass]
       for (const note of rows[this.row]) {

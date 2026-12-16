@@ -12,6 +12,14 @@ def check(browser, url):
     # Count only the tracker samples, not taps or the paper noise for card plays.
     page.add_init_script('''
       window.notes = 0; window.buffers = new Set();
+      const connect = AudioNode.prototype.connect;
+      AudioNode.prototype.connect = function (dest, ...args) {
+        if (dest === this.context.destination && this instanceof GainNode) {
+          window.masterBuses ??= [];
+          masterBuses.push(this);
+        }
+        return connect.call(this, dest, ...args);
+      };
       const start = AudioBufferSourceNode.prototype.start;
       AudioBufferSourceNode.prototype.start = function (...args) {
         if (this.buffer?.sampleRate === 24000) {
@@ -48,8 +56,15 @@ def check(browser, url):
     silent()
     tap('sound')
     playing()
+    page.wait_for_timeout(250)
+    page.evaluate('window.bus = masterBuses.findLast(b => Math.abs(b.gain.value - .042) < .001)')
+    before = page.evaluate('notes')
     tap('browse')
+    assert page.evaluate('notes') > before  # The last phrase was scheduled.
+    page.wait_for_timeout(250)
+    assert .004 < page.evaluate('bus.gain.value') < .038
     silent()
+    page.wait_for_function('bus.gain.value < .0001')
     tap('home')
     playing()
     tap('quick')

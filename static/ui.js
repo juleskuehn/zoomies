@@ -63,7 +63,7 @@ function updatePlayer() {
   if (onMenu && !localStorage.mute && ctx?.state === 'running') {
     music ||= new Tracker(ctx)
     music.start()
-  } else music?.stop()
+  } else music?.stop(!document.hidden && !localStorage.mute && ctx?.state === 'running')
 }
 export function menuMusic(visible) {
   onMenu = visible

@@ -102,12 +102,17 @@ function pairCard(p, pair, room) {
   const won = pairs.filter((_, i) => p.pairResults[i]?.won).length
   const status = result ? `${result.won ? 'Won! · ' : ''}Best score: ${result.best}` : 'Not raced yet'
   return `<section class="pair-card" data-pair="${pair}"><h3>Pair races <span>${won}/${pairs.length} won</span></h3>
-    <div class="pair-preview">${dog(a.avatar)}${dog(b.avatar)}
-      <div>${a.name} &amp; ${b.name}<small>${status}</small></div></div>
     <div class="pair-controls">
       ${button('browsePair:-1', icon('back'), 'plain', 'Previous pair')}
-      ${canStart(room) ? button(`pair:${pair}`, 'Race!', 'quick', `Race ${a.name} and ${b.name}`) : ''}
+      <div class="pair-preview">
+        <div>${dog(a.avatar)}${dog(b.avatar)}</div>
+        ${a.name} &amp; ${b.name}
+      </div>
       ${button('browsePair:1', icon('back'), 'plain', 'Next pair')}
+    </div>
+    <div class="pair-footer">
+      <small>${status}</small>
+      ${canStart(room) ? button(`pair:${pair}`, 'Race!', 'quick', `Race ${a.name} and ${b.name}`) : ''}
     </div></section>`
 }
 

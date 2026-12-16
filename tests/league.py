@@ -9,6 +9,17 @@ def tap(page, op):
     page.locator(f'[data-op="{op}"]').tap()
 
 
+def check_pair_alignment(card):
+    assert card.evaluate("""el => {
+      const rect = selector => el.querySelector(selector).getBoundingClientRect()
+      const left = rect('[data-op="browsePair:-1"]'), right = rect('[data-op="browsePair:1"]')
+      const pair = rect('.pair-preview')
+      const middle = box => box.top + box.height / 2
+      return Math.abs(pair.left + pair.right - left.right - right.left) < 2 &&
+        [left, right].every(arrow => Math.abs(middle(arrow) - middle(pair)) < 1)
+    }""")
+
+
 def race(browser, url, width, height):
     page = browser.new_page(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True)
     errors = []
@@ -61,6 +72,7 @@ def race(browser, url, width, height):
     expect(page.locator('.skills p')).to_contain_text('10/50 for Silver')
     assert page.locator('.park-page').evaluate('el => el.scrollWidth <= el.clientWidth')
     page.locator('dialog [data-op=roster]').tap()
+    check_pair_alignment(page.locator('.pair-card'))
     expect(page.locator('.roster .roster-row button')).to_have_count(2)
     expect(page.locator('.roster-row .crown')).to_have_count(1)
     tap(page, 'close')
@@ -88,6 +100,7 @@ def race(browser, url, width, height):
     expect(card).to_contain_text('Scout & Nora')
     tap(page, 'browsePair:1')
     expect(card).to_contain_text('Maple & Rusty')
+    check_pair_alignment(card)
     expect(card.locator('.quick')).to_be_in_viewport(ratio=.99)
     assert page.locator('.park-page').evaluate('el => el.scrollWidth <= el.clientWidth')
     tap(page, 'pair:0')

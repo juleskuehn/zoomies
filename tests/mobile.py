@@ -112,9 +112,9 @@ with game_server("mobile") as url, sync_playwright() as pw:
     first.tap()
     a.locator('.reserve').tap()
     first.tap()
-    done = a.locator('.lesson button')
+    done = a.locator('.lesson button.primary')
     expect(done).to_have_css('color', 'rgb(17, 17, 17)')
-    done.tap()
+    a.locator('.lesson [data-op=home]').tap()
     for op, panel in (("create", ".room-head"), ("browse", "#join")):
         tap(a, op)
         expect(a.locator(panel)).to_be_visible()

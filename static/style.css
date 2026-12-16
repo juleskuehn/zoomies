@@ -1791,3 +1791,29 @@ body.play:has(.table.duel) {
   .bubble { padding: 4px 7px; }
   .lesson.done { gap: 7px; padding: 12px; }
 }
+/* Bean occupies the spare seat, never a shared pile. Reserve the same
+   space while the speech bubble is gone so a live target cannot move. */
+.coaching-table .arena { top: calc(var(--lesson-top) + var(--lesson-size) * 5.4); }
+.coaching {
+  position: fixed;
+  top: var(--lesson-top);
+  width: min(94vw, 500px);
+  font-size: var(--lesson-size);
+  line-height: 1.04;
+  justify-content: center;
+}
+button.plain.ask {
+  flex-direction: column;
+  flex: none;
+  gap: 3px;
+  color: var(--yellow);
+  font-size: .9em;
+  padding: 0;
+  line-height: 1;
+}
+.lesson.done .plain { color: var(--paper); font-size: 20px; padding: 4px 10px; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .coaching-table .arena { top: 46px; }
+  .coaching { right: 1%; width: 48%; font-size: clamp(16px, 5dvh, 22px); }
+  .lesson.done { max-height: 97dvh; overflow: auto; font-size: min(21px, 6.5dvh); }
+}

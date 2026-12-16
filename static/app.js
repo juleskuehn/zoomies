@@ -5,6 +5,7 @@ import { leagueButton, leaguePage, roundReward, canRace, weeklyRace } from './le
 import { Board } from './board.js'
 import { parseChallenge, dashSeconds } from './shared/dash.js'
 import { dash } from './dash.js'
+import { guided } from './guided.js'
 import { practice, stackTricks } from './practice.js'
 import { renderScores, pawFive } from './results.js'
 
@@ -257,6 +258,10 @@ function openScreen(next, variant = false) {
     document.body.className = 'play tricks'
     board = stackTricks(main, profile, variant)
   }
+  if (screen === 'guided' && changed) {
+    document.body.className = 'play practice coaching-table'
+    board = guided(main, profile)
+  }
   if (screen === 'practice' && changed) board = practice(main, profile)
   header()
   const host = room?.owner === me
@@ -391,7 +396,7 @@ function help() {
     ${btn('close', 'Got it', 'primary wide')}`)
   popup(`<h2>How to play</h2>
     <div class="guide" tabindex="0" role="region" aria-label="Game rules">
-      ${!room && screen !== 'practice' ? btn('practice', 'Try a practice hand', 'primary wide') : ''}
+      ${!room && screen !== 'practice' && screen !== 'guided' ? btn('practice', 'Try a practice hand', 'primary wide') : ''}
       <p><strong>Everyone plays at once!</strong> Race to empty your <strong>Dogpile</strong> on the left.</p>
       <p>Start a center pile with a 1. Play on anyone’s pile. Match the color and count up to 10.</p>
       <div class="example" aria-hidden="true">${face(0)} → ${face(1)} → ${face(2)} … ${face(9)}</div>
@@ -408,7 +413,7 @@ function help() {
       <p>Count <strong>down</strong> by one. Switch between bones and paws.</p>
       <div class="example" aria-hidden="true">${face(7)} → ${face(16)} → ${face(25)}</div>
       <p>Empty Stacks refill from your Dogpile. With auto-fill off, tap an empty Stack or drag the Dogpile card anywhere over Stacks.</p>
-      ${!room && screen !== 'practice' ? btn('tricks:0', 'Try 3 Stack puzzles', 'wide') : ''}
+      ${!room && screen !== 'practice' && screen !== 'guided' ? btn('tricks:0', 'Try 3 Stack puzzles', 'wide') : ''}
       <h3>Scoring</h3>
       <p>The round ends when someone empties their Dogpile.</p>
       <div class="guide-score">
@@ -542,6 +547,12 @@ document.addEventListener('click', (e) => {
       break
     case 'tricks':
       if (!room) openScreen(op, +v)
+      break
+    case 'relaxed':
+      if (screen === 'guided') startLocal(LocalGame.create(profile, { bots: 2, level: RELAXED, rounds: 1 }))
+      break
+    case 'guided':
+      if (!room) openScreen(op)
       break
     case 'practice':
     case 'browse':

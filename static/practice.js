@@ -35,7 +35,7 @@ export function practice(main, profile) {
       main.querySelector('.table').inert = true
       guide.classList.add('done')
       guide.innerHTML = `${coach}<h2>Dogpile empty!</h2><p>You scored ${hand.played} points. The cards on your Stacks can stay put.</p>
-        ${button('home', 'Back to menu', 'primary')}`
+        ${button('guided', 'Play with Coach Bean', 'primary')}${button('home', 'Back to menu', 'plain')}`
       sound('win')
       return
     }

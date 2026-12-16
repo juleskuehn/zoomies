@@ -72,7 +72,9 @@ with game_server("mobile") as url, sync_playwright() as pw:
     touch(a, "Move", practice)
     a.wait_for_timeout(160)
     touch(a, "End")
-    expect(a.locator('.guide h2')).to_have_text('Empty your Dogpile first!')
+    expect(a.locator('.guide h2')).to_have_text('How to play')
+    expect(a.locator('.guide dt')).to_have_text(['Goal', 'Shared piles', 'Fetch pile', 'Stack piles'])
+    expect(a.locator('.guide dd').first).to_contain_text('empty your Dogpile')
     expect(a.locator('.guide')).to_be_in_viewport(ratio=1)
     assert a.locator('dialog').evaluate('el => el.scrollHeight <= el.clientHeight')
     assert close.bounding_box() == close_box

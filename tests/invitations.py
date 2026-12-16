@@ -75,6 +75,15 @@ with game_server() as url, sync_playwright() as pw:
     for count in [3, 4]:
         tap(host, 'bot')
         expect(host.locator('.player')).to_have_count(count)
+    speed = host.get_by_role('group', name='Speed')
+    expect(speed.locator('button')).to_have_count(4)
+    assert speed.evaluate('''row => {
+      const label = row.firstChild.getBoundingClientRect()
+      return [...row.querySelectorAll('button')].every(button => {
+        const r = button.getBoundingClientRect()
+        return r.left >= label.right && r.top <= label.top && r.bottom >= label.bottom
+      })
+    }''')
     tap(host, 'level:2')
     expect(guest.locator('.levels .active')).to_have_text(['Hard', '1'])
     for p in (host, guest):

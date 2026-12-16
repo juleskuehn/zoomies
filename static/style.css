@@ -527,8 +527,14 @@ h1 img + img {
 dialog .panel:has(.solo-title), .panel.setup { width: min(92vw, 460px); }
 .setting .levels:has(:nth-child(4)) button { flex: 1 0 auto; font-size: clamp(19px, 5vw, 22px); }
 @media (max-width: 419px) {
-  .setting:has(.levels :nth-child(4)) { grid-template-columns: 1fr; text-align: center; gap: 2px; }
-  .setup .setting:has(.levels :nth-child(4)) > span { display: none; }
+  .setting { grid-template-columns: 3.75em minmax(0, 1fr); gap: 4px; }
+  .setting .levels { gap: 2px; padding-inline: 3px; }
+  .setting .levels:has(:nth-child(4)) button { font-size: clamp(17px, 5vw, 20px); }
+  dialog .panel:has(.solo-title) { padding-inline: 12px; }
+  .panel.setup:has(.settings) { padding-inline: 12px; }
+}
+@media (max-width: 359px) {
+  .setting .medium-end { display: none; }
 }
 .plain.active {
   background: var(--yellow);
@@ -614,7 +620,7 @@ dialog .mini {
 .dogs img {
   width: min(17vw, 71px);
 }
-/* The goal and both playable lessons come before the pocket reference. */
+/* Keep the objective in the first row, not just in the title. */
 dialog .panel:has(.guide) { width: min(94vw, 450px); }
 .guide { text-align: center; font-size: clamp(20px, 5.6vw, 23px); line-height: 1.06; }
 .panel .guide h2 {
@@ -632,14 +638,25 @@ dialog .panel:has(.guide) { width: min(94vw, 450px); }
   padding-top: 13px;
   border-top: 2px dashed #e5cca1;
 }
-.guide dt { color: #57408a; }
+.guide dt { color: #57408a; white-space: nowrap; }
+.guide dt:first-child, .guide dd:first-of-type { background: #ffedaa; box-shadow: 0 0 0 5px #ffedaa; color: #3c2a50; }
+.guide dt:first-child { margin-right: -14px; }
 .guide dd { margin: 0; text-wrap: pretty; }
+@media (max-width: 359px) {
+  dialog .panel:has(.guide) { padding: 14px; }
+  .guide { font-size: 18px; }
+}
 @media (orientation: landscape) and (max-height: 460px) {
-  dialog .panel:has(.guide) { width: min(94vw, 550px); padding: 12px 18px 16px; }
+  dialog .panel:has(.guide) { width: min(94vw, 740px); padding: 10px 16px 14px; }
   .panel .guide h2 { font-size: 34px; }
   .guide { font-size: 20px; }
   .guide .study { margin-top: 9px; }
-  .guide dl { margin-top: 10px; padding-top: 9px; row-gap: 6px; }
+  .guide dl { margin-top: 8px; padding-top: 4px; row-gap: 8px; border: none; }
+}
+@media (orientation: landscape) and (max-height: 355px) {
+  .guide { font-size: 18px; line-height: 1; }
+  .guide .study { margin-top: 4px; }
+  .guide .study button { min-height: 42px; font-size: 21px; }
 }
 #toast:not(:empty) {
   position: fixed;

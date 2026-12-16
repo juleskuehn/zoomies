@@ -212,7 +212,7 @@ function receive(m) {
     }
   }
 }
-const levels = ['Easy', 'Medium', 'Hard', 'Chill']
+const levels = ['Easy', '<span>Med<span class="medium-end">ium</span></span>', 'Hard', 'Chill']
 function choices(label, op, list, active, disabled = false) {
   const ids = list === levels ? [RELAXED, 0, 1, 2] : list.keys()
   return `<div class="setting" role="group" aria-label="${label}"><span>${label}</span><div class="levels">${Array.from(ids, i =>
@@ -307,7 +307,7 @@ function openScreen(next, variant = false) {
         ${!full && host ? btn('bot', icon('plus') + 'Add bot', 'empty') : ''}
       </div>
       <div class="settings">
-        ${bots ? choices('Bot speed', 'level', levels, room.level, !host) : ''}
+        ${bots ? choices('Speed', 'level', levels, room.level, !host) : ''}
         ${choices('Rounds', 'rounds', roundOptions, roundOptions.indexOf(room.rounds), !host)}
         ${host ? `<label class="privacy">
           <input type="checkbox" data-op="privacy" ${room.public ? 'checked' : ''}>Show in Open games
@@ -382,7 +382,7 @@ function quickPlay() {
       ${newcomer() ? btn('learn', coach + 'Learn to play', 'plain') : ''}</div>
     <div class="settings">
       ${choices('Opponents', 'bots', [1, 2, 3], Number(localStorage.bots || 2) - 1)}
-      ${choices('Difficulty', 'difficulty', levels, Number(localStorage.level ?? RELAXED))}
+      ${choices('Speed', 'difficulty', levels, Number(localStorage.level ?? RELAXED))}
       ${choices('Rounds', 'soloRounds', roundOptions, 0)}
     </div>
     ${btn('deal', 'Deal!', 'wide primary')}`)
@@ -408,13 +408,13 @@ function help() {
   }
   const learn = !room && screen !== 'practice' && screen !== 'guided'
   popup(`<div class="guide">
-    <h2>Empty your Dogpile first!</h2>
-    <p>Everyone plays at once.</p>
+    <h2>How to play</h2>
     ${learn ? `<div class="study">${btn('practice', coach + 'Practice hand', 'primary')}${btn('guided', 'Guided race')}</div>` : ''}
     <dl>
-      <dt>Center</dt><dd>Build from 1 to 10 in one color. Anyone can add cards.</dd>
-      <dt>Fetch</dt><dd>Tap to flip 3. Play the top card or flip again.</dd>
-      <dt>Move</dt><dd>Drag a card into place, or tap the card and then the spot.</dd>
+      <dt>Goal</dt><dd>Be the first to empty your Dogpile! Everyone plays at once.</dd>
+      <dt>Shared piles</dt><dd>Start a pile in the middle with a 1. Anyone can build it up to 10, one number at a time, matching the color.</dd>
+      <dt>Fetch pile</dt><dd>Flip 3 cards at a time. Play the top card whenever you can.</dd>
+      <dt>Stack piles</dt><dd>Build down by 1, alternating between bones and paws.</dd>
     </dl>
   </div>`)
 }

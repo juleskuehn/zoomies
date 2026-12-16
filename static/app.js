@@ -550,12 +550,14 @@ document.addEventListener('click', (e) => {
       b.closest('.skills').querySelector('p').textContent = b.dataset.tip
       break
     case 'league':
+    case 'progress':
     case 'roster':
-      popup(leaguePage(room, me, op === 'roster'))
+      popup(leaguePage(room, me, op))
+      dialog.querySelector('.park-nav .active').focus({ preventScroll: true })
       break
     case 'weekly': {
       const race = weeklyRace(+v, room)
-      if (!race) return popup(leaguePage(room, me, true))
+      if (!race) return popup(leaguePage(room, me, 'roster'))
       dialog.close()
       startLocal(LocalGame.challenge(profile, race))
       break

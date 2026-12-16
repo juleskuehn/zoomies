@@ -37,12 +37,12 @@ export const trickXP = 15
 const tricks = [
   [
     { key: 'cards', text: 'Play 25 cards in the center', goal: 25, icon: 'paw' },
-    { key: 'openings', text: 'Start 4 piles', goal: 4, icon: 'plus' },
-    { key: 'fetch', text: 'Play 8 cards from Fetch', goal: 8, icon: 'turn' },
+    { key: 'openings', text: 'Start 4 center piles', goal: 4, icon: 'plus' },
+    { key: 'fetch', text: 'Play 8 Fetch cards in the center', goal: 8, icon: 'turn' },
   ],
   [
     { key: 'bestRun', text: 'Get a 3-card streak', goal: 3, icon: 'bolt' },
-    { key: 'score', text: 'Score 10 in one round', goal: 10, icon: 'bone' },
+    { key: 'score', text: 'Score 10 points in one round', goal: 10, icon: 'bone' },
     { key: 'cards', text: 'Play 15 cards in one round', goal: 15, icon: 'bolt' },
   ],
   [
@@ -93,8 +93,8 @@ export function goals(p: Progress, day: number) {
 // new lifetime totals begin with the first round that records them.
 export const tiers = ['Bronze', 'Silver', 'Gold']
 const skills = [
-  { key: 'stacks', name: 'Stacker', icon: 'stack', goals: [3, 30, 100], text: 'Clear a Stack onto another, or play your Dogpile onto a card.' },
-  { key: 'bestRun', name: 'Rocket', icon: 'bolt', goals: [4, 7, 10], text: 'Make a streak in the center.' },
+  { key: 'stacks', name: 'Stacker', icon: 'stack', goals: [3, 30, 100], text: 'Empty one Stack onto another or put a Dogpile card on a Stack.' },
+  { key: 'bestRun', name: 'Rocket', icon: 'bolt', goals: [4, 7, 10], text: 'Play cards quickly in the center.' },
   { key: 'tens', name: 'Closer', icon: 'lock', goals: [5, 25, 75], text: 'Play 10s in the center.' },
   { key: 'openings', name: 'Starter', icon: 'plus', goals: [10, 50, 150], text: 'Start piles with 1s.' },
   { key: 'bestScore', name: 'Top dog', icon: 'bone', goals: [15, 22, 30], text: 'Score points in one round.' },

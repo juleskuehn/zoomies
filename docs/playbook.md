@@ -42,6 +42,10 @@ Let a new player pick their own route from the home screen, a few Maple rematche
 
 ## Playtest log
 
+### Park League — keep the first view short
+
+From the main menu, **Today** shows the suggested race, Daily Dash and three quests. After a round, the XP breakdown replaces the play buttons. **Rivals** holds duels and the Weekly Double. **Progress** holds patches, stats, Stack puzzles and XP details. Check whether players can find a race and their next unlock without scrolling on a small landscape phone. Don’t put every new activity or counter on Today.
+
 ### Coach Bean — ready for a first-time player
 
 Let someone who has never played choose what to do. On a fresh profile, **Learn to play** appears on Home and in Play solo. It retires after either lesson, a first-out finish or three scored rounds. No interruptions after a loss. For return visits use **? → Practice hand** or **? → Guided race**. Neither changes XP, patches, quests, duel medals, normal hints or the saved solo settings.
@@ -60,19 +64,19 @@ Finish either Dash and tap **Challenge a friend**. Open the link on a second dev
 
 ### Skill patches — ready for long-term play
 
-Park League → My progress → tap a patch. Try earning Bronze Stacker in a duel, with and without auto-fill. Count a Dogpile card on a nonempty Stack or the last card of one Stack onto another. Sliding a top card back and forth or refilling a vacancy doesn't count. Firsts and personal bests carry over. Totals for combinations, 1s and 10s start with this release. Watch whether the first bronze feels attainable, especially for people who lose. Revisit gold streak after human testing. Patches award no XP and do not change card speed, opponents or rules.
+Park League → Progress → tap a patch. Try earning Bronze Stacker in a duel, with and without auto-fill. Count a Dogpile card on a nonempty Stack or the last card of one Stack onto another. Sliding a top card back and forth or refilling a vacancy doesn't count. Firsts and personal bests carry over. Totals for combinations, 1s and 10s start with this release. Watch whether the first bronze feels attainable, especially for people who lose. Revisit gold streak after human testing. Patches award no XP and do not change card speed, opponents or rules.
 
 ### Lobby paw-fives — ready for game night
 
 When a friend joins, tap the paw by their name. A greeting travels between the dogs, or appears on the recipient for reduced motion. No sound, chat or notifications. Four seconds between sends per person, independent of post-game paw-fives. Is the paw understandable without a label? Does anyone think it means Ready?
 
-### Stack tricks — ready for beginners
+### Stack puzzles — ready for beginners
 
-From Park League → My progress → Skill patches, choose **Try 3 Stack puzzles**. No clock, center or XP. Learn to go out by stacking, then by refilling, then by choosing the right order on five Stacks. The last puzzle deliberately lets you make a legal move that leaves you stuck. Is Undo enough to see why the 8 should move before the 7? Try auto-fill both ways, then a real race against Maple. Watch whether the lesson transfers without more explanation.
+From Park League → Progress, choose **Stack puzzles**. No clock, center or XP. Learn to go out by stacking, then by refilling, then by choosing the right order on five Stacks. The last puzzle deliberately lets you make a legal move that leaves you stuck. Is Undo enough to see why the 8 should move before the 7? Try auto-fill both ways, then a real race against Maple. Watch whether the lesson transfers without more explanation.
 
 ### Weekly Double — ready for repeat visits
 
-Reach level two (50 XP), then choose Park League → Race rivals. One race, two visitors, three Stacks each. Try to empty your Dogpile first. Best score and a win are recorded independently on this device; no duel medals or extra XP. New deals on rematch, new guests each Monday at local midnight. A saved race keeps its pair across reloads and can’t set a record against a new pair. Everyone gets the same 15-week rotation, even if a visitor’s duel is still locked. Does the rare Scout/Nora pairing feel exciting or discouraging at level two? Watch whether visitors prompt players to unlock their duels.
+Reach level two (50 XP), then choose Park League → Rivals. One race, two visitors, three Stacks each. Try to empty your Dogpile first. Best score and a win are recorded independently on this device; no duel medals or extra XP. New deals on rematch, new guests each Monday at local midnight. A saved race keeps its pair across reloads and can’t set a record against a new pair. Everyone gets the same 15-week rotation, even if a visitor’s duel is still locked. Does the rare Scout/Nora pairing feel exciting or discouraging at level two? Watch whether visitors prompt players to unlock their duels.
 
 ### Dog Bowl points gap — ready for a full match
 

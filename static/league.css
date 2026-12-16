@@ -58,14 +58,20 @@ button.plain.park-reward {
   @keyframes patch-drop { from { transform: translateY(-12px) rotate(-20deg); opacity: 0; } 75% { transform: translateY(3px); } }
 }
 dialog .panel:has(.park-page) {
+  width: min(94vw, 434px);
   max-height: calc(96dvh - 14px);
   gap: 12px;
   padding: clamp(12px, 4vw, 20px);
   grid-template-rows: auto minmax(0, 1fr);
   grid-template-columns: minmax(0, 1fr);
 }
+.park-head, .park-column { display: grid; gap: 12px; align-content: start; }
+.park-head h2 { font-size: 36px; }
 .park-page {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  align-items: start;
   overflow-y: auto;
   overscroll-behavior: contain;
   gap: 16px;
@@ -125,15 +131,15 @@ dialog .panel:has(.park-page) {
   padding: 6px 10px 10px;
 }
 .next-race .dog { width: 1.68em; }
-.next-race small { display: block; color: #175347; font-size: .75em; }
 .next-race .back { rotate: 180deg; margin-left: auto; }
-.park-page .levels .icon { width: .82em; }
 .weekly { background: #dcf4e8; border-radius: 8px; padding: 10px; }
 .weekly .roster-row { padding-bottom: 0; min-height: 0; gap: 6px; }
 .weekly .roster-row > div:first-child { display: flex; }
 .weekly .dog + .dog { margin-left: -14px; margin-top: 9px; }
 .weekly .roster-row small { color: #175347; }
-.roster p { color: #795639; margin-bottom: 6px; }
+.roster p { color: #795639; }
+.roster-row.locked { min-height: 46px; }
+.roster-row.locked .dog { width: 1.55em; }
 .roster-row {
   display: grid;
   grid-template-columns: auto 1fr auto;
@@ -257,11 +263,42 @@ dialog .panel:has(.dash-result) { gap: 8px; }
   margin: 0 0 3px;
 }
 .skill-grid .skill .icon { width: .93em; height: .93em; }
-.skill-grid small { color: #57408a; }
-.skills p { margin-top: 7px; text-align: center; line-height: 1.1; font-size: .92em; min-height: 2.2em; color: #63472f; }
+.skills p { text-wrap: pretty; margin-top: 7px; text-align: center; line-height: 1.1; font-size: .92em; min-height: 2.2em; color: #63472f; }
 
-.skills .tricks-link { width: 100%; min-height: 40px; font-size: 1em; color: #502fa0; text-decoration: underline; }
-.skills:has(.skill:first-child[aria-pressed=false]) .tricks-link { display: none; }
+button.plain.tricks-link { min-height: 44px; font-size: 1em; color: #502fa0; background: #efe3fa; }
+/* On a landscape phone, keep navigation above the scroll area. */
+@media (orientation: landscape) and (min-width: 540px) {
+  dialog .panel:has(.park-page) { width: min(94vw, 740px); }
+  .park-head { grid-template-columns: auto 1fr; align-items: center; gap: 24px; padding-right: 46px; }
+  .park-page { grid-template-columns: 1fr 1.16fr; gap: 22px; }
+  .park-progress { grid-template-columns: 1.16fr 1fr; }
+  .park-stats { grid-template-columns: 1fr 1fr; }
+  .trick { padding-block: 10px; }
+  .park-roster .park-column { position: sticky; top: 0; }
+  .park-progress .skill { padding-block: 3px; }
+  .park-progress .skill span { width: 1.6em; }
+  .park-progress { font-size: clamp(18px, 5.1dvh, 22px); }
+}
+@media (orientation: landscape) and (min-width: 540px) and (max-width: 675px),
+       (orientation: landscape) and (min-width: 540px) and (max-height: 370px) {
+  dialog .panel:has(.park-page) { padding: 12px 14px; }
+  .park-head { gap: 14px; }
+  .park-head h2 { font-size: 30px; }
+  .park-nav button { font-size: 20px; }
+  .park-page { gap: 16px; font-size: 18px; }
+  .rank-card { padding: 8px; gap: 8px; }
+  .park-column { gap: 10px; }
+  .weekly .dog { width: 30px; }
+  .weekly .roster-row button { padding-inline: 5px; }
+  .dash-link small { font-size: .8em; }
+}
+@media (max-height: 345px), (max-width: 360px) {
+  .park-progress .skill { padding-block: 2px; }
+  .park-progress .skill span { width: 1.5em; margin: 0; }
+  .park-progress .park-stats span { padding-block: 3px; }
+  .park-progress .park-column { gap: 7px; }
+  .park-progress .skills p { margin-top: 4px; }
+}
 .tricks .arena, .tricks .stock { display: none; }
 .trick-guide {
   position: absolute;

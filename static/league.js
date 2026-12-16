@@ -96,7 +96,7 @@ function weeklyCard(p, week, room) {
   const [a, b] = pairForWeek(week).map(index => rivals[index])
   const result = p.weekly?.week === week ? p.weekly : null
   const status = result ? `${result.won ? 'Won! · ' : ''}Best score: ${result.best}` : 'Empty your Dogpile first'
-  return `<section class="weekly"><h3>Weekly Double <span>New pair Mondays</span></h3>
+  return `<section class="weekly"><h3>Weekly Double <span>Changes Monday</span></h3>
     <div class="roster-row"><div>${dog(a.avatar)}${dog(b.avatar)}</div>
       <div>${a.name} &amp; ${b.name}<small>${status}</small></div>
       ${canStart(room) ? button(`weekly:${week}`, 'Race!', 'quick', `Race ${a.name} and ${b.name}`) : ''}
@@ -107,16 +107,19 @@ function rosterPage(p, level, room, day) {
   const rows = rivals.map(({ name, avatar, tip }, i) => {
     const locked = i >= level
     const medal = p.medals.includes(i)
-    const end = locked ? `${icon('lock')} Lv ${i + 1}` : canStart(room) ? button(`race:${i}`, 'Race!', 'quick', `Race ${name}`) : 'Open'
+    const end = locked ? `${icon('lock')} Level ${i + 1}` : canStart(room) ? button(`race:${i}`, 'Race!', 'quick', `Race ${name}`) : 'Unlocked'
     return `<div class="roster-row${locked ? ' locked' : ''}">
-      ${dog(avatar)}<div>${name} ${medal ? `<span aria-label="Medal earned">${icon('crown')}</span>` : ''}<small>${tip}</small></div>
+      ${dog(avatar)}<div>${name} ${medal ? `<span aria-label="Medal earned">${icon('crown')}</span>` : ''}${locked ? '' : `<small>${tip}</small>`}</div>
       <span>${end}</span></div>`
   }).join('')
   const full = p.medals.length === rivals.length
-  return `${level >= 2 ? weeklyCard(p, weekFor(day), room) : ''}
-    <section class="roster"><h3>Duels <span>${p.medals.length}/${rivals.length} medals</span></h3>
-    <p>${full ? 'You beat every rival!' : 'Empty your Dogpile first for a medal.'}</p>${rows}</section>
-    ${canStart(room) ? '' : '<p class="park-note">Race rivals from the main menu.</p>'}`
+  return `<div class="park-column">
+      <section class="roster"><h3>Duels <span>${p.medals.length}/${rivals.length} medals</span></h3>
+        <p>${full ? 'You beat every rival!' : 'Empty your Dogpile first to win a medal.'}</p></section>
+      ${level >= 2 ? weeklyCard(p, weekFor(day), room) : ''}
+      ${canStart(room) ? '' : '<p class="park-note">Start a race from the main menu.</p>'}
+    </div>
+    <section class="roster">${rows}</section>`
 }
 
 function suggestedRace(p, level) {
@@ -124,28 +127,42 @@ function suggestedRace(p, level) {
   const missing = rivals.findIndex((_, i) => i < level && !p.medals.includes(i))
   const index = missing === -1 ? level - 1 : missing
   const { avatar, name } = rivals[index]
-  const tip = missing === -1 ? 'Race again for XP' : 'Finish first for a medal'
-  return button(`race:${index}`, `${dog(avatar)}<span>Race ${name}<small>${tip}</small></span>${icon('back')}`, 'next-race')
+  return button(`race:${index}`, `${dog(avatar)}Race ${name}${icon('back')}`, 'next-race')
 }
 
-function patchShelf(skills, total, practice) {
-  const buttons = skills.map(({ key, icon: shape, name, count, tier, target, text }, i) => {
+function patchShelf(skills, total) {
+  const tip = ({ text, count, tier, target }) =>
+    `${text} ${target ? `${count}/${target} for ${tiers[tier]}` : 'Gold earned!'}`
+  const buttons = skills.map((skill, i) => {
+    const { icon: shape, name, tier } = skill
     const status = tier ? tiers[tier - 1] + ' ' + name : name
-    const hint = `${status} · ${text} ${target ? `${count}/${target} for ${tiers[tier]}` : 'Gold earned!'}`
-    return `<button class="plain skill tier-${tier}" data-op="skill" aria-pressed="${!i}" aria-label="${hint}" data-tip="${hint}">
-      <span>${icon(shape)}</span>${name}<small>${target ? `${count}/${target}` : 'Gold!'}</small></button>`
+    const hint = tip(skill)
+    return `<button class="plain skill tier-${tier}" data-op="skill" aria-pressed="${!i}" aria-label="${status} · ${hint}" data-tip="${hint}">
+      <span>${icon(shape)}</span>${name}</button>`
   }).join('')
   return `<section class="skills"><h3>Skill patches <span>${total}</span></h3>
     <div class="skill-grid">${buttons}</div>
-    <p aria-live="polite">${skills[0].text}</p>
-    ${practice ? button('tricks:0', 'Try 3 Stack puzzles', 'plain tricks-link') : ''}</section>`
+    <p aria-live="polite">${tip(skills[0])}</p></section>`
 }
 
-export function leaguePage(room, me, roster) {
-  const p = load(), rank = standing(p.xp)
+function progressPage(p, room) {
   const skills = patches(p)
   const total = `${skills.reduce((n, s) => n + s.tier, 0)}/${skills.length * tiers.length}`
-  const day = today()
+  return `${patchShelf(skills, total)}
+    <div class="park-column">
+      <section><h3>Your stats <span>${p.xp} XP</span></h3>
+        <div class="park-stats">${[['Best score', p.bestScore ?? '–'], ['Best streak', p.bestRun], ['First out', p.firsts], ['Rounds', p.rounds]]
+          .map(([key, n]) => `<span><b>${n}</b>${key}</span>`).join('')}</div>
+      </section>
+      ${!room ? button('tricks:0', icon('stack') + ' Stack puzzles', 'plain tricks-link') : ''}
+      <details class="xp-help"><summary>How XP works</summary>
+        <p>Unlock rivals in solo and online games. Earn 1 XP per card played in the center, plus your score if it’s positive. Finish first for 5 more XP.</p>
+        <p>Quests earn ${trickXP} XP each. Lessons, puzzles and Daily Dash don’t count. Progress stays on this device.</p>
+      </details>
+    </div>`
+}
+
+function todayPage(p, rank, room, me, day) {
   const item = p.recent.find(r => r.id === room?.result?.id)
   const quests = goals(p, day)
   const done = quests.every(q => q.count === q.goal)
@@ -156,30 +173,26 @@ export function leaguePage(room, me, roster) {
     return `<div class="trick${complete ? ' done' : ''}">${icon(complete ? 'check' : shape)}
       <span>${text}${bar(count / goal * 100, from / goal * 100)}</span><span>${counter}</span></div>`
   }).join('')
-  return `<h2>Park League</h2>
-    <div class="park-page">
+  return `<div class="park-column">
       <div class="rank-card">${badge(rank.level)}<div>
         <h3>${rank.title}<span>${p.xp} XP</span></h3>${bar(rank.percent)}
-        ${rank.next ? `${rank.next.xp - p.xp} XP to race ${rivals[rank.level].name}` : `${total} skill patches`}</div>
+        ${rank.next ? `${rank.next.xp - p.xp} XP to unlock ${rivals[rank.level].name}` : 'All rivals unlocked'}</div>
       </div>
-      <div class="levels" role="group" aria-label="Park League">
-        ${button('league', 'My progress', `plain${roster ? '' : ' active'}`)}
-        ${button('roster', icon('paw') + ' Race rivals', `plain${roster ? ' active' : ''}`)}
-      </div>
-      ${roster ? rosterPage(p, rank.level, room, day) : `
       ${report(item, room, me)}
-      <section><h3>Daily quests <span>${done ? 'All done!' : `+${trickXP} XP each`}</span></h3>${rows}</section>
-      ${canStart(room) ? suggestedRace(p, rank.level) : ''}
-      ${!room ? dashLink() : ''}
-      ${patchShelf(skills, total, !room)}
-      <section><h3>Your stats</h3>
-        <div class="park-stats">${[['Score', p.bestScore ?? '–'], ['Streak', p.bestRun], ['First out', p.firsts], ['Rounds', p.rounds]]
-          .map(([key, n]) => `<span><b>${n}</b>${key}</span>`).join('')}</div>
-      </section>
-      <p class="park-note">Solo and online rounds count. Saved on this device.</p>
-      <details class="xp-help"><summary>How XP works</summary>
-        <p>Earn 1 XP per card you play in the center. A positive score earns that much extra. Empty your Dogpile first for another 5 XP.</p>
-        <p>XP unlocks rivals. It never changes your score. Daily Dash and practice don’t count.</p>
-      </details>`}
-    </div>`
+      ${!room ? suggestedRace(p, rank.level) + dashLink() : ''}
+    </div>
+    <section class="quests"><h3>Daily quests <span>${done ? 'All done!' : `+${trickXP} XP each`}</span></h3>${rows}</section>`
+}
+
+export function leaguePage(room, me, page) {
+  const p = load(), rank = standing(p.xp), day = today()
+  const tabs = [['league', 'Today'], ['roster', 'Rivals'], ['progress', 'Progress']]
+  const content = page === 'roster' ? rosterPage(p, rank.level, room, day) :
+    page === 'progress' ? progressPage(p, room) : todayPage(p, rank, room, me, day)
+  return `<div class="park-head"><h2>Park League</h2>
+    <div class="levels park-nav" role="group" aria-label="Park League">
+      ${tabs.map(([op, name]) => `<button type="button" class="plain${page === op ? ' active' : ''}"
+        data-op="${op}" aria-pressed="${page === op}">${name}</button>`).join('')}
+    </div></div>
+    <div class="park-page park-${page}">${content}</div>`
 }

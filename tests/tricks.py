@@ -22,6 +22,7 @@ def solve(browser, url, auto, width, height):
         p.locator('[name="autoFill"]').uncheck()
         p.locator('#edit button.primary').tap()
     tap('league')
+    tap('progress')
     tap('tricks:0')
     for level in range(3):
         assert p.evaluate('''() => {

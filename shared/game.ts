@@ -1,4 +1,4 @@
-import { rivals, pace, priority } from './rivals.js'
+import { rivals, pace, priority, pairForWeek } from './rivals.js'
 import { Hand, DUEL_STACKS, STACKS, emptyLanes, isDestination, isSource, nearestFree, rank, targets } from './engine.js'
 
 // All deadlines use monotonic seconds. Feedback never delays an accepted drop.
@@ -146,6 +146,7 @@ interface RoomOptions {
 
 export class Room {
   rival?: number
+  week?: number
   readonly code: string
   public: boolean
   players: Player[] = []
@@ -191,11 +192,14 @@ export class Room {
     return new Room(owner, { ...options, public: false, bots, level: settings.level, rounds: settings.rounds })
   }
 
-  static challenge(owner: Player, index: number, options: RoomOptions = {}) {
-    const rival = rivals[index]
+  static challenge(owner: Player, race: number | { week: number }, options: RoomOptions = {}) {
     const room = new Room(owner, { ...options, public: false, rounds: 1 })
-    room.rival = index
-    room.add(new Player(rival.name, rival.avatar, true), false)
+    if (typeof race === 'number') room.rival = race
+    else room.week = race.week
+    for (const index of typeof race === 'number' ? [race] : pairForWeek(race.week)) {
+      const rival = rivals[index]
+      room.add(new Player(rival.name, rival.avatar, true), false)
+    }
     room.begin()
     return room
   }
@@ -293,6 +297,7 @@ export class Room {
     return {
       code,
       rival: this.rival,
+      week: this.week,
       public: this.public,
       owner: this.owner.id,
       level,
@@ -317,8 +322,14 @@ export class Room {
     }
   }
 
+  private rivalFor(p: Player) {
+    // Local races have fixed seats, including on resume: owner, then visitors.
+    return this.week == null ? this.rival : pairForWeek(this.week)[this.players.indexOf(p) - 1]
+  }
+
   private pace(p: Player) {
-    return this.rival == null ? LEVELS[this.level] : pace(this.rival, p.hand.reserve.length, p.run)
+    const rival = this.rivalFor(p)
+    return rival == null ? LEVELS[this.level] : pace(rival, p.hand.reserve.length, p.run)
   }
 
   begin() {
@@ -510,7 +521,8 @@ export class Room {
       p.plan = 'draw'
       return
     }
-    const preferred = this.rival == null ? null : priority(this.rival, p.hand, moves)
+    const rival = this.rivalFor(p)
+    const preferred = rival == null ? null : priority(rival, p.hand, moves)
     let [src, dst] = preferred ?? (this.random() < randomMove ? this.pick(moves) : moves[0])
     const card = p.hand.top(src)!
     if (dst >= p.hand.count && rank(card) === 1) dst = this.pick(targets(card, this.lanes, p.hand.count))

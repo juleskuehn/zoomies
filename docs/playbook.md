@@ -58,3 +58,7 @@ When a friend joins, tap the paw by their name. A greeting travels between the d
 ### Stack tricks — ready for beginners
 
 From Help → Moving cards between Stacks, or Park League → Stacker, choose **Try 3 Stack puzzles**. No clock, center or XP. Learn to go out by stacking, then by refilling, then by choosing the right order on five Stacks. The last puzzle deliberately lets you make a legal move that leaves you stuck. Is Undo enough to see why the 8 should move before the 7? Try auto-fill both ways, then a real race against Maple. Watch whether the lesson transfers without more explanation.
+
+### Weekly Double — ready for repeat visits
+
+Reach level two (50 XP), then choose Park League → Race rivals. One race, two visitors, three Stacks each. Try to empty your Dogpile first. Best score and a win are recorded independently on this device; no duel medals or extra XP. New deals on rematch, new guests each Monday at local midnight. A saved race keeps its pair across reloads and can’t set a record against a new pair. Everyone gets the same 15-week rotation, even if a visitor’s duel is still locked. Does the rare Scout/Nora pairing feel exciting or discouraging at level two? Watch whether visitors prompt players to unlock their duels.

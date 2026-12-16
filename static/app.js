@@ -1,7 +1,7 @@
 import { roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, face, esc, sound, unlock, soundtrack } from './ui.js'
-import { leagueButton, leaguePage, roundReward, canRace } from './league.js'
+import { leagueButton, leaguePage, roundReward, canRace, weeklyRace } from './league.js'
 import { Board } from './board.js'
 import { parseChallenge } from './shared/dash.js'
 import { dash } from './dash.js'
@@ -350,7 +350,7 @@ function resultActions() {
     if (!final) return btn('start', 'Next round', 'primary wide')
     const replay = room.players.length > 1
       ? btn('start', 'Play again', 'primary wide') : ''
-    if (room.rival != null) return btn('start', 'Rematch', 'primary wide') + btn('roster', 'Choose rival', 'plain wide')
+    if (room.rival != null || room.week != null) return btn('start', 'Rematch', 'primary wide') + btn('roster', 'Choose rival', 'plain wide')
     const exit = local ? btn('leaveNow', 'Main menu', 'plain wide') : btn('lobby', 'Game setup', 'plain wide')
     const tally = room.result.podium ? '<div class="waiting tally" role="status">Adding up scores…</div>' : ''
     return tally + replay + exit
@@ -565,6 +565,13 @@ document.addEventListener('click', (e) => {
     case 'roster':
       popup(leaguePage(room, me, op === 'roster'))
       break
+    case 'weekly': {
+      const race = weeklyRace(+v, room)
+      if (!race) return popup(leaguePage(room, me, true))
+      dialog.close()
+      startLocal(LocalGame.challenge(profile, race))
+      break
+    }
     case 'race':
       if (canRace(+v, room)) {
         dialog.close()

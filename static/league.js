@@ -1,6 +1,6 @@
-import { emptyProgress, finishRound, goals, daily, standing, today, trickXP, patches, tiers } from './shared/progress.js'
+import { emptyProgress, finishRound, goals, daily, standing, today, weekFor, trickXP, patches, tiers } from './shared/progress.js'
 import { dashLink } from './dash.js'
-import { rivals } from './shared/rivals.js'
+import { rivals, pairForWeek } from './shared/rivals.js'
 import { button, icon, dog, esc } from './ui.js'
 
 const key = 'zoomies.park.v1'
@@ -52,7 +52,7 @@ export function roundReward(room, me) {
   if (!result.id || !highlights || !player) return '' // pre-League offline save
   const p = load()
   const item = finishRound(p, {
-    id: result.id, rival: room.rival, ...highlights, cards: player.played, score: player.roundPoints, first: room.winner === me,
+    id: result.id, rival: room.rival, week: room.week, ...highlights, cards: player.played, score: player.roundPoints, first: room.winner === me,
   }, today())
   try {
     localStorage.setItem(key, JSON.stringify(p))
@@ -77,12 +77,27 @@ function report(item, room, me) {
     ${item.records.length ? `<div>${item.records.map(esc).join(' · ')}</div>` : ''}</section>`
 }
 
-const canStart = (room) => !room || (room.phase === 'result' && room.rival != null)
+const canStart = (room) => !room || (room.phase === 'result' && (room.rival != null || room.week != null))
 export function canRace(index, room) {
   return canStart(room) && Number.isInteger(index) && index >= 0 && index < standing(load().xp).level
 }
 
-function rosterPage(p, level, room) {
+export function weeklyRace(week, room) {
+  if (canStart(room) && standing(load().xp).level >= 2 && week === weekFor(today())) return { week }
+}
+
+function weeklyCard(p, week, room) {
+  const [a, b] = pairForWeek(week).map(index => rivals[index])
+  const result = p.weekly?.week === week ? p.weekly : null
+  const status = result ? `${result.won ? 'Won! · ' : ''}Best score: ${result.best}` : 'Empty your Dogpile first'
+  return `<section class="weekly"><h3>Weekly Double <span>New pair Mondays</span></h3>
+    <div class="roster-row"><div>${dog(a.avatar)}${dog(b.avatar)}</div>
+      <div>${a.name} &amp; ${b.name}<small>${status}</small></div>
+      ${canStart(room) ? button(`weekly:${week}`, 'Race!', 'quick', `Race ${a.name} and ${b.name}`) : ''}
+    </div></section>`
+}
+
+function rosterPage(p, level, room, day) {
   const rows = rivals.map(({ name, avatar, tip }, i) => {
     const locked = i >= level
     const medal = p.medals.includes(i)
@@ -92,7 +107,8 @@ function rosterPage(p, level, room) {
       <span>${end}</span></div>`
   }).join('')
   const full = p.medals.length === rivals.length
-  return `<section class="roster"><h3>Rival races <span>${p.medals.length}/${rivals.length} medals</span></h3>
+  return `${level >= 2 ? weeklyCard(p, weekFor(day), room) : ''}
+    <section class="roster"><h3>Duels <span>${p.medals.length}/${rivals.length} medals</span></h3>
     <p>${full ? 'You beat every rival!' : 'Empty your Dogpile first for a medal.'}</p>${rows}</section>
     ${canStart(room) ? '' : '<p class="park-note">Race rivals from the main menu.</p>'}`
 }
@@ -144,7 +160,7 @@ export function leaguePage(room, me, roster) {
         ${button('league', 'My progress', `plain${roster ? '' : ' active'}`)}
         ${button('roster', icon('paw') + ' Race rivals', `plain${roster ? ' active' : ''}`)}
       </div>
-      ${roster ? rosterPage(p, rank.level, room) : `
+      ${roster ? rosterPage(p, rank.level, room, day) : `
       ${report(item, room, me)}
       <section><h3>Daily quests <span>${done ? 'All done!' : `+${trickXP} XP each`}</span></h3>${rows}</section>
       ${canStart(room) ? suggestedRace(p, rank.level) : ''}

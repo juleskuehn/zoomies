@@ -20,6 +20,7 @@ export type Round = {
   score: number
   first: boolean
   rival?: number
+  week?: number
   bestRun: number
   openings: number
   tens: number
@@ -30,6 +31,8 @@ export type Round = {
 // A calendar day, not a 24-hour timer. DST and the user's UTC offset don't move midnight.
 export const today = (date = new Date()) =>
   Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86400000
+// Monday local midnight. Day zero was a Thursday.
+export const weekFor = (day: number) => Math.floor((day + 3) / 7)
 export const trickXP = 15
 const tricks = [
   [
@@ -72,6 +75,7 @@ export type Progress = {
   tens: number
   openings: number
   medals: number[]
+  weekly?: { week: number; best: number; won: boolean }
   bestRun: number
   bestScore: number | null
   day: number
@@ -118,7 +122,17 @@ export function finishRound(p: Progress, round: Round, day: number) {
   if (p.bestScore !== null && round.score > p.bestScore) records.push(`Best score: ${round.score}`)
   p.bestScore = Math.max(p.bestScore ?? round.score, round.score)
   p.bestRun = Math.max(p.bestRun, round.bestRun)
-  const medal = round.first && round.rival != null && !p.medals.includes(round.rival)
+  // A race resumed next week still earns regular XP but cannot set a
+  // record against a different pair. Keep first out separate from score.
+  if (round.week === weekFor(day)) {
+    const old = p.weekly?.week === round.week ? p.weekly : undefined
+    const won = round.first || !!old?.won
+    const best = Math.max(old?.best ?? round.score, round.score)
+    p.weekly = { week: round.week, best, won }
+    if (round.first && !old?.won) records.unshift('Weekly Double won!')
+    else if (old && best > old.best) records.unshift(`Weekly best: ${best}`)
+  }
+  const medal = round.week == null && round.first && round.rival != null && !p.medals.includes(round.rival)
   if (medal) p.medals.push(round.rival!)
   p.rounds++
   if (round.first) p.firsts++

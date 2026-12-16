@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { today, standing, goals, finishRound, emptyProgress, type Round } from '../shared/progress.js'
+import { today, weekFor, standing, goals, finishRound, emptyProgress, type Round } from '../shared/progress.js'
 
 const deal: Round = { id: '1', cards: 13, score: 7, first: false, bestRun: 2, openings: 1, tens: 1, fetch: 5 }
 
@@ -82,4 +82,22 @@ test('permanent skill patches grow after level six, survive midnight and never a
   assert.equal(p.stacks, 6)
   assert.equal(p.tens, 2)
   assert.equal(p.openings, 2)
+})
+
+test('Monday rotates visitors, not duel medals or regular XP; old races cannot replace this week', () => {
+  const p = emptyProgress()
+  const day = today(new Date(2026, 11, 14))
+  const week = weekFor(day)
+  assert.equal(weekFor(day - 1), week - 1)
+  assert.equal(weekFor(day + 6), week)
+  const first = finishRound(p, { ...deal, week, score: -3 }, day)
+  assert.equal(first.xp, finishRound(emptyProgress(), { ...deal, score: -3 }, day).xp)
+  assert.deepEqual(p.weekly, { week, best: -3, won: false })
+  finishRound(p, { ...deal, week, id: '2', first: true }, day + 1)
+  finishRound(p, { ...deal, week, id: '3', score: 10 }, day + 6)
+  assert.deepEqual(p.weekly, { week, best: 10, won: true })
+  finishRound(p, { ...deal, week: week + 1, id: '4' }, day + 7)
+  finishRound(p, { ...deal, week, id: '5', first: true }, day + 7)
+  assert.deepEqual(p.weekly, { week: week + 1, best: 7, won: false })
+  assert.deepEqual(p.medals, [])
 })

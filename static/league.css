@@ -128,6 +128,11 @@ dialog .panel:has(.park-page) {
 .next-race small { display: block; color: #175347; font-size: .75em; }
 .next-race .back { rotate: 180deg; margin-left: auto; }
 .park-page .levels .icon { width: .82em; }
+.weekly { background: #dcf4e8; border-radius: 8px; padding: 10px; }
+.weekly .roster-row { padding-bottom: 0; min-height: 0; gap: 6px; }
+.weekly .roster-row > div:first-child { display: flex; }
+.weekly .dog + .dog { margin-left: -14px; margin-top: 9px; }
+.weekly .roster-row small { color: #175347; }
 .roster p { color: #795639; margin-bottom: 6px; }
 .roster-row {
   display: grid;

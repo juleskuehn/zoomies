@@ -13,7 +13,9 @@ npm start
 
 Open http://localhost:8080. Set `PORT` to change the port. For two players use independent browser windows or a phone and laptop. Pick **Host a game**, then add bots or invite friends by QR code or link. Tap the QR code to enlarge it, or tap the game code to copy it. **Join a game** accepts pasted codes and lists open games. Uncheck **Show in Open games** to hide a game from that list. New players get a suggested nickname from a list reserved for humans. Guests can change their dog and nickname before taking a seat. The profile in the upper left edits the nickname and portrait. The speaker button toggles audio and haptics together. Vibration depends on browser/device support; iOS Safari generally does not offer the Vibration API.
 
-**Play solo** defaults to one local round against two Relaxed bots. It remembers the last bot count and difficulty, but resets the length to one round each time. Hosts can choose the same settings, with three rounds initially selected. No game messages go to the server. Multiplayer settings are remembered separately. For a guided hand, open **? → Try a practice hand**.
+**Play solo** defaults to one local round against two Relaxed bots. It remembers the last bot count and difficulty, but resets the length to one round each time. Hosts can choose the same settings, with three rounds initially selected. No game messages go to the server. Multiplayer settings are remembered separately.
+
+**Learn to play** is optional on the main menu and in Play solo for newcomers. Returning players can open **? → Practice hand** or **? → Guided race** directly. Practice shows how combining two Stacks gets a card out of the Dogpile and how to keep flipping Fetch. In a guided race, everyone starts with five Dogpile cards. **Ask Bean** pauses both opponents. Play any legal move, flip Fetch or tap Resume to continue. Only the full game after **Play Relaxed** counts towards Park League.
 
 **Park League → Race rivals** offers six one-on-one duels. Empty your Dogpile first to collect a medal. Level two also opens **Weekly Double**, a race against two visiting rivals. Your best score and first-out win stay on this device until the pair changes on Monday. Only duels award medals.
 
@@ -21,7 +23,7 @@ Open http://localhost:8080. Set `PORT` to change the port. For two players use i
 
 **Daily Dash** in Park League is a 12-card time trial. Choose Normal (3 Stacks, 4 targets) or Hard (5 Stacks, 8 targets) before the first move. Each level keeps a separate daily best on this device. After finishing, use **Challenge a friend** to send this deal and your pace. The URL fragment holds only the deal version, day, mode and split times. No account or leaderboard. Old challenges don’t overwrite today’s record.
 
-On HTTPS or localhost the app supports home-screen installation. On iPhone use Safari → Share → Add to Home Screen; in Chrome on Android use the browser menu → Install app / Add to Home screen. After the first complete download, **Play solo** and the practice hand both work offline. A same-tab reload restores a local championship with active play paused. Leaving clears that game; this is session recovery, not a permanent save. **Host a game** and **Join a game** require the server, even if you only add bots to a created room. Use a stable address for installation; a temporary tunnel can expire.
+On HTTPS or localhost the app supports home-screen installation. On iPhone use Safari → Share → Add to Home Screen; in Chrome on Android use the browser menu → Install app / Add to Home screen. After the first complete download, **Play solo** and both lessons work offline. A same-tab reload restores a local championship with active play paused. Leaving clears that game; this is session recovery, not a permanent save. **Host a game** and **Join a game** require the server, even if you only add bots to a created room. Use a stable address for installation; a temporary tunnel can expire.
 
 ### Docker and phone testing
 
@@ -78,6 +80,7 @@ CHROMIUM=/usr/bin/chromium python tests/championship.py
 CHROMIUM=/usr/bin/chromium python tests/offline.py
 CHROMIUM=/usr/bin/chromium python tests/league.py
 CHROMIUM=/usr/bin/chromium python tests/tricks.py
+CHROMIUM=/usr/bin/chromium python tests/guided.py
 CHROMIUM=/usr/bin/chromium python tests/shuffle.py
 CHROMIUM=/usr/bin/chromium python tests/refill.py
 CHROMIUM=/usr/bin/chromium python tests/dash.py

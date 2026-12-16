@@ -38,9 +38,17 @@ Everything in the [playtest log](#playtest-log) is implemented, **not** validate
 
 ## Feedback loop
 
-Try one lesson-free race with a new player, a few Maple rematches, a full online Bowl and a shared Dash on two devices. Ask what they noticed without pointing it out first. Record confusion and repeat plays here, not personal data. Before release run `npm test`, the relevant Playwright scripts in the README and a cached solo launch. Bump the shell on client changes.
+Let a new player pick their own route from the home screen, a few Maple rematches, a full online Bowl and a shared Dash on two devices. Ask what they noticed without pointing it out first. Record confusion and repeat plays here, not personal data. Before release run `npm test`, the relevant Playwright scripts in the README and a cached solo launch. Bump the shell on client changes.
 
 ## Playtest log
+
+### Coach Bean — ready for a first-time player
+
+Let someone who has never played choose what to do. On a fresh profile, **Learn to play** appears on Home and in Play solo. It retires after either lesson, a first-out finish or three scored rounds. No interruptions after a loss. For return visits use **? → Practice hand** or **? → Guided race**. Neither changes XP, patches, quests, duel medals, normal hints or the saved solo settings.
+
+- **Practice:** Before the 5 lands on the 6, ask “What will happen to the 8?” Check that they connect a taller Stack to a smaller Dogpile, not a new pile they must clear. Check manual refill separately. The first Fetch flip is deliberately unplayable; the second scores and opens a finish. Can they tell flipping apart from scoring?
+- **Guided race:** Two Relaxed opponents, five Dogpile cards each, a planned opening and shuffled remainder. Try an alternative to Bean’s suggestion. Tap **Ask Bean**, or wait about 5½ seconds. Both opponents wait until a move, flip or Resume. Does the player notice they can keep playing during the pause? Do they recognize the opportunity to stack without a script?
+- **Play Relaxed:** A full scoring round with two opponents. Look for an unprompted Stack combination and repeated Fetch use. Ask whether the four-second reaction window and 7–11 seconds between bot actions feel comfortable or too quiet. Separate understanding from liking the pace. Keep suggestions inside the lessons; see [the graveyard](graveyard.md).
 
 ### Loose Leash — ready for ears
 
@@ -60,7 +68,7 @@ When a friend joins, tap the paw by their name. A greeting travels between the d
 
 ### Stack tricks — ready for beginners
 
-From Help → Moving cards between Stacks, or Park League → Stacker, choose **Try 3 Stack puzzles**. No clock, center or XP. Learn to go out by stacking, then by refilling, then by choosing the right order on five Stacks. The last puzzle deliberately lets you make a legal move that leaves you stuck. Is Undo enough to see why the 8 should move before the 7? Try auto-fill both ways, then a real race against Maple. Watch whether the lesson transfers without more explanation.
+From Help, or Park League → Stacker, choose **Try 3 Stack puzzles**. No clock, center or XP. Learn to go out by stacking, then by refilling, then by choosing the right order on five Stacks. The last puzzle deliberately lets you make a legal move that leaves you stuck. Is Undo enough to see why the 8 should move before the 7? Try auto-fill both ways, then a real race against Maple. Watch whether the lesson transfers without more explanation.
 
 ### Weekly Double — ready for repeat visits
 

@@ -1,3 +1,4 @@
+import { Hand, emptyLanes } from './shared/engine.js'
 import { Board } from './board.js'
 import { button, sound, dog } from './ui.js'
 
@@ -67,6 +68,60 @@ export function practice(main, { avatar, effects }) {
       return
     }
     step++
+    show({ who: player.id, kind: op, card, src, dst, losers: [] })
+  }
+  show()
+  return board
+}
+
+// No scripted solution: the same Hand as a live round decides every drop.
+// A bad first choice in the last deal is legal, so give the player an Undo.
+const tricks = [
+  { stacks: [6, 29, 33], reserve: [24, 15], tip: 'Play your Dogpile onto a Stack. Count down and switch symbols.' },
+  { stacks: [3, 34, 29], reserve: [6, 17], tip: 'Move one Stack onto another to make room for a refill.' },
+  { stacks: [8, 17, 26, 34, 14], reserve: [37, 28, 19, 21], tip: 'Empty your Dogpile. Which Stack should move first?' },
+]
+
+export function stackTricks(main, profile, level) {
+  const deal = tricks[level]
+  let hand = new Hand([...deal.reserve], deal.stacks.map(c => [c]), [])
+  const player = { id: 'tricks', played: 0 }
+  const table = { lanes: emptyLanes(), delay: 0, players: [player] }
+  const board = new Board(main, play, player.id, { ...profile, count: hand.count, hints: false })
+  const guide = document.createElement('section')
+  guide.className = 'trick-guide'
+  main.append(guide)
+  const history = []
+  function show(event) {
+    board.update(table, hand.view(), event)
+    if (!hand.reserve.length) {
+      main.querySelector('.table').inert = true
+      const next = level + 1
+      guide.innerHTML = `<h2>${next === tricks.length ? 'Three tricks mastered!' : 'Dogpile empty!'}</h2>
+        <p>Not a single card to the center.</p>
+        ${next < tricks.length ? button('tricks:' + next, 'Next puzzle', 'primary') : button('home', 'Back to menu', 'primary')}`
+      sound('win')
+      return
+    }
+    const open = hand.stacks.some(s => !s.length)
+    const blocked = hand.options(table.lanes).next().done
+    const tip = blocked ? 'No moves left. Undo and try the 8 first.' : open ? 'Tap an empty Stack to refill it.' :
+      !history.length ? deal.tip : 'Keep going! Empty your Dogpile.'
+    guide.innerHTML = `<strong>Stack tricks · ${level + 1} / ${tricks.length}</strong>
+      <p role="status">${tip}</p>${button('undo', 'Undo')}`
+    const undo = guide.querySelector('button')
+    undo.disabled = !history.length
+    undo.onclick = () => {
+      board.reset()
+      hand = history.pop()
+      show()
+    }
+  }
+  function play(op, { src, dst, card } = {}) {
+    if (op !== 'move') return
+    const prior = new Hand([...hand.reserve], hand.stacks.map(s => [...s]), [])
+    if (dst >= hand.count || !hand.move(src, dst, table.lanes, board.autoFill)) return board.reset()
+    history.push(prior)
     show({ who: player.id, kind: op, card, src, dst, losers: [] })
   }
   show()

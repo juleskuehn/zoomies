@@ -54,3 +54,7 @@ Park League → My progress → tap a patch. Try earning Bronze Stacker in a due
 ### Lobby paw-fives — ready for game night
 
 When a friend joins, tap the paw by their name. A greeting travels between the dogs, or appears on the recipient for reduced motion. No sound, chat or notifications. Four seconds between sends per person, independent of post-game paw-fives. Is the paw understandable without a label? Does anyone think it means Ready?
+
+### Stack tricks — ready for beginners
+
+From Help → Moving cards between Stacks, or Park League → Stacker, choose **Try 3 Stack puzzles**. No clock, center or XP. Learn to go out by stacking, then by refilling, then by choosing the right order on five Stacks. The last puzzle deliberately lets you make a legal move that leaves you stuck. Is Undo enough to see why the 8 should move before the 7? Try auto-fill both ways, then a real race against Maple. Watch whether the lesson transfers without more explanation.

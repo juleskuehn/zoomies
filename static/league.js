@@ -106,7 +106,7 @@ function suggestedRace(p, level) {
   return button(`race:${index}`, `${dog(avatar)}<span>Race ${name}<small>${tip}</small></span>${icon('back')}`, 'next-race')
 }
 
-function patchShelf(skills, total) {
+function patchShelf(skills, total, practice) {
   const buttons = skills.map(({ key, icon: shape, name, count, tier, target, text }, i) => {
     const status = tier ? tiers[tier - 1] + ' ' + name : name
     const hint = `${status} · ${text} ${target ? `${count}/${target} for ${tiers[tier]}` : 'Gold earned!'}`
@@ -115,7 +115,8 @@ function patchShelf(skills, total) {
   }).join('')
   return `<section class="skills"><h3>Skill patches <span>${total}</span></h3>
     <div class="skill-grid">${buttons}</div>
-    <p aria-live="polite">${skills[0].text}</p></section>`
+    <p aria-live="polite">${skills[0].text}</p>
+    ${practice ? button('tricks:0', 'Try 3 Stack puzzles', 'plain tricks-link') : ''}</section>`
 }
 
 export function leaguePage(room, me, roster) {
@@ -148,7 +149,7 @@ export function leaguePage(room, me, roster) {
       <section><h3>Daily quests <span>${done ? 'All done!' : `+${trickXP} XP each`}</span></h3>${rows}</section>
       ${canStart(room) ? suggestedRace(p, rank.level) : ''}
       ${!room ? dashLink() : ''}
-      ${patchShelf(skills, total)}
+      ${patchShelf(skills, total, !room)}
       <section><h3>Your stats</h3>
         <div class="park-stats">${[['Score', p.bestScore ?? '–'], ['Streak', p.bestRun], ['First out', p.firsts], ['Rounds', p.rounds]]
           .map(([key, n]) => `<span><b>${n}</b>${key}</span>`).join('')}</div>

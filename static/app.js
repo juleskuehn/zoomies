@@ -5,7 +5,7 @@ import { leagueButton, leaguePage, roundReward, canRace } from './league.js'
 import { Board } from './board.js'
 import { parseChallenge } from './shared/dash.js'
 import { dash } from './dash.js'
-import { practice } from './practice.js'
+import { practice, stackTricks } from './practice.js'
 import { renderScores, pawFive } from './results.js'
 
 const main = document.querySelector('main'),
@@ -233,9 +233,9 @@ function header() {
         }</nav>`) +
     `<nav>${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', 'How to play')}</nav>`
 }
-function openScreen(next, hard = false) {
+function openScreen(next, variant = false) {
   if (next !== 'result' && main.inert) lockResults(false)
-  const changed = screen !== next || next === 'dash'
+  const changed = screen !== next || next === 'dash' || next === 'tricks'
   if (changed) {
     dialog.close()
     board?.destroy()
@@ -248,8 +248,13 @@ function openScreen(next, hard = false) {
   syncMusic()
   document.body.className = screen === 'practice' ? 'play practice' : screen === 'paused' ? 'play' : screen
   if (screen === 'dash') {
+    const hard = variant
     document.body.className = hard ? 'play dash hard' : 'play dash'
     board = dash(main, profile, popup, hard, friend)
+  }
+  if (screen === 'tricks') {
+    document.body.className = 'play tricks'
+    board = stackTricks(main, profile, variant)
   }
   if (screen === 'practice' && changed) board = practice(main, profile)
   header()
@@ -384,6 +389,10 @@ dialog.addEventListener('close', () => {
   if (screen === 'dash' && main.querySelector('.table')?.inert) openScreen('home')
 })
 function help() {
+  if (screen === 'tricks') return popup(`<h2>Stack tricks</h2>
+    <p>Empty your Dogpile using only the Stacks. Play one lower and switch between bones and paws.</p>
+    <p>Move a Stack’s last card to make space. Refill from your Dogpile.</p>
+    ${btn('close', 'Got it', 'primary wide')}`)
   if (screen === 'dash') return popup(`<h2>Daily Dash</h2>
     <p>Clear all 12 cards. Match the color and count up by one.</p>
     <p>Hard has 5 Stacks and 8 targets. Each level has its own best time.</p>
@@ -408,6 +417,7 @@ function help() {
       <p>Count <strong>down</strong> by one. Switch between bones and paws.</p>
       <div class="example" aria-hidden="true">${face(7)} → ${face(16)} → ${face(25)}</div>
       <p>Empty Stacks refill from your Dogpile. With auto-fill off, tap an empty Stack or drag the Dogpile card anywhere over Stacks.</p>
+      ${!room && screen !== 'practice' ? btn('tricks:0', 'Try 3 Stack puzzles', 'wide') : ''}
       <h3>Scoring</h3>
       <p>The round ends when someone empties their Dogpile.</p>
       <div class="guide-score">
@@ -538,6 +548,9 @@ document.addEventListener('click', (e) => {
       break
     case 'dash':
       openScreen(op, v === 'hard')
+      break
+    case 'tricks':
+      if (!room) openScreen(op, +v)
       break
     case 'practice':
     case 'browse':

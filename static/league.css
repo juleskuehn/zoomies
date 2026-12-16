@@ -254,3 +254,24 @@ dialog .panel:has(.dash-result) { gap: 8px; }
 .skill-grid .skill .icon { width: .93em; height: .93em; }
 .skill-grid small { color: #57408a; }
 .skills p { margin-top: 7px; text-align: center; line-height: 1.1; font-size: .92em; min-height: 2.2em; color: #63472f; }
+
+.skills .tricks-link { width: 100%; min-height: 40px; font-size: 1em; color: #502fa0; text-decoration: underline; }
+.skills:has(.skill:first-child[aria-pressed=false]) .tricks-link { display: none; }
+.tricks .arena, .tricks .stock { display: none; }
+.trick-guide {
+  position: absolute;
+  top: 28%;
+  transform: translateY(-35%);
+  width: min(88%, 365px);
+  font-size: clamp(22px, 5.4vw, 30px);
+  line-height: 1.06;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--paper);
+}
+.trick-guide strong, .trick-guide h2 { font-weight: normal; font-size: 1.18em; color: var(--yellow); }
+.trick-guide p { margin: 12px auto; }
+.trick-guide button { min-width: 112px; font-size: 25px; min-height: 42px; color: var(--ink); }
+@media (orientation: landscape) and (max-height: 540px) {
+  .trick-guide { top: 50%; transform: translateY(-40%); width: 45%; left: 2%; font-size: clamp(19px, 6dvh, 28px); }
+}

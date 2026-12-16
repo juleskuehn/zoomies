@@ -44,6 +44,21 @@ def play(url):
             # test's already elapsed start, simulating a player rejoining.
             a.reload()
             expect(a.locator(".reserve b")).to_have_text("1")
+            if n == 2:
+                b.emulate_media(reduced_motion='reduce')
+            for page in (a, b):
+                page.evaluate("""() => {
+                  window.banners = []
+                  window.watcher = new MutationObserver(records => {
+                    for (const record of records) for (const el of record.addedNodes) {
+                      if (el.classList?.contains('finish-banner')) {
+                        banners.push([el.textContent.trim(), el.classList.contains('mine'),
+                          !!document.querySelector('main[inert] .table')])
+                      }
+                    }
+                  })
+                  watcher.observe(document.querySelector('main'), {childList:true})
+                }""")
             a.locator(".reserve").tap()
             a.locator('[data-dst="5"]').tap()
             for p in (a, b):
@@ -52,6 +67,16 @@ def play(url):
                 )
                 expect(p.locator(".finish h2")).to_have_text("You win!")
                 expect(p.locator(".award")).to_have_text(["First out", "Top score"])
+            for page in (a, b):
+                seen = page.evaluate('() => { watcher.disconnect(); return banners }')
+                if page == a:
+                    assert seen == [['First out!', True, True]], seen
+                elif n == 2:
+                    assert not seen, seen
+                    page.emulate_media(reduced_motion='no-preference')
+                else:
+                    assert seen == [['Biscuit finished first!', False, True]], seen
+                expect(page.locator('.finish-banner')).to_have_count(0)
             expect(b.locator(".player .my-name")).to_have_text("Marshmallow")
             expect(a.locator('[data-op="lobby"]')).to_have_count(int(n == 5))
             if n == 5:

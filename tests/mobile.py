@@ -388,12 +388,27 @@ with game_server("mobile") as url, sync_playwright() as pw:
         winner.locator(".countdown").wait_for(state="detached")
         expect(winner.locator(".rival.last-card")).to_have_count(1)
         winner.locator(".reserve.last-card").tap()
+        # The celebration now uses most of the existing one-second tap
+        # guard. Sample the scoreboard on insertion, not after a polling wait.
+        winner.evaluate("""() => {
+          window.resultLocked = null
+          const main = document.querySelector('main')
+          const watcher = new MutationObserver(() => {
+            if (main.querySelector('.results')) {
+              window.resultLocked = main.inert && document.querySelector('header').inert
+              watcher.disconnect()
+            }
+          })
+          watcher.observe(main, {childList:true})
+        }""")
         cell(winner, 0).tap()
-        expect(winner.locator(".finish h2")).to_have_text("You win!")
+        winner.locator('.finish-banner.mine').wait_for(state='attached')
         assert winner.locator("main").evaluate("el => el.inert")
         assert winner.locator("header").evaluate("el => el.inert")
         winner.touchscreen.tap(32, 35)
         expect(winner.locator("dialog")).not_to_be_visible()
+        expect(winner.locator(".finish h2")).to_have_text("You win!")
+        assert winner.evaluate('window.resultLocked')
     expect(b.locator(".score-label")).to_have_text("Round scores")
     expect(b.locator(".player .played")).to_have_text(["1 played", "4 played"])
     expect(b.locator(".player .gain")).to_have_text(["+1", "+2"])

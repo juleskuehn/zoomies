@@ -10,6 +10,41 @@ function portrait(p, happy, me, online = p.online) {
     </${tag}>`
 }
 
+// Use the existing one-second tap guard, not a second pause at results.
+// This celebrates an empty Dogpile, not necessarily the highest score.
+export function finishBanner(main, room, me, landing) {
+  const winner = room.players.find(p => p.id === room.winner)
+  if (!winner || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) return 0
+  const mine = winner.id === me
+  const banner = document.createElement('div')
+  banner.className = `finish-banner${mine ? ' mine' : ''}`
+  banner.setAttribute('aria-hidden', 'true')
+  const delay = landing ? 190 : 65
+  const duration = mine ? 760 : 565
+  banner.style.setProperty('--wait', `${delay}ms`)
+  banner.style.setProperty('--time', `${duration}ms`)
+  banner.innerHTML = `<div class="finish-ribbon">
+    ${icon('crown')}${portrait(winner, true, me, false)}
+    <span>${mine ? 'First out!' : `${esc(winner.name)} finished first!`}</span>
+  </div>`
+  main.append(banner)
+  if (mine) {
+    for (let i = 0; i < 14; i++) {
+      const bit = document.createElement('i')
+      bit.innerHTML = icon(i % 2 ? 'bone' : 'paw')
+      banner.prepend(bit)
+      const ray = `rotate(${i * 360 / 14}deg)`
+      bit.animate([
+        { transform: `${ray} translateY(-9vmin) scale(.25)`, opacity: 0 },
+        { opacity: 1, offset: .18 },
+        { opacity: 1, offset: .65 },
+        { transform: `${ray} translateY(-${42 + i % 3 * 6}vmin) rotate(100deg)`, opacity: 0 },
+      ], { duration: 560, delay: delay + 60 + i % 3 * 40, fill: 'both', easing: 'ease-out' })
+    }
+  }
+  return delay + duration
+}
+
 export function pawFive([from, to]) {
   const find = (id) => document.querySelector(`.reaction[data-player="${id}"], .setup [data-seat="${id}"] .dog`)
   const left = find(from), right = find(to)

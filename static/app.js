@@ -7,7 +7,7 @@ import { parseChallenge, dashSeconds } from './shared/dash.js'
 import { dash } from './dash.js'
 import { guided, companionTip } from './guided.js'
 import { coach, speech, practice, stackTricks } from './practice.js'
-import { renderScores, pawFive } from './results.js'
+import { renderScores, pawFive, finishBanner } from './results.js'
 
 const main = document.querySelector('main'),
   bar = document.querySelector('header'),
@@ -198,6 +198,8 @@ function receive(m) {
     }
     const next = room?.paused ? 'paused' : room?.phase || 'home'
     if (next === 'play') playAt = performance.now() + room.delay
+    // Keep the latest Ready/seat update without cutting the celebration short.
+    if (screen === 'finishing' && next === 'result' && room.result.id === previous?.result?.id) return
     // Lock once, including the final flight. Ready updates must not restart it.
     if (next === 'result' && (previous?.phase !== 'result' || previous.round !== room.round)) {
       lockResults(true)
@@ -206,15 +208,16 @@ function receive(m) {
       const landing = board?.update(room, m.hand, m.event)
       soundtrack(null)
       sound('win')
-      if (landing) {
-        // Freeze input, but let the winning card reach its pile before replacing the board.
+      const duration = board?.effects ? finishBanner(main, room, me, landing) : 0
+      if (duration || landing) {
         board.destroy()
         board = null
         screen = 'finishing'
         const finish = () => {
-          if (room === m.room) openScreen(next)
+          if (screen === 'finishing' && room?.result?.id === m.room.result.id) openScreen(next)
         }
-        landing.finished.then(finish, finish)
+        if (duration) setTimeout(finish, duration)
+        else landing.finished.then(finish, finish)
         return
       }
     }

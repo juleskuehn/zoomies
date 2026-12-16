@@ -431,7 +431,7 @@ with game_server("mobile") as url, sync_playwright() as pw:
     expect(a.locator(".welcome")).to_be_visible()
     b.evaluate("sessionStorage.token='expired';sessionStorage.roomCode='ABCDE'")
     b.reload()
-    expect(b.locator("#toast")).to_contain_text("join another")
+    expect(b.locator("#toast")).to_have_text("That game is no longer available.")
     expect(b.locator(".welcome")).to_be_visible()
     assert not errors, errors
     print(

@@ -212,7 +212,7 @@ function receive(m) {
     }
   }
 }
-const levels = ['Easy', 'Medium', 'Hard', 'Relaxed']
+const levels = ['Easy', 'Medium', 'Hard', 'Chill']
 function choices(label, op, list, active, disabled = false) {
   const ids = list === levels ? [RELAXED, 0, 1, 2] : list.keys()
   return `<div class="setting" role="group" aria-label="${label}"><span>${label}</span><div class="levels">${Array.from(ids, i =>
@@ -307,7 +307,7 @@ function openScreen(next, variant = false) {
         ${!full && host ? btn('bot', icon('plus') + 'Add bot', 'empty') : ''}
       </div>
       <div class="settings">
-        ${bots ? choices('Bot difficulty', 'level', levels, room.level, !host) : ''}
+        ${bots ? choices('Bot speed', 'level', levels, room.level, !host) : ''}
         ${choices('Rounds', 'rounds', roundOptions, roundOptions.indexOf(room.rounds), !host)}
         ${host ? `<label class="privacy">
           <input type="checkbox" data-op="privacy" ${room.public ? 'checked' : ''}>Show in Open games

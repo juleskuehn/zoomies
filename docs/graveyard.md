@@ -10,7 +10,7 @@ Read this before turning [playbook](playbook.md) ideas into work. These are play
 ## Keep out of normal rounds
 
 - **More hints / a Helpful tier.** The current optional three-second glow is about right. No escalating timers, arrows, auto-advice or extra hint levels in normal play. Teach with pauses and a friendly character *inside* guided play instead.
-- **Dynamic setup commentary.** Concern about clutter, not a request for more copy. No paragraph changing with each opponent count. A small invitation for newcomers is fine. Two Relaxed opponents are the introduction; one rival isn't necessarily simpler (five Stacks, fewer center options).
+- **Dynamic setup commentary.** Concern about clutter, not a request for more copy. No paragraph changing with each opponent count. A small invitation for newcomers is fine. Two Chill opponents are the introduction; one rival isn't necessarily simpler (five Stacks, fewer center options).
 - **Automatic hand reflow.** Keep the existing single-row hand, including five-Stack duels. Test real landscape phones before proposing layout changes.
 
 ## Teaching notes from the dog park

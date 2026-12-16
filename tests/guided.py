@@ -137,4 +137,4 @@ with game_server() as url, sync_playwright() as pw:
         learn(browser, url, False, 320, 568)
         learn(browser, url, True, 568, 320)
         browser.close()
-print('Coach, manual refill, paused bots, unscripted plays and Relaxed handoff passed')
+print('Coach, manual refill, paused bots, unscripted plays and Chill handoff passed')

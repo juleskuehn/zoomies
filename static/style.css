@@ -504,7 +504,7 @@ h1 img + img {
 .settings { display: grid; gap: 9px; }
 .setting {
   display: grid;
-  grid-template-columns: 1fr 2fr;
+  grid-template-columns: 4.1em 1fr;
   gap: 6px;
   align-items: center;
   font-size: clamp(20px, 5.7vw, 24px);
@@ -524,8 +524,9 @@ h1 img + img {
   padding-inline: 1px;
   font-size: clamp(18px, 5.6vw, 23px);
 }
-.setting .levels:has(:nth-child(4)) button { flex: 1 0 auto; font-size: clamp(17px, 5vw, 22px); }
-@media (max-width: 369px) {
+dialog .panel:has(.solo-title), .panel.setup { width: min(92vw, 460px); }
+.setting .levels:has(:nth-child(4)) button { flex: 1 0 auto; font-size: clamp(19px, 5vw, 22px); }
+@media (max-width: 419px) {
   .setting:has(.levels :nth-child(4)) { grid-template-columns: 1fr; text-align: center; gap: 2px; }
   .setup .setting:has(.levels :nth-child(4)) > span { display: none; }
 }

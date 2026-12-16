@@ -24,7 +24,7 @@ with sync_playwright() as pw:
         page.goto(url)
         page.wait_for_function('!!navigator.serviceWorker.controller && sessionStorage.token')
         tap(page, 'quick')
-        expect(page.locator('.levels .active')).to_have_text(['2', 'Relaxed', '1'])
+        expect(page.locator('.levels .active')).to_have_text(['2', 'Chill', '1'])
         tap(page, 'soloRounds:1')
         tap(page, 'bots:0')
         tap(page, 'difficulty:2')

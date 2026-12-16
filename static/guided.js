@@ -95,7 +95,7 @@ export function guided(main, profile) {
     const points = player.hand.played
     guide.innerHTML = `${coach}<h2>${won ? 'Dogpile empty!' : 'Practice complete'}</h2>
       <p>${points} ${points === 1 ? 'card' : 'cards'} to the center. Ready for a full race?</p>
-      ${button('relaxed', 'Play Relaxed', 'primary')}${button('home', 'Back to menu', 'plain')}`
+      ${button('relaxed', 'Play a Chill round', 'primary')}${button('home', 'Back to menu', 'plain')}`
     if (won) sound('win')
   }
   player.receive = message => {

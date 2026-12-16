@@ -1,0 +1,102 @@
+"""Exercise the real Web Audio tracker and its menu-only lifecycle."""
+import os
+from playwright.sync_api import sync_playwright
+from browser_server import game_server
+
+
+def check(browser, url):
+    page = browser.new_page(is_mobile=True, has_touch=True, viewport={'width':390, 'height':844})
+    errors = []
+    page.on('pageerror', lambda error: errors.append(str(error)))
+    page.set_default_timeout(4500)
+    # Count only the tracker samples, not taps or the paper noise for card plays.
+    page.add_init_script('''
+      window.notes = 0; window.buffers = new Set();
+      const start = AudioBufferSourceNode.prototype.start;
+      AudioBufferSourceNode.prototype.start = function (...args) {
+        if (this.buffer?.sampleRate === 24000) {
+          notes++; buffers.add(this.buffer);
+        }
+        return start.apply(this, args);
+      };
+    ''')
+    page.goto(url)
+    page.locator('h1').tap()  # WebKit activation
+    page.wait_for_function('buffers.size === 6')
+
+    def playing():
+        before = page.evaluate('notes')
+        page.wait_for_function(f'notes > {before}')
+        assert page.evaluate('buffers.size') == 6
+
+    def silent():
+        before = page.evaluate('notes')
+        page.wait_for_timeout(450)
+        assert page.evaluate('notes') == before
+
+    def tap(op):
+        page.locator(f'[data-op="{op}"]').tap()
+
+    page.evaluate("""() => {
+      Object.defineProperty(document, 'hidden', {value:true, configurable:true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    }""")
+    silent()
+    page.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+    playing()
+    tap('sound')
+    silent()
+    tap('sound')
+    playing()
+    tap('browse')
+    silent()
+    tap('home')
+    playing()
+    tap('quick')
+    tap('deal')
+    page.locator('.table').wait_for()
+    silent()
+    # Advance the scheduler on a controlled clock. A tempo change alters the
+    # distance between rows without rewinding the tune or retuning the samples.
+    page.evaluate('''async () => {
+      const {Tracker} = await import('/static/music.js');
+      const ctx = new OfflineAudioContext(1, 44100, 44100);
+      const tracker = new Tracker(ctx);
+      const played = [], rates = [];
+      const create = ctx.createBufferSource.bind(ctx);
+      ctx.createBufferSource = () => {
+        const source = create();
+        rates.push(source);
+        return source;
+      };
+      const play = tracker.play.bind(tracker);
+      tracker.play = (note, ...rest) => {
+        played.push([tracker.pass, tracker.row, note.voice]);
+        if (tracker.next < 1) play(note, ...rest);
+      };
+      tracker.start();
+      clearInterval(tracker.timer);
+      const initial = tracker.next;
+      tracker.setTempo(250);
+      tracker.schedule(initial);
+      if (Math.abs(tracker.next - initial - .24) > 1e-6 || tracker.row !== 3) throw Error('tempo');
+      tracker.schedule(tracker.next);
+      const bass = rates.filter(s => s.buffer === tracker.samples.bass.buffer);
+      if (bass.length !== 2 || bass[0].playbackRate.value !== bass[1].playbackRate.value) throw Error('pitch');
+      tracker.setTempo(210);
+      for (let i=5; i<256; ++i) tracker.schedule(tracker.next);
+      if (tracker.row || tracker.pass) throw Error('loop');
+      const counts = [0,1,2,3].map(i=>played.filter(([pass])=>pass===i).length);
+      if (counts.join() !== '186,164,143,116') throw Error('arrangement '+counts);
+      const audio = (await ctx.startRendering()).getChannelData(0);
+      const peak = audio.reduce((p,s)=>Math.max(p,Math.abs(s)),0);
+      if (!(peak > .002 && peak < .15)) throw Error('output level '+peak);
+    }''')
+    assert not errors, errors
+    print(browser.browser_type.name, 'menu music, mute, gameplay silence, tempo and variations passed')
+    browser.close()
+
+
+with game_server() as url, sync_playwright() as pw:
+    check(pw.chromium.launch(executable_path=os.getenv('CHROMIUM', '/usr/bin/chromium')), url)
+    check(pw.webkit.launch(), url)

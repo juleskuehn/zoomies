@@ -1,3 +1,4 @@
+import { Tracker } from './music.js'
 import { color, rank } from './shared/engine.js'
 export { color, rank }
 const shapes = {
@@ -40,14 +41,35 @@ export const colors = ['Red', 'Yellow', 'Blue', 'Green']
 export const face = (c) => `<div class="face c${color(c)}"><b>${rank(c)}</b>${symbol(c)}</div>`
 export const cardName = (c) => `${colors[color(c)]} ${rank(c)}`
 let ctx
+function ensureAudio() {
+  if (!ctx) {
+    ctx = new AudioContext()
+    ctx.addEventListener('statechange', updatePlayer)
+  }
+}
 export function unlock() {
   if (localStorage.mute || !window.AudioContext) return
-  ctx ||= new AudioContext()
+  ensureAudio()
   // WebKit can also interrupt an already-running context on backgrounding.
   if (ctx.state === 'suspended' || ctx.state === 'interrupted') {
     ctx.resume().catch(() => {}) // Retry on the next user gesture if activation was denied.
   }
 }
+
+// The effects and tracker share the same mobile audio unlock.
+let music, onMenu
+function updatePlayer() {
+  if (onMenu && !localStorage.mute && ctx?.state === 'running') {
+    music ||= new Tracker(ctx)
+    music.start()
+  } else music?.stop()
+}
+export function menuMusic(visible) {
+  onMenu = visible
+  if (visible && !localStorage.mute && window.AudioContext) ensureAudio()
+  updatePlayer()
+}
+
 // Reuse a short patch of noise. A broad filter keeps the paper unpitched;
 // vary the starting point so repeated draws don't sound identical.
 let paper

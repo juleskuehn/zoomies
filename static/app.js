@@ -1,6 +1,6 @@
 import { roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
-import { button as btn, icon, dog, face, esc, sound, unlock } from './ui.js'
+import { button as btn, icon, dog, face, esc, sound, unlock, menuMusic } from './ui.js'
 import { Board } from './board.js'
 import { practice } from './practice.js'
 import { renderScores, pawFive } from './results.js'
@@ -61,10 +61,18 @@ function lockResults(locked) {
 function pauseInBackground() {
   if (screen === 'play' && room?.solo && (local || ready)) send('pause')
 }
+function syncMusic() {
+  menuMusic(screen === 'home' && !document.hidden)
+}
 document.addEventListener('visibilitychange', () => {
+  syncMusic()
   if (document.hidden) pauseInBackground()
 })
-window.addEventListener('pagehide', pauseInBackground)
+window.addEventListener('pagehide', () => {
+  menuMusic(false)
+  pauseInBackground()
+})
+window.addEventListener('pageshow', syncMusic)
 
 // Only one transport can own the screen. Retire even a pending handshake
 // before dealing locally, and don't reconnect until the player leaves.
@@ -220,6 +228,7 @@ function openScreen(next) {
   }
   if (next === 'paused' && screen !== 'play' && changed) main.replaceChildren()
   screen = next
+  syncMusic()
   document.body.className = screen === 'practice' ? 'play practice' : screen === 'paused' ? 'play' : screen
   if (screen === 'practice' && changed) board = practice(main, profile.avatar)
   header()
@@ -502,6 +511,7 @@ document.addEventListener('click', (e) => {
         unlock()
         sound('click')
       } else localStorage.mute = '1'
+      syncMusic()
       header()
       break
     case 'close':

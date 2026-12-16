@@ -56,6 +56,9 @@ type Receipt = {
   total: number
   levelUp: boolean
   medal: boolean
+  day: number
+  before: number[]
+  after: number[]
   records: string[]
   completed: string[]
 }
@@ -91,7 +94,9 @@ export function finishRound(p: Progress, round: Round, day: number) {
   if (medal) p.medals.push(round.rival!)
   p.rounds++
   if (round.first) p.firsts++
-  p.counts = goals(p, day).map(({ key, count, goal, text }, i) => {
+  const quests = goals(p, day)
+  const before = quests.map(q => q.count)
+  p.counts = quests.map(({ key, count, goal, text }, i) => {
     const value = Number(round[key])
     // The middle challenge is a single-round personal target, not a total.
     const next = Math.min(goal, i === 1 ? Math.max(value, count) : count + value)
@@ -102,7 +107,10 @@ export function finishRound(p: Progress, round: Round, day: number) {
   const xp = round.cards + Math.max(0, round.score) + (round.first ? 5 : 0) + trickXP * completed.length
   const levelUp = standing(p.xp).level < standing(p.xp + xp).level
   p.xp += xp
-  const receipt = { id: round.id, xp, total: p.xp, records, completed, levelUp, medal }
+  const receipt = {
+    id: round.id, xp, total: p.xp, records, completed, levelUp, medal,
+    day, before, after: p.counts,
+  }
   p.recent = [receipt, ...p.recent.slice(0, 31)]
   return receipt
 }

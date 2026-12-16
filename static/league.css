@@ -53,8 +53,8 @@ button.plain.park-reward {
 .park-reward .patch { background: #1e6352; color: var(--yellow); }
 @media (prefers-reduced-motion: no-preference) {
   .park-reward .patch { animation: patch-drop .45s .28s backwards; }
-  .park-page .xp-track > span { transform-origin: left; animation: fill-xp .5s ease-out; }
-  @keyframes fill-xp { from { transform: scaleX(0); } }
+  .trick .xp-track > span { transform-origin: left; animation: fill-xp .55s .12s ease-out backwards; }
+  @keyframes fill-xp { from { transform: scaleX(var(--from)); } }
   @keyframes patch-drop { from { transform: translateY(-12px) rotate(-20deg); opacity: 0; } 75% { transform: translateY(3px); } }
 }
 dialog .panel:has(.park-page) {
@@ -112,6 +112,18 @@ dialog .panel:has(.park-page) {
 .park-stats b { font-size: 1.55em; font-weight: normal; display: block; }
 .park-note { font-size: .9em; color: #785638; text-align: center; line-height: 1.06; }
 .park-report { color: #11573d; font-size: .96em; }
+.next-race {
+  --fill: #a0f4ca;
+  --shade: #49c695;
+  justify-content: flex-start;
+  gap: 10px;
+  font-size: 1.2em;
+  text-align: left;
+  padding: 6px 10px 10px;
+}
+.next-race .dog { width: 1.68em; }
+.next-race small { display: block; color: #175347; font-size: .75em; }
+.next-race .back { rotate: 180deg; margin-left: auto; }
 .park-page .levels .icon { width: .82em; }
 .roster p { color: #795639; margin-bottom: 6px; }
 .roster-row {

@@ -17,6 +17,7 @@ def race(browser, url, width, height):
     page.goto(url)
     tap(page, 'league')
     expect(page.locator('.trick')).to_have_count(3)
+    expect(page.locator('.next-race')).to_contain_text('Race Maple')
     page.locator('dialog [data-op=roster]').tap()
     expect(page.locator('.roster-row.locked')).to_have_count(5)
     expect(page.locator('.roster-row button')).to_have_count(1)
@@ -53,8 +54,8 @@ def race(browser, url, width, height):
     tap(page, 'leave')
     tap(page, 'leaveNow')
     tap(page, 'league')
-    page.locator('dialog [data-op=roster]').tap()
-    tap(page, 'race:1')
+    expect(page.locator('.next-race')).to_contain_text('Race Rusty')
+    page.locator('.next-race').tap()
     expect(page.locator('.rival-tag')).to_contain_text('Rusty')
     assert not errors, errors
     page.close()

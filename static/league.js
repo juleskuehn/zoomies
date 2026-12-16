@@ -1,4 +1,4 @@
-import { emptyProgress, finishRound, goals, standing, today, trickXP } from './shared/progress.js'
+import { emptyProgress, finishRound, goals, daily, standing, today, trickXP } from './shared/progress.js'
 import { dashLink } from './dash.js'
 import { rivals } from './shared/rivals.js'
 import { button, icon, dog, esc } from './ui.js'
@@ -15,11 +15,32 @@ function load() {
 }
 
 const badge = (level) => `<span class="patch" aria-label="Level ${level}">${level}</span>`
-const bar = (percent) => `<span class="xp-track"><span style="width:${percent}%"></span></span>`
+const bar = (percent, from = percent) => `<span class="xp-track"><span style="width:${percent}%;--from:${percent ? from / percent : 1}"></span></span>`
 export function leagueButton() {
   const p = load(), rank = standing(p.xp)
   return button('league', `${badge(rank.level)}<span>Park League${bar(rank.percent)}</span>
     <small>${p.xp} XP</small>${icon('back')}`, 'park-link')
+}
+
+// Prefer a new medal, then the closest quest advanced by this particular
+// round. A restored result may belong to yesterday or a previous version.
+function headline(item, rival, title) {
+  if (item.medal) return `${rivals[rival].name} medal!`
+  if (item.levelUp) return `${rivals[standing(item.total).level - 1].name} unlocked!`
+  if (item.completed.length) {
+    if (item.after?.every((count, i) => count === daily(item.day)[i].goal)) return 'All quests done!'
+    return item.completed.length === 1 ? 'Quest complete!' : `${item.completed.length} quests done!`
+  }
+  if (item.records.length) return item.records[0]
+  if (item.after) {
+    const advanced = daily(item.day).map(({ goal, key }, i) => ({
+      goal, key, count: item.after[i], gain: item.after[i] - item.before[i],
+    })).filter(q => q.gain > 0)
+    const q = advanced.sort((a, b) => b.count / b.goal - a.count / a.goal)[0]
+    const labels = { cards: 'Cards', openings: 'Piles started', fetch: 'Fetch cards', bestRun: 'Streak', score: 'Points', tens: '10s played' }
+    if (q) return `${labels[q.key]}: ${q.count}/${q.goal}`
+  }
+  return title
 }
 
 // Mount once, outside the scoreboard (Ready messages and podium tabs repaint it).
@@ -36,15 +57,11 @@ export function roundReward(room, me) {
     localStorage.setItem(key, JSON.stringify(p))
   } catch { return '<small class="park-note">Storage full · Progress not saved</small>' }
   const { level, title } = standing(item.total)
-  const note = item.medal ? `${rivals[room.rival].name} medal!` :
-    item.levelUp ? `${rivals[level - 1].name} unlocked!` : item.completed.length ?
-    `${item.completed.length} daily trick${item.completed.length > 1 ? 's' : ''} done!` :
-    item.records[0] || (highlights.bestRun >= 2 ? `Best streak: ${highlights.bestRun}` : title)
+  const note = headline(item, room.rival, title)
   return button('league', `${badge(level)}<span>${esc(note)}</span><b>+${item.xp} XP</b>${icon('back')}`, 'plain park-reward')
 }
 
-function report(p, room, me) {
-  const item = p.recent.find((r) => r.id === room?.result?.id)
+function report(item, room, me) {
   if (!item) return ''
   const player = room.players.find((q) => q.id === me)
   const parts = [`${player.played} from cards`, `${Math.max(0, player.roundPoints)} from score`]
@@ -71,17 +88,33 @@ function rosterPage(p, level, room) {
       ${dog(avatar)}<div>${name} ${medal ? `<span aria-label="Medal earned">${icon('crown')}</span>` : ''}<small>${tip}</small></div>
       <span>${end}</span></div>`
   }).join('')
+  const full = p.medals.length === rivals.length
   return `<section class="roster"><h3>Rival races <span>${p.medals.length}/${rivals.length} medals</span></h3>
-    <p>Empty your Dogpile first to win a medal.</p>${rows}</section>
+    <p>${full ? 'You beat every rival!' : 'Empty your Dogpile first to win a medal.'}</p>${rows}</section>
     ${canStart(room) ? '' : '<p class="park-note">Start a race from the main menu.</p>'}`
+}
+
+function suggestedRace(p, level) {
+  // Only recommend already unlocked dogs. After a sweep, offer a rematch.
+  const missing = rivals.findIndex((_, i) => i < level && !p.medals.includes(i))
+  const index = missing === -1 ? level - 1 : missing
+  const { avatar, name } = rivals[index]
+  const tip = missing === -1 ? 'Play again for XP' : 'Empty your Dogpile first for a medal'
+  return button(`race:${index}`, `${dog(avatar)}<span>Race ${name}<small>${tip}</small></span>${icon('back')}`, 'next-race')
 }
 
 export function leaguePage(room, me, roster) {
   const p = load(), rank = standing(p.xp)
-  const tricks = goals(p, today()).map(({ text, icon: shape, count, goal }) => {
-    const done = count === goal
-    return `<div class="trick${done ? ' done' : ''}">${icon(done ? 'check' : shape)}
-      <span>${text}${bar(count / goal * 100)}</span><span>${count}/${goal}</span></div>`
+  const day = today()
+  const item = p.recent.find(r => r.id === room?.result?.id)
+  const quests = goals(p, day)
+  const done = quests.every(q => q.count === q.goal)
+  const rows = quests.map(({ text, icon: shape, count, goal }, i) => {
+    const from = item?.day === day && item.after[i] === count ? item.before[i] : count
+    const complete = count === goal
+    const counter = complete && from < goal ? `+${trickXP} XP` : `${count}/${goal}`
+    return `<div class="trick${complete ? ' done' : ''}">${icon(complete ? 'check' : shape)}
+      <span>${text}${bar(count / goal * 100, from / goal * 100)}</span><span>${counter}</span></div>`
   }).join('')
   return `<h2>Park League</h2>
     <div class="park-page">
@@ -94,8 +127,9 @@ export function leaguePage(room, me, roster) {
         ${button('roster', icon('paw') + ' Race rivals', `plain${roster ? ' active' : ''}`)}
       </div>
       ${roster ? rosterPage(p, rank.level, room) : `
-      ${report(p, room, me)}
-      <section><h3>Daily tricks <span>+${trickXP} XP each</span></h3>${tricks}</section>
+      ${report(item, room, me)}
+      <section><h3>Daily quests <span>${done ? 'All done!' : `+${trickXP} XP each`}</span></h3>${rows}</section>
+      ${canStart(room) ? suggestedRace(p, rank.level) : ''}
       ${!room ? dashLink() : ''}
       <section><h3>Personal bests</h3>
         <div class="park-stats">${[['Score', p.bestScore ?? '–'], ['Streak', p.bestRun], ['First out', p.firsts], ['Rounds', p.rounds]]

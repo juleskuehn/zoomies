@@ -55,3 +55,17 @@ test('medals require first out in a dedicated race, not a high score or an ordin
   assert(!finishRound(p, { ...deal, id: '4', first: true, rival: 0 }, 0).medal)
   assert.deepEqual(p.medals, [0])
 })
+
+test('each result retains its own daily quest gains across a replay and midnight', () => {
+  const p = emptyProgress()
+  const first = finishRound(p, deal, 0)
+  const next = finishRound(p, { ...deal, id: '2', first: true }, 0)
+  assert.deepEqual(first.before, [0, 0, 0])
+  assert.deepEqual(first.after, [13, 2, 0])
+  assert.deepEqual(next.before, first.after)
+  assert.deepEqual(next.after, [25, 2, 1])
+  const morning = finishRound(p, { ...deal, id: '3' }, 1)
+  assert.deepEqual(morning.before, [0, 0, 0])
+  assert.deepEqual(finishRound(p, deal, 1), first)
+  assert.equal(p.rounds, 3)
+})

@@ -1,5 +1,7 @@
 # Zoomies playbook
 
+Read [the graveyard and design decisions](graveyard.md) before selecting new work.
+
 A living backlog for future sessions. **Build one experiment per commit.** Move shipped ideas into the playtest log with a way to try them, what could go wrong and a question for real players. The goal is to hear “one more?” around a table, not to maximize time spent in menus.
 
 ## Design boundaries

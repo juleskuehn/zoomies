@@ -528,7 +528,7 @@ test('runs use accepted center plays, include the winning card, and reset on a r
   assert(last && 'event' in last && last.event?.kind === 'move')
   assert.equal(last.event.run, 2)
   const result = r.result!
-  assert.deepEqual(result.highlights[a.id], { bestRun: 2, fetch: 1, openings: 1, tens: 1 })
+  assert.deepEqual(result.highlights[a.id], { bestRun: 2, fetch: 1, openings: 1, tens: 1, stacks: 1 })
   assert.equal(a.score, 3)
   r.sync()
   assert.equal(r.view().result!.id, result.id)
@@ -615,4 +615,28 @@ test('all four decks can be blocked even with every Fetch card available', () =>
   assert.equal(r.phase, 'result')
   assert.equal(r.winner, null)
   assert(r.players.every(p => p.score === -20 && p.crowns === 0))
+})
+
+
+test('skill patches count only successful combinations, not refills or shuttling', () => {
+  for (const auto of [false, true]) {
+    const { a, r } = game()
+    r.begin()
+    a.hand = new Hand([8, 1, 22], [[5], [16], [13], [36], [0]], [])
+    r.move(a, 0, 1, 5, 0, auto)
+    assert.equal(a.highlights.stacks, 1)
+    r.move(a, 1, 3, 5, 0, auto) // move the top of a pair
+    if (!auto) r.move(a, 5, 0, 22, 0, auto)
+    r.move(a, 5, 2, 1, 0, auto) // not one lower
+    assert.equal(a.highlights.stacks, 1)
+    r.move(a, 0, 2, 22, 0, auto)
+    assert.equal(a.highlights.stacks, 2)
+    a.hand.reserve = [2]
+    r.move(a, 5, 2, 2, 0, auto) // wrong suit
+    assert.equal(a.highlights.stacks, 2)
+    a.hand.reserve = [11]
+    r.move(a, 5, 2, 11, 0, auto)
+    assert.equal(r.result!.highlights[a.id].stacks, 3)
+    assert.equal(a.hand.played, 0)
+  }
 })

@@ -219,3 +219,38 @@ dialog .panel:has(.dash-result) { gap: 8px; }
   .dash-result { font-size: 34px; }
   .dash-result small { font-size: 19px; }
 }
+
+/* A collection, not another row of tasks on the table. */
+.skill-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; }
+.skill-grid .skill {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 5px 0;
+  border: 2px solid transparent;
+  background: #fae9bd;
+  font-size: 1em;
+  border-radius: 8px;
+  --cloth: #eed8a8;
+  --stitch: #866344;
+}
+.skill-grid .skill[aria-pressed=true] { border-color: #72549d; background: #f1dfff; }
+.skill-grid .tier-1 { --cloth: #ffa86e; --stitch: #703517; }
+.skill-grid .tier-2 { --cloth: #cce1fc; --stitch: #304e77; }
+.skill-grid .tier-3 { --cloth: var(--yellow); --stitch: #794005; }
+.skill-grid .skill span {
+  display: grid;
+  place-items: center;
+  width: 1.85em;
+  aspect-ratio: 1;
+  background: var(--cloth);
+  color: var(--stitch);
+  outline: 2px dashed currentColor;
+  outline-offset: -4px;
+  border-radius: 50%;
+  box-shadow: 0 2px currentColor;
+  margin: 0 0 3px;
+}
+.skill-grid .skill .icon { width: .93em; height: .93em; }
+.skill-grid small { color: #57408a; }
+.skills p { margin-top: 7px; text-align: center; line-height: 1.1; font-size: .92em; min-height: 2.2em; color: #63472f; }

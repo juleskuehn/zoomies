@@ -1,4 +1,4 @@
-import { emptyProgress, finishRound, goals, daily, standing, today, trickXP } from './shared/progress.js'
+import { emptyProgress, finishRound, goals, daily, standing, today, trickXP, patches, tiers } from './shared/progress.js'
 import { dashLink } from './dash.js'
 import { rivals } from './shared/rivals.js'
 import { button, icon, dog, esc } from './ui.js'
@@ -27,6 +27,7 @@ export function leagueButton() {
 function headline(item, rival, title) {
   if (item.medal) return `${rivals[rival].name} medal!`
   if (item.levelUp) return `${rivals[standing(item.total).level - 1].name} unlocked!`
+  if (item.patches?.length) return item.patches[0] + '!'
   if (item.completed.length) {
     if (item.after?.every((count, i) => count === daily(item.day)[i].goal)) return 'All quests done!'
     return item.completed.length === 1 ? 'Quest complete!' : `${item.completed.length} quests done!`
@@ -72,6 +73,7 @@ function report(item, room, me) {
     ${parts.join(' · ')}
     ${item.medal ? `<div>${icon('crown')} ${rivals[room.rival].name} medal earned!</div>` : ''}
     ${item.levelUp ? `<div>${icon('paw')} ${rivals[standing(item.total).level - 1].name} unlocked!</div>` : ''}
+    ${item.patches?.map(name => `<div>${icon('stack')} ${esc(name)} patch!</div>`).join('') || ''}
     ${item.records.length ? `<div>${item.records.map(esc).join(' · ')}</div>` : ''}</section>`
 }
 
@@ -104,8 +106,22 @@ function suggestedRace(p, level) {
   return button(`race:${index}`, `${dog(avatar)}<span>Race ${name}<small>${tip}</small></span>${icon('back')}`, 'next-race')
 }
 
+function patchShelf(skills, total) {
+  const buttons = skills.map(({ key, icon: shape, name, count, tier, target, text }, i) => {
+    const status = tier ? tiers[tier - 1] + ' ' + name : name
+    const hint = `${status} · ${text} ${target ? `${count}/${target} for ${tiers[tier]}` : 'Gold earned!'}`
+    return `<button class="plain skill tier-${tier}" data-op="skill" aria-pressed="${!i}" aria-label="${hint}" data-tip="${hint}">
+      <span>${icon(shape)}</span>${name}<small>${target ? `${count}/${target}` : 'Gold!'}</small></button>`
+  }).join('')
+  return `<section class="skills"><h3>Skill patches <span>${total}</span></h3>
+    <div class="skill-grid">${buttons}</div>
+    <p aria-live="polite">${skills[0].text}</p></section>`
+}
+
 export function leaguePage(room, me, roster) {
   const p = load(), rank = standing(p.xp)
+  const skills = patches(p)
+  const total = `${skills.reduce((n, s) => n + s.tier, 0)}/${skills.length * tiers.length}`
   const day = today()
   const item = p.recent.find(r => r.id === room?.result?.id)
   const quests = goals(p, day)
@@ -121,7 +137,7 @@ export function leaguePage(room, me, roster) {
     <div class="park-page">
       <div class="rank-card">${badge(rank.level)}<div>
         <h3>${rank.title}<span>${p.xp} XP</span></h3>${bar(rank.percent)}
-        ${rank.next ? `${rank.next.xp - p.xp} XP to race ${rivals[rank.level].name}` : 'Top level!'}</div>
+        ${rank.next ? `${rank.next.xp - p.xp} XP to race ${rivals[rank.level].name}` : `${total} skill patches`}</div>
       </div>
       <div class="levels" role="group" aria-label="Park League">
         ${button('league', 'My progress', `plain${roster ? '' : ' active'}`)}
@@ -132,6 +148,7 @@ export function leaguePage(room, me, roster) {
       <section><h3>Daily quests <span>${done ? 'All done!' : `+${trickXP} XP each`}</span></h3>${rows}</section>
       ${canStart(room) ? suggestedRace(p, rank.level) : ''}
       ${!room ? dashLink() : ''}
+      ${patchShelf(skills, total)}
       <section><h3>Your stats</h3>
         <div class="park-stats">${[['Score', p.bestScore ?? '–'], ['Streak', p.bestRun], ['First out', p.firsts], ['Rounds', p.rounds]]
           .map(([key, n]) => `<span><b>${n}</b>${key}</span>`).join('')}</div>

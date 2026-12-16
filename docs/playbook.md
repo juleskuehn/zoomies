@@ -46,3 +46,7 @@ Play a solo round with sound on. Listen for the change when **any** Dogpile hits
 ### Daily Dash friend races — ready for two phones
 
 Finish either Dash and tap **Challenge a friend**. Open the link on a second device, play, then **Send my time** back. Watch the friend counter between plays and compare your time at the same card. Does this make a rematch more tempting than just sending a screenshot? Try it again tomorrow. The original deal stays playable without replacing a different day's best. A shared time is a friendly claim, not proof. Don't attach XP or rankings to it.
+
+### Skill patches — ready for long-term play
+
+Park League → My progress → tap a patch. Try earning Bronze Stacker in a duel, with and without auto-fill. Count a Dogpile card on a nonempty Stack or the last card of one Stack onto another. Sliding a top card back and forth or refilling a vacancy doesn't count. Firsts and personal bests carry over. Totals for combinations, 1s and 10s start with this release. Watch whether the first bronze feels attainable, especially for people who lose. Revisit gold streak after human testing. Patches award no XP and do not change card speed, opponents or rules.

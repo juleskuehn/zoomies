@@ -41,7 +41,7 @@ type GameEvent =
   | { kind: 'shuffle' }
   | { kind: 'draw'; who: string }
   | { kind: 'move'; who: string; src: number; dst: number; card: number; losers: string[]; run: number }
-const newHighlights = () => ({ bestRun: 0, openings: 0, tens: 0, fetch: 0 })
+const newHighlights = () => ({ bestRun: 0, openings: 0, tens: 0, fetch: 0, stacks: 0 })
 type Result = {
   id: string
   highlights: Record<string, ReturnType<typeof newHighlights>>
@@ -449,6 +449,7 @@ export class Room {
   move(p: Player, src: number, dst: number, card: number, version: number, autoFill = true) {
     const reach = p.intent
     p.intent = p.drag = null
+    const clearedStack = isSource(src, p.hand.count) && p.hand.stacks[src]?.length === 1
     // An opening is an allocation, never a contest. Resolve stale cells at commit.
     if (isDestination(dst, p.hand.count) && dst >= p.hand.count && inRange(card, 0, 39) && rank(card) === 1) {
       dst = nearestFree(this.lanes, dst, p.hand.count)
@@ -480,6 +481,12 @@ export class Room {
     }
     this.stall = this.clock() + STALL_SECONDS
     if (dst >= p.hand.count) p.scored(this.clock(), src, card)
+    // Only count a Dogpile card on another card, or clearing the last
+    // card from a Stack onto another. Not a refill or shuttling one back.
+    else if (p.hand.stacks[dst].length > 1 &&
+      (src === p.hand.count || (src < p.hand.count && clearedStack))) {
+      p.highlights.stacks = (p.highlights.stacks ?? 0) + 1
+    }
     if (!p.hand.reserve.length) this.finish(p.id)
     this.sync({ kind: 'move', who: p.id, card, src, dst, losers, run: dst >= p.hand.count ? p.run : 0 })
   }

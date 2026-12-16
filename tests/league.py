@@ -31,6 +31,7 @@ def race(browser, url, width, height):
       const { emptyProgress } = await import('/static/shared/progress.js')
       const p = emptyProgress()
       p.xp = 43
+      p.openings = 9
       localStorage['zoomies.park.v1'] = JSON.stringify(p)
       const r = JSON.parse(sessionStorage['zoomies.quick.v1'])
       r.players[0].hand.reserve = [0]
@@ -47,6 +48,11 @@ def race(browser, url, width, height):
     expect(page.locator('.park-reward')).to_contain_text('Maple medal!')
     tap(page, 'league')
     expect(page.locator('.park-report')).to_contain_text('Rusty unlocked!')
+    expect(page.locator('.park-report')).to_contain_text('Bronze Starter patch!')
+    expect(page.locator('.skill')).to_have_count(6)
+    page.locator('.skill.tier-1').tap()
+    expect(page.locator('.skills p')).to_contain_text('10/50 for Silver')
+    assert page.locator('.park-page').evaluate('el => el.scrollWidth <= el.clientWidth')
     page.locator('dialog [data-op=roster]').tap()
     expect(page.locator('.roster-row button')).to_have_count(2)
     expect(page.locator('.roster-row .crown')).to_have_count(1)

@@ -24,6 +24,7 @@ export type Round = {
   openings: number
   tens: number
   fetch: number
+  stacks?: number
 }
 
 // A calendar day, not a 24-hour timer. DST and the user's UTC offset don't move midnight.
@@ -61,11 +62,15 @@ type Receipt = {
   after: number[]
   records: string[]
   completed: string[]
+  patches?: string[]
 }
 export type Progress = {
   xp: number
   rounds: number
   firsts: number
+  stacks: number
+  tens: number
+  openings: number
   medals: number[]
   bestRun: number
   bestScore: number | null
@@ -74,10 +79,29 @@ export type Progress = {
   recent: Receipt[]
 }
 export function emptyProgress(): Progress {
-  return { xp: 0, rounds: 0, firsts: 0, medals: [], bestRun: 0, bestScore: null, day: -1, counts: [], recent: [] }
+  return { xp: 0, rounds: 0, firsts: 0, stacks: 0, tens: 0, openings: 0, medals: [], bestRun: 0, bestScore: null, day: -1, counts: [], recent: [] }
 }
 export function goals(p: Progress, day: number) {
   return daily(day).map((goal, i) => ({ ...goal, count: p.day === day ? p.counts[i] : 0 }))
+}
+
+// Each patch has three permanent tiers. Existing bests/firsts count immediately;
+// new lifetime totals begin with the first round that records them.
+export const tiers = ['Bronze', 'Silver', 'Gold']
+const skills = [
+  { key: 'stacks', name: 'Stacker', icon: 'stack', goals: [3, 30, 100], text: 'Clear a Stack onto another, or play your Dogpile onto a card.' },
+  { key: 'bestRun', name: 'Rocket', icon: 'bolt', goals: [4, 7, 10], text: 'Make a streak in the center.' },
+  { key: 'tens', name: 'Closer', icon: 'lock', goals: [5, 25, 75], text: 'Play 10s in the center.' },
+  { key: 'openings', name: 'Starter', icon: 'plus', goals: [10, 50, 150], text: 'Start piles with 1s.' },
+  { key: 'bestScore', name: 'Top dog', icon: 'bone', goals: [15, 22, 30], text: 'Score points in one round.' },
+  { key: 'firsts', name: 'Sprinter', icon: 'crown', goals: [3, 15, 50], text: 'Empty your Dogpile first.' },
+] as const
+export function patches(p: Progress) {
+  return skills.map(skill => {
+    const count = Math.max(0, p[skill.key] ?? 0)
+    const tier = skill.goals.filter(target => target <= count).length
+    return { ...skill, count, tier, target: skill.goals[tier] }
+  })
 }
 
 // Called only at the finish line. A result may be delivered repeatedly (Ready,
@@ -85,6 +109,10 @@ export function goals(p: Progress, day: number) {
 export function finishRound(p: Progress, round: Round, day: number) {
   const existing = p.recent.find((item) => item.id === round.id)
   if (existing) return existing
+  const previous = patches(p)
+  p.stacks = (p.stacks ?? 0) + (round.stacks ?? 0)
+  p.tens = (p.tens ?? 0) + round.tens
+  p.openings = (p.openings ?? 0) + round.openings
   const records = [], completed: string[] = []
   if (round.bestRun > p.bestRun && round.bestRun >= 2) records.push(`Best streak: ${round.bestRun}`)
   if (p.bestScore !== null && round.score > p.bestScore) records.push(`Best score: ${round.score}`)
@@ -107,7 +135,10 @@ export function finishRound(p: Progress, round: Round, day: number) {
   const xp = round.cards + Math.max(0, round.score) + (round.first ? 5 : 0) + trickXP * completed.length
   const levelUp = standing(p.xp).level < standing(p.xp + xp).level
   p.xp += xp
+  const earned = patches(p).filter((s, i) => s.tier > previous[i].tier)
+    .map(s => `${tiers[s.tier - 1]} ${s.name}`)
   const receipt = {
+    patches: earned,
     id: round.id, xp, total: p.xp, records, completed, levelUp, medal,
     day, before, after: p.counts,
   }

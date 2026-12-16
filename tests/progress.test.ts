@@ -69,3 +69,17 @@ test('each result retains its own daily quest gains across a replay and midnight
   assert.deepEqual(finishRound(p, deal, 1), first)
   assert.equal(p.rounds, 3)
 })
+
+test('permanent skill patches grow after level six, survive midnight and never award XP twice', () => {
+  const p = { ...emptyProgress(), bestScore: 22, xp: 850 }
+  const first = finishRound(p, { ...deal, stacks: 3, bestRun: 5 }, 0)
+  assert.deepEqual(first.patches, ['Bronze Stacker', 'Bronze Rocket'])
+  assert.equal(p.xp, 850 + first.xp)
+  assert.equal(finishRound(p, deal, 1), first)
+  assert.equal(p.stacks, 3)
+  const next = finishRound(p, { ...deal, id: 'new', stacks: 3, score: 30 }, 1)
+  assert.deepEqual(next.patches, ['Gold Top dog'])
+  assert.equal(p.stacks, 6)
+  assert.equal(p.tens, 2)
+  assert.equal(p.openings, 2)
+})

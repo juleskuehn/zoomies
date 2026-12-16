@@ -539,6 +539,10 @@ document.addEventListener('click', (e) => {
     case 'home':
       openScreen(op)
       break
+    case 'skill':
+      for (const skill of b.parentElement.children) skill.setAttribute('aria-pressed', skill === b)
+      b.closest('.skills').querySelector('p').textContent = b.dataset.tip
+      break
     case 'league':
     case 'roster':
       popup(leaguePage(room, me, op === 'roster'))

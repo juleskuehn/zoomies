@@ -12,43 +12,50 @@ def run(browser, url):
     page.goto(url)
     page.locator('.park-link').tap()
     page.locator('.dash-link').tap()
-    expect(page.locator('.dash-hud time')).to_have_text('0.00s')
-    page.evaluate('document.fonts.ready')
-    for w, h in [(320, 568), (390, 844), (740, 370), (1440, 900)]:
-        page.set_viewport_size({'width': w, 'height': h})
-        page.wait_for_timeout(80)
-        page.evaluate('''() => {
-            const nodes = [...document.querySelectorAll('.dash-hud, .face, header button')]
-            const rects = nodes.map(n => n.getBoundingClientRect())
-            for(const [i, a] of rects.entries()) {
-                if(a.top<0 || a.left<0 || a.right>innerWidth || a.bottom>innerHeight)throw Error('offscreen')
-                for(const b of rects.slice(i+1)) {
-                    if(a.left<b.right && b.left<a.right && a.top<b.bottom && b.top<a.bottom)throw Error('overlap '+innerWidth)
+    for hard in [False, True]:
+        if hard:
+            page.locator('[data-op="dash:hard"]').tap()
+            expect(page.locator('.dash-hud small')).not_to_contain_text('Best:')
+        expect(page.locator('.dash-hud time')).to_have_text('0.00s')
+        page.evaluate('document.fonts.ready')
+        for w, h in [(320, 568), (390, 844), (740, 370), (1440, 900)]:
+            page.set_viewport_size({'width': w, 'height': h})
+            page.wait_for_timeout(80)
+            page.evaluate('''() => {
+                const nodes = [...document.querySelectorAll('.dash-hud, .face, header button')]
+                const rects = nodes.map(n => n.getBoundingClientRect())
+                for(const [i, a] of rects.entries()) {
+                    if(a.top<0 || a.left<0 || a.right>innerWidth || a.bottom>innerHeight)throw Error('offscreen')
+                    for(const b of rects.slice(i+1)) {
+                        if(a.left<b.right && b.left<a.right && a.top<b.bottom && b.top<a.bottom)throw Error('overlap '+innerWidth)
+                    }
                 }
-            }
-        }''')
-    page.set_viewport_size({'width': 390, 'height': 844})
-    def visible():
-        return page.evaluate('''() => {
-          const cards = s => [...document.querySelectorAll(s)].slice(0,4).map(el=> {
-            const c = el.querySelector('.face')
-            return c && Number(c.className.match(/c([0-3])/)[1])*10 + Number(c.querySelector('b').textContent)
-          })
-          return [cards('.stacks .slot'), cards('.lane')]
-        }''')
-    initial = visible()
-    for i in range(12):
-        stacks, lanes = visible()
-        src, dst = next((s, lanes.index(card-1)) for s, card in enumerate(stacks) if card and card-1 in lanes)
-        page.locator('.stacks .slot').nth(src).tap()
-        page.locator('.lane').nth(dst).tap()
-        expect(page.locator('.dash-hud span')).to_have_text(f'{i+1} / 12')
-    expect(page.locator('dialog h2')).to_have_text('Dash complete!')
-    saved = page.evaluate("JSON.parse(localStorage['zoomies.dash.v1'])")
-    assert len(saved['splits']) == 12 and saved['splits'][0] == 0 < saved['splits'][-1]
-    assert not page.evaluate("localStorage['zoomies.park.v1']")
-    page.locator('dialog [data-op=dash]').tap()
-    assert visible() == initial
+            }''')
+        page.set_viewport_size({'width': 390, 'height': 844})
+        def visible():
+            return page.evaluate('''() => {
+              const cards = s => [...document.querySelectorAll(s)].filter(el=>el.offsetWidth>0).map(el=> {
+                const c = el.querySelector('.face')
+                return c && Number(c.className.match(/c([0-3])/)[1])*10 + Number(c.querySelector('b').textContent)
+              })
+              return [cards('.stacks .slot'), cards('.lane')]
+            }''')
+        initial = visible()
+        assert list(map(len, initial)) == ([5, 8] if hard else [3, 4])
+        for i in range(12):
+            stacks, lanes = visible()
+            src, dst = next((s, lanes.index(card-1)) for s, card in enumerate(stacks) if card and card-1 in lanes)
+            page.locator('.stacks .slot').nth(src).tap()
+            page.locator('.lane').nth(dst).tap()
+            expect(page.locator('.dash-hud span')).to_have_text(f'{i+1} / 12')
+        expect(page.locator('dialog h2')).to_have_text('Dash complete!')
+        key = 'zoomies.dash.hard.v1' if hard else 'zoomies.dash.v1'
+        saved = page.evaluate("key => JSON.parse(localStorage[key])", key)
+        assert len(saved['splits']) == 12 and saved['splits'][0] == 0 < saved['splits'][-1]
+        assert not page.evaluate("localStorage['zoomies.park.v1']")
+        page.locator('dialog [data-op^=dash]').tap()
+        expect(page.locator('.dash-hud small')).to_contain_text('Best:')
+        assert visible() == initial
     page.locator('header [data-op=home]').tap()
     page.reload()
     page.locator('.park-link').tap()

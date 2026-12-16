@@ -143,7 +143,7 @@ export class Board {
     this.main = main
     this.ctrl = new AbortController()
     this.hints = new Map()
-    main.innerHTML = `<section class="table${count === 5 ? ' duel' : ''}"><div class="arena"><div class="rivals"></div>
+    main.innerHTML = `<section class="table${count === 5 && !centerOnly ? ' duel' : ''}"><div class="arena"><div class="rivals"></div>
       <div class="lanes" aria-label="Shared table">${cells.map((i) => `<button class="lane" data-dst="${i + count}"><div class="pile"></div></button>`).join('')}</div></div>
       <div class="hand">
         <button class="slot reserve" data-src="${count}"></button>

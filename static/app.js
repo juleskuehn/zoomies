@@ -219,7 +219,7 @@ function header() {
         }</nav>`) +
     `<nav>${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', 'How to play')}</nav>`
 }
-function openScreen(next) {
+function openScreen(next, hard = false) {
   if (next !== 'result' && main.inert) lockResults(false)
   const changed = screen !== next || next === 'dash'
   if (changed) {
@@ -233,8 +233,8 @@ function openScreen(next) {
   syncMusic()
   document.body.className = screen === 'practice' ? 'play practice' : screen === 'paused' ? 'play' : screen
   if (screen === 'dash') {
-    document.body.className = 'play dash'
-    board = dash(main, profile, popup)
+    document.body.className = hard ? 'play dash hard' : 'play dash'
+    board = dash(main, profile, popup, hard)
   }
   if (screen === 'practice' && changed) board = practice(main, profile)
   header()
@@ -366,7 +366,8 @@ dialog.addEventListener('close', () => {
 function help() {
   if (screen === 'dash') return popup(`<h2>Daily Dash</h2>
     <p>Clear all 12 cards. Match the color and count up by one.</p>
-    <p>Your first move starts the clock. Replay to beat your best time today.</p>
+    <p>Hard has 5 Stacks and 8 targets. Each level has its own best time.</p>
+    <p>Your first move starts the clock.</p>
     ${btn('close', 'Got it', 'primary wide')}`)
   popup(`<h2>How to play</h2>
     <div class="guide" tabindex="0" role="region" aria-label="Game rules">
@@ -490,6 +491,8 @@ document.addEventListener('click', (e) => {
   }
   switch (op) {
     case 'dash':
+      openScreen(op, v === 'hard')
+      break
     case 'practice':
     case 'browse':
     case 'home':

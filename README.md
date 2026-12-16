@@ -15,6 +15,8 @@ Open http://localhost:8080. Set `PORT` to change the port. For two players use i
 
 **Play solo** defaults to one local round against three medium bots. It remembers the last bot count and difficulty, but resets the length to one round each time. Hosts can choose the same settings, with three rounds initially selected. No game messages go to the server. Tap the same spot twice to use the last settings. Multiplayer settings are remembered separately. For a guided hand, open **? → Try a practice hand**.
 
+**Daily Dash** in Park League is a 12-card time trial. Choose Normal (3 Stacks, 4 targets) or Hard (5 Stacks, 8 targets) before the first move. Each level keeps a separate daily best on this device.
+
 On HTTPS or localhost the app supports home-screen installation. On iPhone use Safari → Share → Add to Home Screen; in Chrome on Android use the browser menu → Install app / Add to Home screen. After the first complete download, **Play solo** and the practice hand both work offline. A same-tab reload restores a local championship with active play paused. Leaving clears that game; this is session recovery, not a permanent save. **Host a game** and **Join a game** require the server, even if you only add bots to a created room. Use a stable address for installation; a temporary tunnel can expire.
 
 ### Docker and phone testing
@@ -70,6 +72,10 @@ CHROMIUM=/usr/bin/chromium python tests/invitations.py
 CHROMIUM=/usr/bin/chromium python tests/mobile.py
 CHROMIUM=/usr/bin/chromium python tests/championship.py
 CHROMIUM=/usr/bin/chromium python tests/offline.py
+CHROMIUM=/usr/bin/chromium python tests/league.py
+CHROMIUM=/usr/bin/chromium python tests/shuffle.py
+CHROMIUM=/usr/bin/chromium python tests/refill.py
+CHROMIUM=/usr/bin/chromium python tests/dash.py
 # With the normal server running (override TEST_URL to change the address):
 CHROMIUM=/usr/bin/chromium python tests/layout.py
 ```

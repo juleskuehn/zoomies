@@ -1,11 +1,10 @@
 import { Board } from './board.js'
 import { button, icon, sound } from './ui.js'
 import { today } from './shared/progress.js'
-import { dashDeal, challengeHash, parseChallenge } from './shared/dash.js'
+import { dashDeal, challengeHash, parseChallenge, dashTime, dashSeconds as seconds } from './shared/dash.js'
 import { RUN_MS } from './shared/game.js'
 
 const key = hard => hard ? 'zoomies.dash.hard.v1' : 'zoomies.dash.v1'
-const seconds = ms => `${(Math.round(ms / 10) / 100).toFixed(2)}s`
 function best(day, hard) {
   try {
     const save = JSON.parse(localStorage.getItem(key(hard)))
@@ -61,13 +60,13 @@ export function dash(main, profile, finish, hard, friend) {
       }, 50)
     }
     const elapsed = now - start
-    const diff = ghost ? elapsed - ghost[splits.length] : 0
+    const diff = ghost ? dashTime(elapsed) - dashTime(ghost[splits.length]) : 0
     splits.push(elapsed)
     run = now - last < RUN_MS ? run + 1 : 1
     last = now
     board.update(table, hand.view(), { kind: 'move', who: 'dash', src, dst, card, run, losers: [] })
     hud.querySelector('span').textContent = `${splits.length} / 12`
-    note.textContent = !ghost ? 'Clear the Stacks' : Math.abs(diff) < 5 ? 'Tied!' :
+    note.textContent = !ghost ? 'Clear the Stacks' : diff === 0 ? 'Tied!' :
       `${seconds(Math.abs(diff))} ${diff < 0 ? 'ahead of' : 'behind'} ${friend ? 'your friend' : 'your best'}`
     if (splits.length < 12) return
     clearInterval(timer)
@@ -75,7 +74,7 @@ export function dash(main, profile, finish, hard, friend) {
     main.querySelector('.table').inert = true
     sound('win')
     const record = best(day, hard)
-    const faster = !record || elapsed < record.at(-1)
+    const faster = !record || dashTime(elapsed) < dashTime(record.at(-1))
     let caption = record ? `Previous best: ${seconds(record.at(-1))}` : 'Your first time today!'
     if (faster && day === today()) {
       try { localStorage.setItem(key(hard), JSON.stringify({ rules: 2, day, splits })) }
@@ -85,9 +84,8 @@ export function dash(main, profile, finish, hard, friend) {
     // button appears underneath the finger. The clock is already stopped.
     let title = record && faster ? 'New best!' : 'Dash complete!'
     if (friend) {
-      const gap = Math.round(elapsed / 10) - Math.round(ghost.at(-1) / 10)
-      title = gap < 0 ? 'You won!' : gap === 0 ? 'A tie!' : 'So close!'
-      caption = `Friend: ${seconds(ghost.at(-1))}` + (gap ? ` · ${seconds(Math.abs(gap) * 10)} ${gap < 0 ? 'ahead' : 'behind'}` : '')
+      title = diff < 0 ? 'You won!' : diff === 0 ? 'A tie!' : 'So close!'
+      caption = `Friend: ${seconds(ghost.at(-1))}` + (diff ? ` · ${seconds(Math.abs(diff))} ${diff < 0 ? 'ahead' : 'behind'}` : '')
     }
     const hash = challengeHash({ day, hard, splits })
     const share = parseChallenge(hash) ? button('challenge', icon('share') + (friend ? 'Send my time' : 'Challenge a friend'), 'plain wide') : ''

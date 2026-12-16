@@ -3,7 +3,7 @@ import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, face, esc, sound, unlock, soundtrack } from './ui.js'
 import { leagueButton, leaguePage, roundReward, canRace, weeklyRace } from './league.js'
 import { Board } from './board.js'
-import { parseChallenge } from './shared/dash.js'
+import { parseChallenge, dashSeconds } from './shared/dash.js'
 import { dash } from './dash.js'
 import { practice, stackTricks } from './practice.js'
 import { renderScores, pawFive } from './results.js'
@@ -480,7 +480,7 @@ async function shareTime(b) {
   const hash = b.dataset.challenge
   const { hard, splits } = parseChallenge(hash)
   const url = location.origin + '/' + hash
-  const text = `Can you beat ${(splits.at(-1) / 1000).toFixed(2)}s in Zoomies Daily Dash${hard ? ' (Hard)' : ''}?`
+  const text = `Can you beat ${dashSeconds(splits.at(-1))} in Zoomies Daily Dash${hard ? ' (Hard)' : ''}?`
   if (navigator.share) {
     try { return await navigator.share({ title: 'Daily Dash', text, url }) }
     catch (e) { if (e.name === 'AbortError') return }

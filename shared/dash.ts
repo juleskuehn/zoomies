@@ -48,11 +48,16 @@ export function dashDeal(day: number, hard = false) {
   return { lanes, hand: new Hand([], mix(stacks), []) }
 }
 
+// Compare what the clock actually shows. Rounding to milliseconds first
+// would turn 2344.9 ms (2.34s) into 2345 ms (2.35s) on the receiving phone.
+export const dashTime = (ms: number) => 10 * Math.round(ms / 10)
+export const dashSeconds = (ms: number) => (dashTime(ms) / 1000).toFixed(2) + 's'
+
 // The fragment never goes to the room server. Version the deal, not just the
 // encoding: if dashDeal changes we must not race against a different puzzle.
 export type Challenge = { day: number, hard: boolean, splits: number[] }
 export function challengeHash({ day, hard, splits }: Challenge) {
-  return `#dash=2${hard ? 'h' : 'n'}${day}.` + splits.slice(1).map(ms => Math.round(ms).toString(36)).join('.')
+  return `#dash=2${hard ? 'h' : 'n'}${day}.` + splits.slice(1).map(ms => Math.floor(ms).toString(36)).join('.')
 }
 export function parseChallenge(hash: string): Challenge | undefined {
   if (hash.length > 90 || !/^#dash=2[hn]\d{5}(?:\.[0-9a-z]{1,6}){11}$/.test(hash)) return

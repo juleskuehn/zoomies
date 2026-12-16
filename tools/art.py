@@ -834,3 +834,62 @@ def app_icons():
 
 
 app_icons()
+
+
+def coach():
+    """Bean is a teacher, not a selectable seat. Keep the glasses legible at 1x."""
+    new(36, 34)
+    white, mint = '#fff9df', '#36debe'
+
+    def patch(x, y, right, bottom, color, bevel=0):
+        for row in range(y, bottom + 1):
+            cut = max(0, bevel - min(row - y, bottom - row))
+            d.line((x + cut, row, right - cut, row), color)
+
+    def pair(x, y, right, bottom, color, bevel=0):
+        patch(x, y, right, bottom, color, bevel)
+        patch(35 - right, y, 35 - x, bottom, color, bevel)
+
+    # Floppy ears and muzzle.
+    pair(0, 5, 13, 23, ink, 4)
+    pair(2, 7, 12, 21, '#692f32', 3)
+    pair(3, 7, 11, 16, '#974232', 2)
+    patch(5, 1, 30, 29, ink, 6)
+    patch(7, 3, 28, 27, '#eb9042', 5)
+    patch(8, 3, 27, 21, '#ffba59', 5)
+    patch(10, 3, 20, 5, '#ffda8f', 1)
+    patch(16, 3, 19, 19, white, 1)
+    patch(14, 11, 21, 22, white, 3)
+    pair(5, 17, 20, 28, ink, 4)
+    pair(7, 17, 20, 26, white, 4)
+    patch(10, 23, 25, 27, white, 1)
+    pair(7, 18, 11, 19, '#ff6064', 1)
+
+    # Round glasses and smile.
+    pair(4, 9, 16, 20, ink, 3)
+    pair(5, 10, 15, 19, mint, 3)
+    pair(6, 11, 14, 18, ink, 2)
+    pair(7, 12, 13, 17, white, 2)
+    pair(10, 12, 12, 16, ink, 1)
+    pair(10, 13, 10, 13, white)
+    pair(7, 10, 9, 10, white)
+    patch(16, 13, 19, 14, ink)
+    patch(14, 17, 21, 20, ink, 1)
+    patch(16, 20, 19, 21, ink)
+    patch(15, 18, 17, 18, '#74647c')
+    patch(17, 21, 18, 23, ink)
+    pair(13, 23, 16, 24, ink, 1)
+    pair(12, 22, 13, 23, ink)
+    patch(15, 24, 20, 28, ink, 1)
+    patch(16, 24, 19, 27, '#ff6064', 1)
+
+    # Bow tie.
+    pair(10, 27, 17, 33, ink, 1)
+    pair(11, 28, 16, 32, mint, 1)
+    pair(13, 30, 16, 30, '#119989')
+    patch(15, 28, 20, 33, ink, 1)
+    patch(16, 29, 19, 32, '#ffcf38', 1)
+    save('coach')
+
+
+coach()

@@ -30,8 +30,12 @@ def learn(browser, url, auto, width, height):
         p.locator('[name="autoFill"]').uncheck()
         p.locator('[name="hints"]').uncheck()
         p.locator('#edit button.primary').tap()
-    tap('help')
-    tap('practice')
+    expect(p.locator('main [data-op=learn]')).to_be_in_viewport(ratio=1)
+    if auto:
+        tap('quick')
+        p.locator('dialog [data-op=learn]').tap()
+    else:
+        p.locator('main [data-op=learn]').tap()
     for _ in range(2):
         check_prompt()
         src(3)
@@ -53,7 +57,7 @@ def learn(browser, url, auto, width, height):
     lane(5)
     src(3)
     lane(5)
-    tap('guided')
+    p.locator('.lesson [data-op=guided]').tap()
     expect(p.locator('.rival')).to_have_count(2)
     check_prompt()
     ask = p.locator('.ask')
@@ -95,6 +99,18 @@ def learn(browser, url, auto, width, height):
         p.locator(f'.lane[aria-label="Blue {rank}"]').tap()
     expect(p.locator('.lesson.done')).to_contain_text('Dogpile empty!')
     assert not p.evaluate("localStorage['zoomies.park.v1'] || sessionStorage['zoomies.quick.v1']")
+    if not auto:
+        p.locator('.lesson [data-op=home]').tap()
+        expect(p.locator('main [data-op=learn]')).to_have_count(0)
+        tap('quick')
+        expect(p.locator('dialog [data-op=learn]')).to_have_count(0)
+        tap('close')
+        tap('help')
+        tap('guided')
+        expect(p.locator('.rival')).to_have_count(2)
+        assert not errors, errors
+        p.close()
+        return
     tap('relaxed')
     expect(p.locator('.coaching-table')).to_have_count(0)
     expect(p.locator('.reserve .count-badge')).to_have_text('10')

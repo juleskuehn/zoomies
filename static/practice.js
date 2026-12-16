@@ -33,6 +33,7 @@ export function practice(main, profile) {
     board.update(table, hand.view(), event)
     if (step === steps.length) {
       main.querySelector('.table').inert = true
+      localStorage.beanLesson = '1'
       guide.classList.add('done')
       guide.innerHTML = `${coach}<h2>Dogpile empty!</h2><p>You scored ${hand.played} points. The cards on your Stacks can stay put.</p>
         ${button('guided', 'Play with Coach Bean', 'primary')}${button('home', 'Back to menu', 'plain')}`

@@ -1,12 +1,12 @@
 import { RELAXED, roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, face, esc, sound, unlock, soundtrack } from './ui.js'
-import { leagueButton, leaguePage, roundReward, canRace, weeklyRace } from './league.js'
+import { newcomer, leagueButton, leaguePage, roundReward, canRace, weeklyRace } from './league.js'
 import { Board } from './board.js'
 import { parseChallenge, dashSeconds } from './shared/dash.js'
 import { dash } from './dash.js'
 import { guided } from './guided.js'
-import { practice, stackTricks } from './practice.js'
+import { coach, practice, stackTricks } from './practice.js'
 import { renderScores, pawFive } from './results.js'
 
 const main = document.querySelector('main'),
@@ -275,7 +275,7 @@ function openScreen(next, variant = false) {
     main.innerHTML = `<section class="welcome${changed ? ' slide-in' : ''}">
       <h1 aria-label="Zoomies"><img alt="Zoomies" draggable="false" src="/static/art/logo.png"><img alt="" draggable="false" src="/static/art/logo-blink.png"></h1>
       <div class="menu">${btn('create', icon('plus') + 'Host a game', 'primary')}${btn('browse', icon('people') + 'Join a game')}${btn('quick', icon('paw') + 'Play solo', 'quick')}</div>
-      ${leagueButton()}
+      ${newcomer() ? `<div class="learn-links">${btn('learn', coach + 'Learn to play', 'learn')}${leagueButton()}</div>` : leagueButton()}
     </section>`
   if (screen === 'browse') {
     main.innerHTML = `<section class="panel"><h2>Join a game</h2>
@@ -373,7 +373,8 @@ function popup(contents) {
   if (!dialog.open) dialog.showModal()
 }
 function quickPlay() {
-  popup(`<h2>Play solo</h2>
+  popup(`<div class="solo-title"><h2>Play solo</h2>
+      ${newcomer() ? btn('learn', coach + 'Learn to play', 'plain') : ''}</div>
     <div class="settings">
       ${choices('Opponents', 'bots', [1, 2, 3], Number(localStorage.bots || 2) - 1)}
       ${choices('Difficulty', 'difficulty', levels, Number(localStorage.level ?? RELAXED))}
@@ -394,33 +395,35 @@ function help() {
     <p>Hard has 5 Stacks and 8 targets. Each level has its own best time.</p>
     <p>Your first move starts the clock. Share your time to race a friend on the same cards.</p>
     ${btn('close', 'Got it', 'primary wide')}`)
+  const learn = !room && screen !== 'practice' && screen !== 'guided'
   popup(`<h2>How to play</h2>
     <div class="guide" tabindex="0" role="region" aria-label="Game rules">
-      ${!room && screen !== 'practice' && screen !== 'guided' ? btn('practice', 'Try a practice hand', 'primary wide') : ''}
-      <p><strong>Everyone plays at once!</strong> Race to empty your <strong>Dogpile</strong> on the left.</p>
-      <p>Start a center pile with a 1. Play on anyone’s pile. Match the color and count up to 10.</p>
+      ${learn ? `<div class="study">${btn('practice', coach + 'Practice hand', 'primary')}${btn('guided', 'Guided race')}</div>` : ''}
+      <p><strong>Race to empty your Dogpile!</strong><br>Everyone plays at once. Drag a card or tap it, then tap where it goes.</p>
+      <h3>Center · count up</h3>
+      <p>Start with a 1. Match the color on anyone’s pile, all the way to 10.</p>
       <div class="example" aria-hidden="true">${face(0)} → ${face(1)} → ${face(2)} … ${face(9)}</div>
-      <h3>Your cards</h3>
-      <div class="guide-hand" aria-hidden="true">
-        <div>${face(0)}Dogpile</div>
-        <div><div class="example">${face(24)}${face(15)}${face(29)}</div>Stacks</div>
-        <div><div class="mini-stock back">${icon('turn')}</div>Fetch</div>
-      </div>
-      <p>Drag any top card, or tap it and then tap where it goes.</p>
-      <p>Stuck? Tap <strong>Fetch</strong> or swipe left to flip three cards. Play the top one.</p>
-      <h3>Moving cards between Stacks</h3>
-      <p>Two players get 5 Stacks each. With more players, you get 3.</p>
-      <p>Count <strong>down</strong> by one. Switch between bones and paws.</p>
-      <div class="example" aria-hidden="true">${face(7)} → ${face(16)} → ${face(25)}</div>
-      <p>Empty Stacks refill from your Dogpile. With auto-fill off, tap an empty Stack or drag the Dogpile card anywhere over Stacks.</p>
-      ${!room && screen !== 'practice' && screen !== 'guided' ? btn('tricks:0', 'Try 3 Stack puzzles', 'wide') : ''}
-      <h3>Scoring</h3>
-      <p>The round ends when someone empties their Dogpile.</p>
-      <div class="guide-score">
-        <b>+1</b> per card you play in the center
-        <b>−2</b> per card left in your Dogpile
-      </div>
-      <p>First out and top score can both win. In a 3- or 5-round Dog Bowl, the highest total wins.</p>
+      <h3>Stacks · count down</h3>
+      <p>Go down one and switch between bones and paws. Here, put the 5 on the 6.</p>
+      <div class="example stack-demo" aria-hidden="true">${face(24)}${face(15)} → <span>${face(37)}</span><span>${face(15)}${face(24)}</span></div>
+      <p><strong>Why make a taller Stack?</strong> You free a spot for a Dogpile card. The 8 moves over and your Dogpile shrinks. You don’t need to clear the Stacks!</p>
+      <h3>Fetch · flip 3</h3>
+      <p>Tap Fetch or swipe left to flip 3. Check the top card, play what fits, and keep flipping.</p>
+      <details class="race-guide"><summary>Scoring and winning</summary>
+        <p>First out wins the race and ends the round. You can also win on points.</p>
+        <div class="guide-score">
+          <b>+1</b> per card you play in the center
+          <b>−2</b> per card left in your Dogpile
+        </div>
+        <p>Fetch cards alone can win on points, but they won’t empty your Dogpile. Flipping itself scores nothing.</p>
+        <p>The highest positive score wins a bone. In a Dog Bowl, the highest total after 3 or 5 rounds wins.</p>
+      </details>
+      <details class="race-guide"><summary>More about Stacks</summary>
+        <p>Move one top card at a time. You can play straight from your Dogpile onto a Stack, too.</p>
+        <p>Only a Dogpile card can fill an empty Stack. With auto-fill off, tap the gap or drag from your Dogpile to the Stacks.</p>
+        <p>Two players get 5 Stacks each. With more players, you get 3.</p>
+      </details>
+      ${learn ? btn('tricks:0', 'Try 3 Stack puzzles', 'wide') : ''}
       <details class="race-guide"><summary>What if everyone gets stuck?</summary>
         <p>After 30 seconds without a play, everyone’s Fetch pile gets shuffled. Flipping cards doesn’t reset the timer. If no shuffle can help, the round ends and scores count as usual.</p>
       </details>
@@ -553,6 +556,9 @@ document.addEventListener('click', (e) => {
       break
     case 'guided':
       if (!room) openScreen(op)
+      break
+    case 'learn':
+      if (!room) openScreen('practice')
       break
     case 'practice':
     case 'browse':

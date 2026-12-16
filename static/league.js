@@ -14,6 +14,12 @@ function load() {
   return emptyProgress()
 }
 
+// Keep the invitation after a tough first race. Help always offers both lessons.
+export function newcomer() {
+  const p = load()
+  return !localStorage.beanLesson && !p.firsts && p.rounds < 3
+}
+
 const badge = (level) => `<span class="patch" aria-label="Level ${level}">${level}</span>`
 const bar = (percent, from = percent) => `<span class="xp-track"><span style="width:${percent}%;--from:${percent ? from / percent : 1}"></span></span>`
 export function leagueButton() {

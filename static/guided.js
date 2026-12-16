@@ -90,6 +90,7 @@ export function guided(main, profile) {
     clear()
     main.querySelector('.table').inert = true
     const won = room.winner === player.id
+    localStorage.beanLesson = '1'
     guide.className = 'lesson done'
     const points = player.hand.played
     guide.innerHTML = `${coach}<h2>${won ? 'Dogpile empty!' : 'Practice complete'}</h2>

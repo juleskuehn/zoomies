@@ -651,18 +651,7 @@ dialog .panel:has(.guide) {
   font-size: 1.25em;
 }
 .guide-score b:last-of-type { color: #a6233a; }
-.guide-hand {
-  display: flex;
-  justify-content: space-around;
-  margin: 12px 0;
-  font-size: .9em;
-}
-.guide-hand .example { gap: 4px; margin: 0; }
-.guide-hand .face, .guide-hand .mini-stock {
-  width: min(10vw, 38px);
-  font-size: min(6.6vw, 25px);
-  margin: 0 auto 6px;
-}
+
 .example {
   display: flex;
   justify-content: center;
@@ -1816,4 +1805,42 @@ button.plain.ask {
   .coaching-table .arena { top: 46px; }
   .coaching { right: 1%; width: 48%; font-size: clamp(16px, 5dvh, 22px); }
   .lesson.done { max-height: 97dvh; overflow: auto; font-size: min(21px, 6.5dvh); }
+}
+
+/* Learning is an invitation, never a gate on Host, Join or Play solo. */
+.learn-links, .solo-title, .study { display: flex; justify-content: center; align-items: center; gap: 12px; }
+.learn-links .learn {
+  --fill: #fff7d8;
+  font-size: clamp(21px, 3dvh, 28px);
+  padding: 3px 10px 7px;
+  min-height: 46px;
+}
+.learn .bean, .solo-title .bean, .study .bean { width: 32px; }
+.solo-title:has(button) { justify-content: flex-start; }
+.solo-title button { font-size: 22px; color: #57408a; }
+.panel .solo-title:has(button) h2 { font-size: 35px; }
+.study { gap: 7px; padding-bottom: 6px; }
+.study button { padding-inline: 8px; min-height: 54px; font-size: clamp(20px, 5.6vw, 25px); }
+.guide .wide { margin-top: 16px; font-size: 23px; min-height: 44px; }
+.guide .stack-demo { margin-top: 27px; }
+.stack-demo span { position: relative; }
+.stack-demo span:first-of-type { outline: 2px dashed #148a66; outline-offset: 2px; border-radius: 5px; }
+.stack-demo span:last-child .face:first-child { position: absolute; bottom: 25%; }
+@media (max-width: 440px) and (orientation: portrait) {
+  .learn-links { flex-direction: column; gap: 11px; }
+  .learn-links .learn { width: 100%; }
+}
+@media (max-width: 380px) {
+  .solo-title:has(button) { flex-direction: column; gap: 0; }
+  .study button { font-size: 18px; }
+  .study .bean { width: 24px; }
+}
+@media (max-height: 620px) and (orientation: portrait) {
+  .home:has(.learn) h1 { width: min(85vw, 48dvh); }
+}
+@media (orientation: landscape) and (max-height: 390px) {
+  dialog .panel:has([data-op="deal"]) { gap: 7px; padding-block: 9px; }
+  .panel .solo-title:has(button) h2 { font-size: 30px; }
+  .panel .solo-title button { min-height: 40px; padding-block: 1px; }
+  dialog .panel:has([data-op="deal"]) .wide { min-height: 42px; margin: 0; padding-block: 2px 6px; }
 }

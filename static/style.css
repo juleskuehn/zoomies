@@ -1582,48 +1582,55 @@ button.reaction {
 .room-head {
   display: grid;
   align-items: center;
-  grid-template-columns: 43% 1fr;
-  gap: 10px;
+  grid-template-columns: min(41%, 18dvh) minmax(0, 1fr);
+  gap: 12px;
 }
 .room-head .scan {
   padding: 0;
-  width: min(100%, 19dvh);
-  justify-self: center;
-  border: 2px solid var(--ink);
+  width: 100%;
+  border: 2px solid #e5cca1;
   background: white;
 }
 .scan .qr { width: 100%; }
 .links {
   display: grid;
   justify-items: center;
-  gap: 5px;
+  text-align: center;
+}
+.code-label {
+  color: #785638;
+  font-size: clamp(18px, 5vw, 23px);
 }
 .links .code {
-  font-size: clamp(26px, 8vw, 34px);
+  padding: 0 4px 3px;
+  min-height: 40px;
+  font-size: clamp(29px, 8vw, 36px);
   letter-spacing: .06em;
-  color: #502fa0;
+  gap: .23em;
 }
-.code .icon { width: .56em; height: .56em; }
+.code .icon { width: .53em; height: .53em; color: #72549d; }
 .links button:not(.code) {
-  width: min(100%, 158px);
-  font-size: clamp(24px, 6.9vw, 29px);
-  padding: 8px 4px 12px;
-  margin-bottom: 5px;
+  --fill: #e7dafa;
+  --shade: #bd9bdf;
+  width: min(100%, 168px);
+  font-size: clamp(22px, 6vw, 26px);
+  padding: 6px 4px 10px;
+  margin: 4px 0;
 }
 .privacy {
   display: flex;
   align-items: center;
-  gap: 6px;
-  color: #765437;
-  font-size: clamp(19px, 5.3vw, 22px);
+  gap: 9px;
+  font-size: clamp(20px, 5.7vw, 24px);
   cursor: pointer;
-  min-height: 32px;
+  min-height: 38px;
 }
 .privacy input {
-  width: 17px;
-  height: 17px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
   margin: 0;
-  accent-color: #765437;
+  accent-color: #502fa0;
   cursor: pointer;
   box-shadow: none;
 }
@@ -1639,9 +1646,9 @@ button.reaction {
   .setup .settings { gap: 4px; }
   .setup .wide { min-height: 44px; padding-block: 2px 6px; }
   .setup .empty { font-size: 22px; padding-block: 5px; }
-  .links { gap: 2px; }
-  .links .code { padding-block: 2px; }
-  .privacy { min-height: 30px; }
+  .links .code { min-height: 34px; }
+  .links button:not(.code) { padding-block: 4px 8px; margin: 2px 0 4px; }
+  .privacy { min-height: 31px; }
 }
 .scan-tip { font-size: 21px; color: #785638; text-align: center; }
 .open-games { font-weight: normal; font-size: 28px; border-bottom: 2px dashed #e5cca1; }

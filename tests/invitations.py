@@ -34,7 +34,9 @@ with game_server() as url, sync_playwright() as pw:
     code = host.locator('.code').inner_text().strip()
     link = f'{url}?room={code}'
     expect(host.locator('.levels .active')).to_have_text(['3'])
-    expect(host.locator('[data-op="privacy"]')).to_be_checked()
+    expect(host.get_by_role('checkbox', name='Show in Open games')).to_be_checked()
+    expect(host.locator('.room-head input')).to_have_count(0)
+    expect(host.locator('.settings .privacy')).to_be_visible()
     host.wait_for_function("document.querySelector('.scan img')?.naturalWidth > 0")
     tap(host, 'code')
     assert host.evaluate('window.copied') == code
@@ -55,6 +57,7 @@ with game_server() as url, sync_playwright() as pw:
     guest.locator('#edit button.primary').tap()
     expect(host.locator('.player')).to_have_count(2)
     expect(guest.locator('.my-name')).to_have_text('Muffin')
+    expect(guest.locator('.privacy')).to_have_count(0)
     tap(guest, 'leave')
     tap(guest, 'leaveNow')
     expect(guest.locator('.welcome')).to_be_visible()

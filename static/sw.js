@@ -1,6 +1,6 @@
 // Cache the shell and all Quick play modules. Never store rooms,
 // invite requests, WebSocket traffic, or anything from another origin.
-const cacheName = 'zoomies-shell-14'
+const cacheName = 'zoomies-shell-15'
 const assets = [
   '/',
   ...['app.js', 'board.js', 'shared/engine.js', 'shared/game.js', 'shared/local.js', 'shared/rivals.js', 'dash.js', 'shared/dash.js', 'ui.js', 'results.js', 'practice.js', 'ghosts.js',

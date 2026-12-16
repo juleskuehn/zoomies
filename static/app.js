@@ -264,14 +264,12 @@ function openScreen(next) {
     const canStart = room.players.length > 1 && room.players.every((p) => p.online)
     const owner = room.players.find((p) => p.id === room.owner)
     main.innerHTML = `<section class="panel setup">
-      <div class="room-head">
+      <div class="room-head" role="group" aria-label="Invite players">
         ${btn('invite', qr(), 'plain scan', 'Enlarge QR code')}
         <div class="links">
+          <div class="code-label">Game code</div>
           ${btn('code', room.code + icon('copy'), 'plain code', 'Copy game code ' + room.code)}
           ${shareButton()}
-          ${host ? `<label class="privacy" title="List this game in Open games">
-            <input type="checkbox" data-op="privacy" ${room.public ? 'checked' : ''}>Anyone can join
-          </label>` : ''}
         </div>
       </div>
       <div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
@@ -280,6 +278,9 @@ function openScreen(next) {
       <div class="settings">
         ${bots ? choices('Bot difficulty', 'level', levels, room.level, !host) : ''}
         ${choices('Rounds', 'rounds', roundOptions, roundOptions.indexOf(room.rounds), !host)}
+        ${host ? `<label class="privacy">
+          <input type="checkbox" data-op="privacy" ${room.public ? 'checked' : ''}>Show in Open games
+        </label>` : ''}
       </div>
       ${host ? btn('start', 'Start game', 'primary wide').replace('<button', canStart ? '<button' : '<button disabled') : `<div class="waiting">Waiting for ${esc(owner.name)} to start…</div>`}
     </section>`
@@ -530,7 +531,7 @@ document.addEventListener('click', (e) => {
       if (b.checked) delete localStorage.privateRoom
       else localStorage.privateRoom = '1'
       send('privacy')
-      toast(b.checked ? 'Listed in Open games' : 'Invite only · Share the link or code')
+      toast(b.checked ? 'Listed in Open games' : 'Invite only · Send a link or code')
       break
     case 'profile':
       edit()

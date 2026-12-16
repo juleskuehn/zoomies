@@ -137,6 +137,7 @@ export class Player {
 }
 
 interface RoomOptions {
+  adaptive?: boolean
   code?: string
   public?: boolean
   rounds?: unknown
@@ -148,6 +149,9 @@ interface RoomOptions {
 }
 
 export class Room {
+  // Only the local solo adapter opts in. Never inferred from the number of
+  // humans (a hosted game can also be down to one human).
+  catchUp?: { flips: number; active: boolean }
   rival?: number
   pair?: number
   readonly code: string
@@ -192,7 +196,9 @@ export class Room {
 
   static quick(owner: Player, settings: Command, options: RoomOptions = {}) {
     const bots = inRange(settings.bots, 1, 3) ? settings.bots : 3
-    return new Room(owner, { ...options, public: false, bots, level: settings.level, rounds: settings.rounds })
+    const room = new Room(owner, { ...options, public: false, bots, level: settings.level, rounds: settings.rounds })
+    if (options.adaptive && (room.level === RELAXED || room.level === 0)) room.catchUp = { flips: 0, active: false }
+    return room
   }
 
   static challenge(owner: Player, race: number | { pair: number }, options: RoomOptions = {}) {
@@ -332,7 +338,38 @@ export class Room {
 
   private pace(p: Player) {
     const rival = this.rivalFor(p)
-    return rival == null ? LEVELS[this.level] : pace(rival, p.hand.reserve.length, p.run)
+    if (rival != null) return pace(rival, p.hand.reserve.length, p.run)
+    return this.catchUp?.active ? LEVELS[1] : LEVELS[this.level]
+  }
+
+  private updatePace(action: 'flip' | 'play' | 'bot') {
+    const state = this.catchUp
+    if (!state) return
+    const hand = this.owner.hand
+    if (action === 'play') state.flips = 0
+    if (action === 'flip') state.flips++
+    // Count actual flips, not turnovers. Even after a full cycle, a card
+    // passed over earlier may now fit on a newly opened pile.
+    const fast = state.flips >= hand.fetchCycle && !hand.reachable(this.lanes) &&
+      // The bot's move search prunes reversible stack moves. Give humans
+      // the benefit of the doubt even when they could just rearrange one.
+      !hand.stacks.some((_, src) => hand.stacks.some((_, dst) => hand.legal(src, dst, this.lanes)))
+    if (fast === state.active) return
+    state.active = fast
+    const t = this.clock()
+    if (!fast) state.flips = 0
+    for (const bot of this.players) {
+      if (!bot.bot) continue
+      if (fast) {
+        // Shorten a long outstanding wait, preserving an imminent move.
+        bot.due = Math.min(bot.due, t + (bot.plan ? LEVELS[1].reaction : 0) + .4 * this.random())
+      } else {
+        // No fast plan, even one due this very tick, may take the opening.
+        // Each bot must observe again and wait its full normal reaction time.
+        bot.intent = bot.drag = bot.plan = null
+        bot.due = t + .4 * this.random()
+      }
+    }
   }
 
   begin() {
@@ -346,6 +383,7 @@ export class Room {
     this.fives.clear()
     this.finishes.clear()
     this.round++
+    if (this.catchUp) this.catchUp = { flips: 0, active: false }
     this.phase = 'play'
     this.start = this.clock() + 3
     this.shuffling = false
@@ -391,6 +429,7 @@ export class Room {
   draw(p: Player) {
     p.intent = p.drag = null
     p.hand.draw()
+    if (p === this.owner) this.updatePace('flip')
     this.sync({ kind: 'draw', who: p.id })
   }
 
@@ -503,6 +542,7 @@ export class Room {
       p.highlights.stacks = (p.highlights.stacks ?? 0) + 1
     }
     if (!p.hand.reserve.length) this.finish(p.id)
+    else this.updatePace(p === this.owner ? 'play' : 'bot')
     this.sync({ kind: 'move', who: p.id, card, src, dst, losers, run: dst >= p.hand.count ? p.run : 0 })
   }
 
@@ -584,6 +624,7 @@ export class Room {
     // players all wait together. Cancel plans based on old Fetch tops.
     this.start = t + SHUFFLE_SECONDS
     this.shuffling = true
+    if (this.catchUp) this.catchUp = { flips: 0, active: false }
     this.stall = this.start + STALL_SECONDS
     this.finishes.clear()
     for (const p of this.players) {

@@ -81,6 +81,14 @@ export class Hand {
     return this.played - 2 * this.reserve.length
   }
 
+  // Each flip rotates the remaining cards by three. A multiple of three
+  // repeats after one pass; otherwise every position eventually comes up.
+  // With a partial packet only, drawing takes the whole packet at once.
+  get fetchCycle() {
+    const n = this.wood.length + this.discard.length
+    return n < 3 ? Math.min(n, 1) : n % 3 === 0 ? n / 3 : n
+  }
+
   draw() {
     // Discard is chronological: oldest comes first on turnover.
     if (this.wood.length < 3) this.wood.push(...this.discard.splice(0))
@@ -162,7 +170,7 @@ export class Hand {
   reachable(lanes: number[]) {
     if (!this.options(lanes).next().done) return true
     const test = new Hand(this.reserve, this.stacks, [...this.wood], [...this.discard])
-    for (let i = 0; i < this.wood.length + this.discard.length; i++) {
+    for (let i = 0; i < this.fetchCycle; i++) {
       test.draw()
       const card = test.top(this.count + 1)!
       if (this.canUseFetch(card, lanes)) return true

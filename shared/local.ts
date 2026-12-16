@@ -11,6 +11,7 @@ function snapshot(room: Room) {
   const { phase, level, round, winner, result, lanes, start, stall } = room
   return {
     phase,
+    catchUp: room.catchUp,
     rival: room.rival,
     pair: room.pair,
     level,
@@ -70,7 +71,7 @@ export class LocalGame {
     const { name, avatar } = profile(user)
     const owner = new Player(name, avatar)
     owner.receive = () => {} // seated before the first deal
-    return new LocalGame(Room.quick(owner, settings))
+    return new LocalGame(Room.quick(owner, settings, { adaptive: true }))
   }
 
   static challenge(user: Command, race: number | { pair: number }) {

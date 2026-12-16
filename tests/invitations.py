@@ -58,6 +58,12 @@ with game_server() as url, sync_playwright() as pw:
     expect(host.locator('.player')).to_have_count(2)
     expect(guest.locator('.my-name')).to_have_text('Muffin')
     expect(guest.locator('.privacy')).to_have_count(0)
+    host.emulate_media(reduced_motion='reduce')
+    host.get_by_role('button', name='Paw-five Muffin').tap()
+    for page in (host, guest):
+        expect(page.locator('.setup .paw-five')).to_be_visible()
+        expect(page.locator('.greet')).to_have_count(1)
+    expect(guest.locator('.setup .paw-five')).to_have_count(0)
     tap(guest, 'leave')
     tap(guest, 'leaveNow')
     expect(guest.locator('.welcome')).to_be_visible()

@@ -11,14 +11,15 @@ function portrait(p, happy, me, online = p.online) {
 }
 
 export function pawFive([from, to]) {
-  const find = (id) => document.querySelector(`.reaction[data-player="${id}"]`)
+  const find = (id) => document.querySelector(`.reaction[data-player="${id}"], .setup [data-seat="${id}"] .dog`)
   const left = find(from), right = find(to)
   if (!left || !right) return
   const a = left.getBoundingClientRect(), b = right.getBoundingClientRect()
   const paw = document.createElement('div')
   paw.className = 'paw-five'
   paw.innerHTML = icon('paw')
-  document.body.append(paw)
+  const container = left.closest('.setup') || document.body
+  container.append(paw)
   const pos = (r) => `translate(${r.x + r.width / 2}px,${r.y + r.height / 2}px) translate(-50%,-50%)`
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches
   paw.animate([

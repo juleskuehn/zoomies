@@ -50,3 +50,7 @@ Finish either Dash and tap **Challenge a friend**. Open the link on a second dev
 ### Skill patches — ready for long-term play
 
 Park League → My progress → tap a patch. Try earning Bronze Stacker in a duel, with and without auto-fill. Count a Dogpile card on a nonempty Stack or the last card of one Stack onto another. Sliding a top card back and forth or refilling a vacancy doesn't count. Firsts and personal bests carry over. Totals for combinations, 1s and 10s start with this release. Watch whether the first bronze feels attainable, especially for people who lose. Revisit gold streak after human testing. Patches award no XP and do not change card speed, opponents or rules.
+
+### Lobby paw-fives — ready for game night
+
+When a friend joins, tap the paw by their name. A greeting travels between the dogs, or appears on the recipient for reduced motion. No sound, chat or notifications. Four seconds between sends per person, independent of post-game paw-fives. Is the paw understandable without a label? Does anyone think it means Ready?

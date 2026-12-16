@@ -1645,6 +1645,9 @@ button.reaction {
 .setup .seats { gap: 0; grid-template-columns: minmax(0, 1fr); }
 .setup .player { min-height: clamp(38px, 6.1dvh, 52px); }
 .setup .dog { width: clamp(35px, 5.6dvh, 48px); }
+.setup .greet { color: #ae284d; width: 44px; flex-shrink: 0; }
+.setup .greet .paw { width: 23px; height: 23px; }
+.setup .player > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .setup .empty { padding: 6px; margin-top: 5px; }
 .setup .waiting { overflow-wrap: anywhere; }
 @media (max-height: 670px) {

@@ -160,7 +160,7 @@ function receive(m) {
   if (m.error || m.room?.phase === 'play' || m.room === null) clearStartTimer()
   if (m.error) toast(m.error, 5500)
   if (m.cancelled) toast('The host cancelled the game.', 5000)
-  if (m.five && screen === 'result' && room.round === m.round) pawFive(m.five)
+  if (m.five && (screen === 'result' || screen === 'lobby') && room.round === m.round) pawFive(m.five)
   if (m.motion && room?.round === m.round) board?.ghosts.show(m.motion, m.drag)
   if (m.race != null && room?.round === m.round) board?.winRace(m.race)
   if ('reject' in m) board?.reject(m.reject)
@@ -287,7 +287,12 @@ function openScreen(next, hard = false) {
           ${shareButton()}
         </div>
       </div>
-      <div class="seats">${room.players.map((p) => playerRow(p, p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : '')).join('')}
+      <div class="seats">${room.players.map((p) => {
+        const greet = !p.bot && p.online && p.id !== me
+        const action = greet ? btn('five:' + p.id, icon('paw'), 'mini plain greet', 'Paw-five ' + esc(p.name)) :
+          p.bot && host ? mini('remove:' + p.id, 'cross', 'Remove bot') : ''
+        return playerRow(p, action)
+      }).join('')}
         ${!full && host ? btn('bot', icon('plus') + 'Add bot', 'empty') : ''}
       </div>
       <div class="settings">
@@ -319,7 +324,7 @@ function playerRow(p, end, award = '', portrait = dog(p.avatar)) {
   const crown = room.phase === 'result' ? room.winner : room.owner
   const ready = room.phase === 'result' && p.ready && p.online && p.id !== room.owner
   const check = ready ? `<span class="ready-check" role="img" aria-label="Ready">${icon('check')}</span>` : ''
-  return `<div class="row player ${p.online ? '' : 'offline'}">${portrait}<span>${p.id === me ? `<b class="my-name">${esc(p.name)}</b>` : esc(p.name)}${award}</span>${p.id === crown ? icon('crown') : ''}${p.bot ? icon('bot') : ''}${check}<i></i>${end}</div>`
+  return `<div data-seat="${p.id}" class="row player ${p.online ? '' : 'offline'}">${portrait}<span>${p.id === me ? `<b class="my-name">${esc(p.name)}</b>` : esc(p.name)}${award}</span>${p.id === crown ? icon('crown') : ''}${p.bot ? icon('bot') : ''}${check}<i></i>${end}</div>`
 }
 function renderList() {
   document.querySelector('#list').innerHTML =

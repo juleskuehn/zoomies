@@ -640,3 +640,25 @@ test('skill patches count only successful combinations, not refills or shuttling
     assert.equal(a.hand.played, 0)
   }
 })
+
+test('lobby greetings are human-only, throttled per sender and separate from results', () => {
+  const { a, b, r, time } = game()
+  r.addBot()
+  a.events.length = b.events.length = 0
+  const greet = { op: 'five', round: 0, id: a.id }
+  r.handle(b, { ...greet, id: r.players[2].id })
+  r.handle(b, { ...greet, round: 1 })
+  r.handle(b, greet)
+  r.handle(b, greet)
+  assert.deepEqual(a.events, [{ five: [b.id, a.id], round: 0 }])
+  r.handle(a, { ...greet, id: b.id })
+  time.t += 4
+  r.handle(b, greet)
+  assert.equal(a.events.length, 3)
+  assert.deepEqual(b.events, a.events)
+  assert.equal(r.fives.size, 0)
+  r.begin()
+  a.events.length = 0
+  r.handle(b, { ...greet, round: r.round })
+  assert.equal(a.events.length, 0)
+})

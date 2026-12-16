@@ -73,6 +73,7 @@ export class Player {
   bones = 0
   stats: { played: number; points: number }[] = []
   ready = false
+  nextGreeting = 0
   room: Room | null = null
   hand!: Hand // dealt before entering play
   intent: Reach | null = null
@@ -610,14 +611,19 @@ export class Room {
     const { op, round, id, level } = msg
     if (op === 'leave') return this.remove(p)
     if (this.phase === 'play') return this.play(p, msg)
-    if (op === 'five' && this.phase === 'result' && round === this.round) {
+    if (op === 'five' && round === this.round) {
       const target = this.players.find((q) => q.id === id)
       if (!target?.online || target === p) return
-      const key = `${p.id}:${target.id}`
-      if (!this.fives.has(key)) {
+      if (this.phase === 'lobby') {
+        const now = this.clock()
+        if (target.bot || now < p.nextGreeting) return
+        p.nextGreeting = now + 4
+      } else {
+        const key = `${p.id}:${target.id}`
+        if (this.fives.has(key)) return
         this.fives.add(key)
-        for (const q of this.players) q.send({ five: [p.id, target.id], round })
       }
+      for (const q of this.players) q.send({ five: [p.id, target.id], round })
       return
     }
     if (this.owner !== p) {

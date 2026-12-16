@@ -1,0 +1,40 @@
+# Zoomies playbook
+
+A living backlog for future sessions. **Build one experiment per commit.** Move shipped ideas into the playtest log with a way to try them, what could go wrong and a question for real players. The goal is to hear “one more?” around a table, not to maximize time spent in menus.
+
+## Design boundaries
+
+- The hand is working well, including all five Stacks in duels. Keep the single row. Playtest on a small landscape Android as well as a large one before revisiting reach or legibility. Distinguish wrong grabs from unreadable ranks.
+- Keep center cards clear. Reuse sound, portrait space and the existing result strip. Respect mute, reduced motion and Race effects. No prizes for intentionally stalling or making bad moves.
+- Speed, rules and deals stay fair. Never give an XP advantage in a race. Local/offline first; private by default. No ads, expiring streaks, push nags or accounts required to play.
+
+## First experiments, in order
+
+1. **Hear the chase.** Original, low-volume loop on the existing sample tracker. Let the smallest public Dogpile drive the arrangement. Signal the final sprint once, then leave room for card sounds. Offer effects without music. Give the composer an editable score and short brief.
+2. **Race a friend on their time.** Send a Daily Dash deal and its splits in a link. Compare at each card, not against an average. Preserve the exact puzzle tomorrow, without overwriting today's records. Friendly challenges, not verified scores.
+3. **Reward different ways to play.** Permanent skill patches alongside the six rivals, including a reason to learn stacking. Show progress after the top XP level. A quiet reveal after the hand, never a mid-play checklist.
+4. **Make the wait social.** Try one-tap dog greetings in the online lobby. No typing, invitations or notifications during play. Limit repeats. Check that the host can still see who's ready to start.
+
+## Other bets
+
+| Moment | Smallest useful experiment | What would change our minds? |
+| --- | --- | --- |
+| First duel | Optional practice puzzle: merge two Stacks, refill, go out without touching center | If people already discover this, prioritize a Fetch recycle puzzle instead |
+| Fast rounds | Play back just the last 5 seconds as a tiny optional result replay, using public events only | Skip if it slows rematches or people confuse playback with live play |
+| Close match | Show “3 points behind Maple” between Dog Bowl hands, accounting for ties | Avoid if players confuse points with cards left |
+| Repeated rival wins | One rotating weekly pair of rivals in a three-player race; use regular rules | Does facing Pip and Scout together feel distinct, or just harder? |
+| Experienced groups | Optional mirrored duel: identical starting order per player, not identical visible draws forever | Symmetry may cause too many contested drops. Simulate first |
+| Team night | Two pairs, add scores after each hand, swap partners across three rounds | Needs four connected people. Test on paper before coding |
+| Lobby gaps | Offer the host a bot for empty seats; never quietly replace a disconnected human | Verify reconnect and ownership handoff before expanding |
+| Rematches | Let guests ask for another Dog Bowl on the podium using the existing Ready signal | Only if hosts miss the check marks |
+| Mastery | Choose one daily quest to exchange for another; no XP for a double claim | First check how often all three are realistically achievable |
+| Long rounds | Short bass-only breather after a long dry spell; restore band on next play | Can players still hear a rival about to go out? |
+| Music | Rival-specific opening riffs, between-round results cadence, separate shuffle break | Must fit the active chord and leave streak chimes audible |
+| Accessibility | Optional higher-contrast pips and numerals, adjustable effects/music balance | Test vision separately from target sizing; no automatic hand reflow |
+| Social proof | Local head-to-head history by mutual friend code | Never identify players by nickname. Defer ELO until identity, persistent storage, moderation and disconnect rules exist |
+
+## Feedback loop
+
+Try one lesson-free race with a new player, a few Maple rematches, a full online Bowl and a shared Dash on two devices. Ask what they noticed without pointing it out first. Record confusion and repeat plays here, not personal data. Before release run `npm test`, the relevant Playwright scripts in the README and a cached solo launch. Bump the shell on client changes.
+
+## Playtest log

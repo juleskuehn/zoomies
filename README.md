@@ -81,3 +81,7 @@ CHROMIUM=/usr/bin/chromium python tests/layout.py
 ```
 
 The mobile test covers room discovery, privacy, ownership, simultaneous matching 1s, exact drag targeting, contested drops, reconnection and the draw cycle. The championship test plays five controlled deals across Chromium and WebKit. The offline test checks local bots, connectivity changes, same-tab recovery and a cached launch with the server stopped.
+
+## Design notes
+
+See the [Zoomies playbook](docs/playbook.md) for ongoing experiments, ideas and playtest questions.

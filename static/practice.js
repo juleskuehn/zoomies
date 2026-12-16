@@ -10,7 +10,7 @@ export const speech = text => `${coach}<span class="bubble" role="status">${text
 export function practice(main, profile) {
   const player = { id: 'practice', played: 0 }
   const table = { lanes: emptyLanes(), delay: 0, players: [player] }
-  const hand = new Hand([3, 37, 1, 0], [[24], [15], [29]], [7, 10, 18, 35, 28, 2, 19, 33, 11])
+  const hand = new Hand([3, 37, 1, 0], [[24], [15], [19]], [7, 10, 18, 35, 28, 2, 19, 33, 11])
   const board = new Board(main, play, player.id, { ...profile, hints: false })
   const steps = [
     [3, 'Empty your Dogpile first! Tap the red 1, then a space in the center.'],

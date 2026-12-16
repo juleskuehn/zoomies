@@ -50,6 +50,19 @@ def learn(browser, url, auto, width, height):
     expect(p.locator('.reserve .count-badge')).to_have_text('1')
     fetch()
     expect(p.locator('.discard')).to_have_attribute('aria-label', 'Yellow 9')
+    # Bean says the 9 can't go anywhere. Check all visible destinations,
+    # including the Stacks, independently of which buttons are disabled.
+    assert p.evaluate("""async () => {
+        const {fits, targets, DISCARD} = await import('/static/shared/engine.js')
+        const {cardName} = await import('/static/ui.js')
+        const cards = Array.from({length: 40}, (_, i) => cardName(i))
+        const id = el => cards.indexOf(el.getAttribute('aria-label'))
+        const nine = id(document.querySelector('.discard'))
+        const lanes = Array.from(document.querySelectorAll('.lane'), el => id(el) + 1)
+        const stacks = Array.from(document.querySelectorAll('.stacks [data-src]'), id)
+        return stacks.length === 3 && stacks.every(c => c >= 0 && !fits(nine, c, DISCARD)) &&
+          lanes.length === 16 && !targets(nine, lanes).length
+    }""")
     check_prompt()
     fetch()
     check_prompt()

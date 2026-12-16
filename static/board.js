@@ -1,5 +1,5 @@
 import { RUN_MS } from './shared/game.js'
-import { fits, targets } from './shared/engine.js'
+import { canStack, targets } from './shared/engine.js'
 import { Ghosts, opponents } from './ghosts.js'
 import { icon, dog, face, esc, color, rank, cardName, sound, buzz } from './ui.js'
 const $ = (s) => document.querySelector(s)
@@ -457,13 +457,16 @@ export class Board {
     const { card } = this.selected
     if (dst >= this.count) return targets(card, this.room.lanes, this.count).includes(dst)
     if (this.centerOnly) return false
-    const base = top(this.h, dst)
-    return fits(card, base, this.selected.src, this.count)
+    return canStack(this.h.stacks, this.selected.src, dst, card, this.autoFill)
   }
   highlight() {
     document.querySelectorAll('.slot,.lane').forEach((b) => {
       b.classList.toggle('selected', !!this.selected && +b.dataset.src === this.selected.src)
       const dst = +b.dataset.dst
+      if (b.classList.contains('open-stack')) {
+        const unstack = this.selected?.src < this.count && this.legal(dst)
+        b.setAttribute('aria-label', unstack ? `Move ${cardName(this.selected.card)} to empty Stack` : 'Fill stack from Dogpile')
+      }
       const valid = dst === this.selected?.aim && this.legal(dst)
       b.classList.toggle('valid', valid)
       const contested =

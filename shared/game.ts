@@ -72,6 +72,7 @@ const randomId = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8A
 export class Player {
   readonly id = randomId(5)
   highlights = newHighlights()
+  stackCredits: number[] = []
   run = 0
   lastPlay = 0
   score = 0
@@ -403,6 +404,7 @@ export class Room {
     for (const p of this.players) {
       p.ready = false
       p.highlights = newHighlights()
+      p.stackCredits = []
       p.run = 0
       p.hand = Hand.deal(this.random, this.players.length === 2 ? DUEL_STACKS : STACKS)
       p.intent = p.plan = p.drag = null
@@ -546,10 +548,11 @@ export class Room {
     }
     this.stall = this.clock() + STALL_SECONDS
     if (dst >= p.hand.count) p.scored(this.clock(), src, card)
-    // Only count a Dogpile card on another card, or clearing the last
-    // card from a Stack onto another. Not a refill or shuttling one back.
-    else if (p.hand.stacks[dst].length > 1 &&
-      (src === p.hand.count || (src < p.hand.count && clearedStack))) {
+    // A manual split can recreate a singleton. Don't let repeatedly
+    // splitting and recombining it earn more Stacker credit.
+    else if (p.hand.stacks[dst].length > 1 && (src === p.hand.count || clearedStack) &&
+      !p.stackCredits.includes(card)) {
+      p.stackCredits.push(card)
       p.highlights.stacks = (p.highlights.stacks ?? 0) + 1
     }
     if (!p.hand.reserve.length) this.finish(p.id)

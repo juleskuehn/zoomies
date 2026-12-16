@@ -35,6 +35,12 @@ def solve(browser, url, auto, width, height):
         elif level == 1:
             play(0, 1)
             if not auto:
+                # Split the 4 back off the 5. The Dogpile should still hold both cards.
+                play(1, 0)
+                expect(p.locator('.reserve .count-badge')).to_have_text('2')
+                expect(p.locator('[data-src="1"]')).to_have_accessible_name('Green 5')
+                expect(p.locator('[data-src="0"]')).to_have_accessible_name('Red 4')
+                play(0, 1)
                 source(0)
             play(3, 0)
         else:

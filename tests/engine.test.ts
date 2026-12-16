@@ -111,6 +111,28 @@ test('manual stacks leave a 4 in the Dogpile while playing 1, 2, 3', () => {
   assert.equal(h.reserve.length, 0)
 })
 
+test('only manual refill can split a Stack, moving one exposed card and leaving the Dogpile alone', () => {
+  for (const count of [3, 5]) {
+    const lanes = emptyLanes()
+    lanes[0] = 4 // Red 5 will fit as soon as we uncover it.
+    const h = new Hand([7], [[15, 4, 13], [9], ...Array.from({ length: count - 2 }, () => [])], [], [16])
+    const slot = count - 1
+    assert(!h.move(0, slot, lanes))
+    assert(!h.move(0, slot, lanes, true))
+    assert(!h.move(count + 1, slot, lanes, false)) // Fetch
+    assert(!h.move(1, slot, lanes, false)) // lone card
+    assert(!h.move(0, 1, lanes, false)) // occupied: normal rules still apply
+    assert(h.move(0, slot, lanes, false))
+    assert.deepEqual(h.stacks[slot], [13])
+    assert.deepEqual(h.stacks[0], [15, 4])
+    assert.deepEqual(h.reserve, [7])
+    assert.equal(h.played, 0)
+    assert(h.move(0, count, lanes, false))
+    assert.equal(lanes[0], 5)
+    assert.equal(h.played, 1)
+  }
+})
+
 test('a Fetch shuffle rescues the only playable card even when every draw skips it', () => {
   for (const size of [2, 3, 6, 9]) {
     const hand = new Hand([19], [[29], [39], [9]], [0, 1, 2, 3, 4, 5, 6, 7, 11].slice(0, size))

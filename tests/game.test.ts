@@ -644,6 +644,36 @@ test('skill patches count only successful combinations, not refills or shuttling
   }
 })
 
+test('room requires manual refill to split and does not count split/restack loops', () => {
+  const { r, a, time } = game()
+  r.begin()
+  time.t = r.start + 1
+  a.hand = new Hand([7], [[13], [4], [9], [19], [29]], [])
+  const move = { op: 'move', round: r.round, card: 13, src: 0, dst: 1, autoFill: false }
+  r.handle(a, move)
+  assert.equal(a.highlights.stacks, 1)
+  const split = { ...move, src: 1, dst: 0 }
+  for (const autoFill of [true, undefined, 0]) {
+    r.handle(a, { ...split, autoFill })
+    assert.equal(a.hand.top(0), null)
+  }
+  r.handle(a, { ...split, card: 4 }) // not the exposed card
+  assert.equal(a.hand.top(0), null)
+  for (let i = 0; i < 3; i++) {
+    r.handle(a, split)
+    assert.equal(a.hand.top(1), 4)
+    assert.equal(a.hand.top(0), 13)
+    r.handle(a, move)
+    assert.equal(a.hand.top(0), null)
+  }
+  assert.equal(a.highlights.stacks, 1)
+  assert.equal(a.run, 0)
+  assert.equal(a.hand.roundPoints, -2)
+  r.handle(a, { ...move, card: 7, src: 5, dst: 0 })
+  assert.equal(r.winner, a.id)
+  assert.equal(r.result!.highlights[a.id].stacks, 1)
+})
+
 test('lobby greetings are human-only, throttled per sender and separate from results', () => {
   const { a, b, r, time } = game()
   r.addBot()

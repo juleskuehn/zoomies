@@ -35,6 +35,7 @@ function snapshot(room: Room) {
       bones: p.bones,
       stats: p.stats,
       highlights: p.highlights,
+      stackCredits: p.stackCredits,
       hand: p.hand,
       plan: p.plan,
       due: p.due,

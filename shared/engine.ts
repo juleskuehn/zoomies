@@ -15,9 +15,16 @@ export const isDestination = (dst: number, count = STACKS) => Number.isInteger(d
 export const emptyLanes = (): number[] => Array(CELLS).fill(0)
 
 export function fits(card: number, base: number | null, src?: number, count = STACKS) {
-  // Leaving the slot open changes when it refills, not what can fill it.
   if (base == null) return src === count
   return rank(base) === rank(card) + 1 && color(card) % 2 !== color(base) % 2
+}
+
+// Manual house rule: uncover a buried card by moving just the top card
+// into an empty slot. A lone card and the Fetch pile cannot fill it.
+export function canStack(stacks: number[][], src: number, dst: number, card: number, autoFill: boolean) {
+  const base = stacks[dst].at(-1) ?? null
+  if (base == null && autoFill === false && stacks[src]?.length > 1) return true
+  return fits(card, base, src, stacks.length)
 }
 
 export function targets(card: number | null, lanes: number[], count = STACKS): number[] {
@@ -115,15 +122,16 @@ export class Hand {
     }
   }
 
-  legal(src: number, dst: number, lanes: number[]) {
+  legal(src: number, dst: number, lanes: number[], autoFill = true) {
     if (!isSource(src, this.count) || !isDestination(dst, this.count)) return false
     const card = this.top(src)
     if (card == null) return false
-    return dst >= this.count ? targets(card, lanes, this.count).includes(dst) : fits(card, this.top(dst), src, this.count)
+    if (dst >= this.count) return targets(card, lanes, this.count).includes(dst)
+    return canStack(this.stacks, src, dst, card, autoFill)
   }
 
   move(src: number, dst: number, lanes: number[], autoFill = true) {
-    if (!this.legal(src, dst, lanes)) return false
+    if (!this.legal(src, dst, lanes, autoFill)) return false
     const card = this.source(src).pop()!
     if (dst >= this.count) {
       lanes[dst - this.count] = card + 1

@@ -13,11 +13,12 @@ def run(browser, url):
       const { Board } = await import('/static/board.js')
       document.body.className = 'play'
       window.moves = []
-      window.setup = count => {
+      window.setup = (count, split = false) => {
         window.board?.destroy()
-        const send = (op, data) => { if (op === 'move') moves.push(data.dst) }
+        const send = (op, data) => { if (op === 'move') moves.push(data) }
         window.board = new Board(document.querySelector('main'), send, 'a', {count, autoFill:false})
         const stacks = count === 5 ? [[], [25], [15], [8], []] : [[], [25], [15]]
+        if (split) stacks[1].push(14)
         board.update({players:[{id:'a'}], lanes:Array(16).fill(0), delay:0},
             {stacks, reserve:4, left:5, wood:10, discard:24, used:1})
       }
@@ -41,13 +42,32 @@ def run(browser, url):
             else:
                 expect(page.locator('.slot.valid')).to_have_attribute('data-dst', str(expected))
             page.mouse.up()
-            assert page.evaluate('moves.splice(0)') == ([] if expected is None else [expected])
+            assert page.evaluate('moves.splice(0).map(m => m.dst)') == ([] if expected is None else [expected])
         page.evaluate('setup', count)
         page.mouse.move(*point('.discard'))
         page.mouse.down()
         page.mouse.move(*point('#stack-label'))
         page.mouse.up()
         assert not page.evaluate('moves.length')
+
+        # Drag one card off a pair, or tap its top and then the empty slot.
+        # Neither gesture should pick up the Dogpile instead.
+        for drag in (True, False):
+            page.evaluate(f'setup({count}, true)')
+            pair = '[data-src="1"]'
+            slot = 4 if count == 5 else 0
+            empty = f'[data-src="{slot}"]'
+            if drag:
+                page.mouse.move(*point(pair))
+                page.mouse.down()
+                page.mouse.move(*point(empty))
+                expect(page.locator(empty + '.valid')).to_have_count(1)
+                page.mouse.up()
+            else:
+                page.locator(pair).tap()
+                expect(page.locator(empty)).to_have_accessible_name('Move Yellow 5 to empty Stack')
+                page.locator(empty).tap()
+            assert page.evaluate('moves.splice(0)') == [dict(src=1, card=14, dst=slot, autoFill=False, version=-1)]
     assert not errors, errors
     page.close()
 

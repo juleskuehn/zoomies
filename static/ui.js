@@ -58,16 +58,17 @@ export function unlock() {
 }
 
 // The effects and tracker share the same mobile audio unlock.
-let music, onMenu
+let music, track
 function updatePlayer() {
-  if (onMenu && !localStorage.mute && ctx?.state === 'running') {
+  if (track && !localStorage.mute && ctx?.state === 'running') {
     music ||= new Tracker(ctx)
-    music.start()
+    music.start(track === 'menu' ? null : track)
   } else music?.stop(!document.hidden && !localStorage.mute && ctx?.state === 'running')
 }
-export function menuMusic(visible) {
-  onMenu = visible
-  if (visible && !localStorage.mute && window.AudioContext) ensureAudio()
+// 'menu', the smallest public Dogpile count, or null for silence.
+export function soundtrack(next) {
+  track = next
+  if (next && !localStorage.mute && window.AudioContext) ensureAudio()
   updatePlayer()
 }
 

@@ -1,6 +1,6 @@
 import { roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
-import { button as btn, icon, dog, face, esc, sound, unlock, menuMusic } from './ui.js'
+import { button as btn, icon, dog, face, esc, sound, unlock, soundtrack } from './ui.js'
 import { leagueButton, leaguePage, roundReward, canRace } from './league.js'
 import { Board } from './board.js'
 import { dash } from './dash.js'
@@ -63,15 +63,25 @@ function lockResults(locked) {
 function pauseInBackground() {
   if (screen === 'play' && room?.solo && (local || ready)) send('pause')
 }
+let musicTimer, playAt
 function syncMusic() {
-  menuMusic(screen === 'home' && !document.hidden)
+  clearTimeout(musicTimer)
+  if (document.hidden) return soundtrack(null)
+  if (screen === 'home') return soundtrack('menu')
+  if (screen === 'play' && profile.roundMusic !== false) {
+    const wait = playAt - performance.now()
+    if (wait <= 0) return soundtrack(Math.min(...room.players.map(p => p.left)))
+    musicTimer = setTimeout(syncMusic, wait)
+  }
+  soundtrack(null)
 }
 document.addEventListener('visibilitychange', () => {
   syncMusic()
   if (document.hidden) pauseInBackground()
 })
 window.addEventListener('pagehide', () => {
-  menuMusic(false)
+  clearTimeout(musicTimer)
+  soundtrack(null)
   pauseInBackground()
 })
 window.addEventListener('pageshow', syncMusic)
@@ -164,12 +174,14 @@ function receive(m) {
       else delete sessionStorage.roomCode
     }
     const next = room?.paused ? 'paused' : room?.phase || 'home'
+    if (next === 'play') playAt = performance.now() + room.delay
     // Lock once, including the final flight. Ready updates must not restart it.
     if (next === 'result' && (previous?.phase !== 'result' || previous.round !== room.round)) {
       lockResults(true)
     }
     if (next === 'result' && previous?.phase === 'play') {
       const landing = board?.update(room, m.hand, m.event)
+      soundtrack(null)
       sound('win')
       if (landing) {
         // Freeze input, but let the winning card reach its pile before replacing the board.
@@ -188,6 +200,7 @@ function receive(m) {
       if (next === 'play') board = new Board(main, send, me, { ...profile, count: m.hand.stacks.length })
     }
     if (next === 'play') {
+      syncMusic()
       if (previous?.solo !== room.solo) header()
       board.update(room, m.hand, m.event)
       // The start or resume acknowledgement may arrive after the app switch.
@@ -420,6 +433,7 @@ function edit(invitation) {
     <div class="preferences">
       <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Highlight playable cards after 3 seconds</small></span></label>
       <label><input name="effects" type="checkbox" ${profile.effects !== false ? 'checked' : ''}><span>Race effects<small>Show streaks, sparkles and rival badges</small></span></label>
+      <label><input name="roundMusic" type="checkbox" ${profile.roundMusic !== false ? 'checked' : ''}><span>Round music<small>Speeds up as the Dogpiles shrink</small></span></label>
       <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill stacks<small>Fill empty stacks from your Dogpile</small></span></label>
     </div>
     <button class="primary wide">${invitation ? 'Join game' : 'Save'}</button></form>`)
@@ -606,8 +620,8 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'edit') {
     const code = e.target.dataset.code
     if (code && !ready) return toast('Connecting… Try again shortly.')
-    const { hints, effects, autoFill } = e.target.elements
-    profile = { avatar, name: value || profile.name, hints: hints.checked, effects: effects.checked, autoFill: autoFill.checked }
+    const { hints, effects, autoFill, roundMusic } = e.target.elements
+    profile = { avatar, name: value || profile.name, hints: hints.checked, effects: effects.checked, roundMusic: roundMusic.checked, autoFill: autoFill.checked }
     localStorage.profile = JSON.stringify(profile)
     if (ready) send('profile', profile)
     dialog.close()

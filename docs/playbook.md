@@ -38,3 +38,7 @@ A living backlog for future sessions. **Build one experiment per commit.** Move 
 Try one lesson-free race with a new player, a few Maple rematches, a full online Bowl and a shared Dash on two devices. Ask what they noticed without pointing it out first. Record confusion and repeat plays here, not personal data. Before release run `npm test`, the relevant Playwright scripts in the README and a cached solo launch. Bump the shell on client changes.
 
 ## Playtest log
+
+### Loose Leash — ready for ears
+
+Play a solo round with sound on. Listen for the change when **any** Dogpile hits three. Toggle Round music in Settings for comparison. [Composer brief and editable loop](../music/README.md). Ask: could you tell the race was close without looking up? Are card cues still distinct after several hands on a phone speaker?

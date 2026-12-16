@@ -1,4 +1,4 @@
-"""Exercise the real Web Audio tracker and its menu-only lifecycle."""
+"""Exercise the real Web Audio tracker and its menu and race lifecycle."""
 import os
 from playwright.sync_api import sync_playwright
 from browser_server import game_server
@@ -71,6 +71,31 @@ def check(browser, url):
     tap('deal')
     page.locator('.table').wait_for()
     silent()
+    page.locator('.countdown').wait_for(state='detached')
+    playing()
+    tap('pause')
+    silent()
+    tap('resume')
+    playing()
+    tap('sound')
+    silent()
+    tap('sound')
+    playing()
+    tap('leave')
+    tap('leaveNow')
+    playing()
+    tap('profile')
+    page.locator('[name=roundMusic]').uncheck()
+    page.locator('#edit button.primary').tap()
+    page.reload()
+    page.locator('h1').tap()
+    page.wait_for_function("buffers.size === 6")
+    playing()
+    tap('quick')
+    tap('deal')
+    page.locator('.table').wait_for()
+    page.locator('.countdown').wait_for(state='detached')
+    silent()
     # Advance the scheduler on a controlled clock. A tempo change alters the
     # distance between rows without rewinding the tune or retuning the samples.
     page.evaluate('''async () => {
@@ -104,11 +129,27 @@ def check(browser, url):
       const counts = [0,1,2,3].map(i=>played.filter(([pass])=>pass===i).length);
       if (counts.join() !== '186,164,143,116') throw Error('arrangement '+counts);
       const audio = (await ctx.startRendering()).getChannelData(0);
+      tracker.stop(false);
+      tracker.start(10);
+      clearInterval(tracker.timer);
+      if (tracker.bpm !== 148 || tracker.row !== 1) throw Error('opening');
+      tracker.start(6);
+      for(let i=1;i<12;i++) tracker.schedule(tracker.next, .01);
+      if (tracker.bpm !== 160 || tracker.row !== 12) throw Error('chase');
+      played.length = 0;
+      for(let i=12;i<14;i++) {
+        tracker.start(3);
+        tracker.schedule(tracker.next, .01);
+      }
+      if(played.filter(n => n[2] === 'lead').length !== 4) throw Error('sprint sting');
+      tracker.start(1);
+      for(let i=14;i<64;i++) tracker.schedule(tracker.next, .01);
+      if (tracker.bpm !== 190 || tracker.row !== 0 || tracker.pass !== 1) throw Error('sprint');
       const peak = audio.reduce((p,s)=>Math.max(p,Math.abs(s)),0);
       if (!(peak > .002 && peak < .15)) throw Error('output level '+peak);
     }''')
     assert not errors, errors
-    print(browser.browser_type.name, 'menu music, mute, gameplay silence, tempo and variations passed')
+    print(browser.browser_type.name, 'menu and race music, mute, pause, opt-out, tempo and variations passed')
     browser.close()
 
 

@@ -1,3 +1,4 @@
+import { RaceScore, raceRows } from './race-song.js'
 import { makeSamples } from './samples.js'
 import { arrangement, rows, tempo } from './menu-song.js'
 
@@ -16,13 +17,20 @@ export class Tracker {
   setLevel(part, level) {
     this.channels[part].gain.setTargetAtTime(level, this.ctx.currentTime, .02)
   }
-  start() {
-    if (this.output) return
+  start(left = null) {
+    const racing = left !== null
+    if (this.output && Boolean(this.race) === racing) {
+      this.race?.chase(left)
+      return
+    }
+    if (this.output) this.stop(false)
+    this.race = racing ? new RaceScore(left) : null
+    this.bpm = this.race?.bpm ?? tempo
     if (this.fading) this.stop(false)
     const ctx = this.ctx
     this.output = ctx.createGain()
     this.output.gain.value = 0
-    this.output.gain.setTargetAtTime(.042, ctx.currentTime, .035)
+    this.output.gain.setTargetAtTime(racing ? .026 : .042, ctx.currentTime, .035)
     this.output.connect(ctx.destination)
     for (const part of ['lead', 'guitar', 'bass', 'drums']) {
       this.channels[part] = ctx.createGain()
@@ -38,7 +46,7 @@ export class Tracker {
     clearInterval(this.timer)
     const bus = this.output ?? this.fading
     const now = this.ctx.currentTime
-    const duration = fade ? .8 : .02
+    const duration = !fade ? .02 : this.race ? .32 : .8
     // Keep playing through the fade. Cutting off new notes immediately
     // leaves only the tail of the last short sample to fade out.
     if (fade) this.schedule(now, duration)
@@ -57,20 +65,22 @@ export class Tracker {
     // Don't fire a burst of late notes after a device interruption.
     if (this.next < now) this.next = now + .01
     while (this.next < now + horizon) {
+      const notes = this.race ? this.race.next(this.row, this.pass) : rows[this.row]
+      if (this.race) this.bpm = this.race.bpm
       const step = 30 / this.bpm
       const mix = arrangement[this.pass]
-      for (const note of rows[this.row]) {
+      for (const note of notes) {
         const part = note.pitch == null ? 'drums' : note.voice
-        if (part !== 'bass') {
+        if (!this.race && part !== 'bass') {
           const range = mix[part]
           if (!range || this.row < range[0] * 8 || this.row >= range[1] * 8) continue
         }
         this.play(note, this.channels[part], this.next, step / 240)
       }
       this.next += step
-      if (++this.row === rows.length) {
+      if (++this.row === (this.race ? raceRows : rows).length) {
         this.row = 0
-        this.pass = (this.pass + 1) % arrangement.length
+        this.pass = (this.pass + 1) % (this.race ? 4 : arrangement.length)
       }
     }
   }

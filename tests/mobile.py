@@ -118,7 +118,7 @@ with game_server("mobile") as url, sync_playwright() as pw:
         a.touchscreen.tap(5, 220)
         expect(a.locator(".welcome")).to_be_visible()
     tap(b, "profile")
-    for setting in ["hints", "autoFill", "effects"]:
+    for setting in ["hints", "autoFill", "effects", "roundMusic"]:
         toggle = b.locator(f'#edit [name="{setting}"]')
         expect(toggle).to_be_checked()
         toggle.uncheck()

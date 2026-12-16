@@ -88,6 +88,10 @@ def play(url):
             if n == 1:
                 expect(a.locator('.score-label')).to_have_text('Total scores · 2 points behind')
                 expect(b.locator('.score-label')).to_have_text('Total scores · You lead by 2')
+                tap(a, 'help')
+                expect(a.locator('dialog h2')).to_have_text('Scoring')
+                expect(a.locator('dialog')).to_contain_text('The highest total wins the Dog Bowl.')
+                tap(a, 'close')
             tap(b, "ready")
             expect(a.locator(".ready-check")).to_be_visible()
             expect(b.locator(".ready-done")).to_be_disabled()

@@ -68,7 +68,7 @@ When a friend joins, tap the paw by their name. A greeting travels between the d
 
 ### Stack tricks — ready for beginners
 
-From Help, or Park League → Stacker, choose **Try 3 Stack puzzles**. No clock, center or XP. Learn to go out by stacking, then by refilling, then by choosing the right order on five Stacks. The last puzzle deliberately lets you make a legal move that leaves you stuck. Is Undo enough to see why the 8 should move before the 7? Try auto-fill both ways, then a real race against Maple. Watch whether the lesson transfers without more explanation.
+From Park League → My progress → Skill patches, choose **Try 3 Stack puzzles**. No clock, center or XP. Learn to go out by stacking, then by refilling, then by choosing the right order on five Stacks. The last puzzle deliberately lets you make a legal move that leaves you stuck. Is Undo enough to see why the 8 should move before the 7? Try auto-fill both ways, then a real race against Maple. Watch whether the lesson transfers without more explanation.
 
 ### Weekly Double — ready for repeat visits
 

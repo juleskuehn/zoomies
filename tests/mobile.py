@@ -55,7 +55,7 @@ with game_server("mobile") as url, sync_playwright() as pw:
         """)
         p.goto(url)
         p.wait_for_timeout(250)
-    # Swiping up on Home must not move the menu. Only the rules scroll in Help.
+    # Swiping up on Home must not move the menu. The whole quick reference fits without scrolling.
     menu = a.locator('.menu')
     menu_box = menu.bounding_box()
     touch(a, "Start", menu)
@@ -72,7 +72,9 @@ with game_server("mobile") as url, sync_playwright() as pw:
     touch(a, "Move", practice)
     a.wait_for_timeout(160)
     touch(a, "End")
-    a.wait_for_function("document.querySelector('.guide').scrollTop > 0")
+    expect(a.locator('.guide h2')).to_have_text('Empty your Dogpile first!')
+    expect(a.locator('.guide')).to_be_in_viewport(ratio=1)
+    assert a.locator('dialog').evaluate('el => el.scrollHeight <= el.clientHeight')
     assert close.bounding_box() == close_box
     tap(a, "close")
     assert a.evaluate("scrollY") == 0 and menu.bounding_box() == menu_box

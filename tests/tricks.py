@@ -17,13 +17,11 @@ def solve(browser, url, auto, width, height):
             source(i)
 
     p.goto(url)
-    if auto:
-        tap('league')
-    else:
+    if not auto:
         tap('profile')
         p.locator('[name="autoFill"]').uncheck()
         p.locator('#edit button.primary').tap()
-        tap('help')
+    tap('league')
     tap('tricks:0')
     for level in range(3):
         assert p.evaluate('''() => {

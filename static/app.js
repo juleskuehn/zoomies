@@ -1,6 +1,6 @@
 import { RELAXED, roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
-import { button as btn, icon, dog, face, esc, sound, unlock, soundtrack } from './ui.js'
+import { button as btn, icon, dog, esc, sound, unlock, soundtrack } from './ui.js'
 import { newcomer, leagueButton, leaguePage, roundReward, canRace, weeklyRace } from './league.js'
 import { Board } from './board.js'
 import { parseChallenge, dashSeconds } from './shared/dash.js'
@@ -233,7 +233,7 @@ function header() {
       : `<nav>${mini(room ? 'leave' : 'home', 'back', room ? (local ? 'Quit game' : 'Leave game') : 'Home')}${
           screen === 'play' && room.solo ? mini('pause', 'pause', 'Pause game') : ''
         }</nav>`) +
-    `<nav>${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', 'How to play')}</nav>`
+    `<nav>${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', screen === 'result' ? 'Scoring' : 'How to play')}</nav>`
 }
 function openScreen(next, variant = false) {
   if (next !== 'result' && main.inert) lockResults(false)
@@ -386,56 +386,32 @@ dialog.addEventListener('close', () => {
   if (screen === 'dash' && main.querySelector('.table')?.inert) openScreen('home')
 })
 function help() {
-  if (screen === 'tricks') return popup(`<h2>Stack tricks</h2>
-    <p>Empty your Dogpile using only the Stacks. Play one lower and switch between bones and paws.</p>
-    <p>Move a Stack’s last card to make space. Refill from your Dogpile.</p>
+  if (screen === 'tricks') return popup(`<h2>Stack puzzles</h2>
+    <p>Empty your Dogpile using only the Stacks.</p>
+    <p>Go down one number and switch between paw and bone. Fill empty spots from your Dogpile.</p>
     ${btn('close', 'Got it', 'primary wide')}`)
   if (screen === 'dash') return popup(`<h2>Daily Dash</h2>
-    <p>Clear all 12 cards. Match the color and count up by one.</p>
-    <p>Hard has 5 Stacks and 8 targets. Each level has its own best time.</p>
-    <p>Your first move starts the clock. Share your time to race a friend on the same cards.</p>
+    <p>Clear all 12 cards. Match the color and go up one number.</p>
+    <p>Your first move starts the clock.</p>
     ${btn('close', 'Got it', 'primary wide')}`)
+  if (screen === 'result') {
+    const race = room.rival != null || room.week != null
+    return popup(`<h2>Scoring</h2>
+      <p>${race ? 'Empty your Dogpile first to win the race.' : 'Empty your Dogpile first to win the race. You can also win on points with the highest score above zero.'}</p>
+      <p>+1 for each card you play in the center<br>−2 for each card left in your Dogpile</p>
+      ${room.rounds > 1 ? '<p>The highest total wins the Dog Bowl.</p>' : ''}`)
+  }
   const learn = !room && screen !== 'practice' && screen !== 'guided'
-  popup(`<h2>How to play</h2>
-    <div class="guide" tabindex="0" role="region" aria-label="Game rules">
-      ${learn ? `<div class="study">${btn('practice', coach + 'Practice hand', 'primary')}${btn('guided', 'Guided race')}</div>` : ''}
-      <p><strong>Race to empty your Dogpile!</strong><br>Everyone plays at once. Drag a card or tap it, then tap where it goes.</p>
-      <h3>Center · count up</h3>
-      <p>Start with a 1. Match the color on anyone’s pile, all the way to 10.</p>
-      <div class="example" aria-hidden="true">${face(0)} → ${face(1)} → ${face(2)} … ${face(9)}</div>
-      <h3>Stacks · count down</h3>
-      <p>Go down one and switch between bones and paws. Here, put the 5 on the 6.</p>
-      <div class="example stack-demo" aria-hidden="true">${face(24)}${face(15)} → <span>${face(37)}</span><span>${face(15)}${face(24)}</span></div>
-      <p><strong>Why make a taller Stack?</strong> You free a spot for a Dogpile card. The 8 moves over and your Dogpile shrinks. You don’t need to clear the Stacks!</p>
-      <h3>Fetch · flip 3</h3>
-      <p>Tap Fetch or swipe left to flip 3. Check the top card, play what fits, and keep flipping.</p>
-      <details class="race-guide"><summary>Scoring and winning</summary>
-        <p>First out wins the race and ends the round. You can also win on points.</p>
-        <div class="guide-score">
-          <b>+1</b> per card you play in the center
-          <b>−2</b> per card left in your Dogpile
-        </div>
-        <p>Fetch cards alone can win on points, but they won’t empty your Dogpile. Flipping itself scores nothing.</p>
-        <p>The highest positive score wins a bone. In a Dog Bowl, the highest total after 3 or 5 rounds wins.</p>
-      </details>
-      <details class="race-guide"><summary>More about Stacks</summary>
-        <p>Move one top card at a time. You can play straight from your Dogpile onto a Stack, too.</p>
-        <p>Only a Dogpile card can fill an empty Stack. With auto-fill off, tap the gap or drag from your Dogpile to the Stacks.</p>
-        <p>Two players get 5 Stacks each. With more players, you get 3.</p>
-      </details>
-      ${learn ? btn('tricks:0', 'Try 3 Stack puzzles', 'wide') : ''}
-      <details class="race-guide"><summary>What if everyone gets stuck?</summary>
-        <p>After 30 seconds without a play, everyone’s Fetch pile gets shuffled. Flipping cards doesn’t reset the timer. If no shuffle can help, the round ends and scores count as usual.</p>
-      </details>
-      <details class="race-guide"><summary>Streaks and rival badges</summary>
-        <p>Play several cards quickly in the center to start a streak. An orange glow means a rival is playing fast.</p>
-        <p>Yellow means 3 or fewer cards left in their Dogpile. A flag means just 1! Turn off Race effects in Settings to hide these cues.</p>
-      </details>
-      <details class="install"><summary>Add to home screen</summary>
-        <p><strong>iPhone:</strong> In Safari, tap Share, then Add to Home Screen.</p>
-        <p><strong>Android:</strong> In Chrome, open the three-dot menu. Tap Add to Home screen or Install app.</p>
-      </details>
-    </div>`)
+  popup(`<div class="guide">
+    <h2>Empty your Dogpile first!</h2>
+    <p>Everyone plays at once.</p>
+    ${learn ? `<div class="study">${btn('practice', coach + 'Practice hand', 'primary')}${btn('guided', 'Guided race')}</div>` : ''}
+    <dl>
+      <dt>Center</dt><dd>Build from 1 to 10 in one color. Anyone can add cards.</dd>
+      <dt>Fetch</dt><dd>Tap to flip 3. Play the top card or flip again.</dd>
+      <dt>Move</dt><dd>Drag a card into place, or tap the card and then the spot.</dd>
+    </dl>
+  </div>`)
 }
 function joinGame(code) {
   send('join', { code, preview: !localStorage.profile })
@@ -450,9 +426,13 @@ function edit(invitation) {
       <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Highlight playable cards after 3 seconds</small></span></label>
       <label><input name="effects" type="checkbox" ${profile.effects !== false ? 'checked' : ''}><span>Race effects<small>Show streaks, sparkles and rival badges</small></span></label>
       <label><input name="roundMusic" type="checkbox" ${profile.roundMusic !== false ? 'checked' : ''}><span>Round music<small>Speeds up as the Dogpiles shrink</small></span></label>
-      <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill stacks<small>Fill empty stacks from your Dogpile</small></span></label>
+      <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill Stacks<small>Move a Dogpile card into each empty spot</small></span></label>
     </div>
-    <button class="primary wide">${invitation ? 'Join game' : 'Save'}</button></form>`)
+    <button class="primary wide">${invitation ? 'Join game' : 'Save'}</button></form>
+    ${invitation ? '' : `<details class="install"><summary>Add to home screen</summary>
+      <p>iPhone: In Safari, tap Share → Add to Home Screen.</p>
+      <p>Android: In Chrome, tap ⋮ → Add to Home screen or Install app.</p>
+    </details>`}`)
 }
 const inviteLink = () => location.origin + '/?room=' + room.code
 function qr() {

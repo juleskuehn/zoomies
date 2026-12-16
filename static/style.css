@@ -613,55 +613,32 @@ dialog .mini {
 .dogs img {
   width: min(17vw, 71px);
 }
-/* Keep the title and close control in reach while reading the rules. */
-dialog .panel:has(.guide) {
-  --clearance: max(2dvh, env(safe-area-inset-top), env(safe-area-inset-bottom));
-  max-height: calc(100dvh - 2 * var(--clearance) - 13px);
-  grid-template-rows: auto minmax(0, 1fr);
+/* The goal and both playable lessons come before the pocket reference. */
+dialog .panel:has(.guide) { width: min(94vw, 450px); }
+.guide { text-align: center; font-size: clamp(20px, 5.6vw, 23px); line-height: 1.06; }
+.panel .guide h2 {
+  font-size: clamp(30px, 8.6vw, 40px);
+  text-wrap: balance;
+  margin: 0 26px 5px;
 }
-.guide {
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  font-size: clamp(20px, 6vw, 23px);
-  line-height: 1.07;
-  text-align: center;
-}
-.guide h3 {
-  font-weight: 400;
-  font-size: 1.22em;
-  color: #57408a;
-  margin-top: 20px;
-}
-.guide p:not(:first-child) {
-  margin-top: 9px;
-}
-.guide-score {
+.guide .study { margin-top: 15px; }
+.guide dl {
   display: grid;
   grid-template-columns: auto 1fr;
-  align-items: center;
-  gap: 4px 8px;
-  margin-top: 12px;
-  padding: 8px;
+  gap: 10px 14px;
   text-align: left;
-  background: #f9e6b7;
-  border-radius: 8px;
+  margin: 16px 0 0;
+  padding-top: 13px;
+  border-top: 2px dashed #e5cca1;
 }
-.guide-score b {
-  color: #086144;
-  font-size: 1.25em;
-}
-.guide-score b:last-of-type { color: #a6233a; }
-
-.example {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  gap: min(2vw, 9px);
-  margin: 13px 0;
-}
-.guide > .example .face {
-  width: min(12vw, 42px);
-  font-size: min(8vw, 28px);
+.guide dt { color: #57408a; }
+.guide dd { margin: 0; text-wrap: pretty; }
+@media (orientation: landscape) and (max-height: 460px) {
+  dialog .panel:has(.guide) { width: min(94vw, 550px); padding: 12px 18px 16px; }
+  .panel .guide h2 { font-size: 34px; }
+  .guide { font-size: 20px; }
+  .guide .study { margin-top: 9px; }
+  .guide dl { margin-top: 10px; padding-top: 9px; row-gap: 6px; }
 }
 #toast:not(:empty) {
   position: fixed;
@@ -1736,8 +1713,9 @@ button.reaction {
   .lesson.done .bean { width: 44px; }
   .lesson h2 { font-size: 1.2em; }
 }
-.race-guide, .install { margin-top: 18px; color: #57408a; }
-.race-guide summary, .install summary { cursor: pointer; margin-bottom: 10px; }
+.install { text-align: center; font-size: 21px; line-height: 1.1; }
+.install summary { color: #57408a; cursor: pointer; }
+.install p { text-align: left; margin-top: 9px; }
 @media (display-mode: standalone), (display-mode: fullscreen) {
   .install { display: none; }
 }
@@ -1821,11 +1799,6 @@ button.plain.ask {
 .panel .solo-title:has(button) h2 { font-size: 35px; }
 .study { gap: 7px; padding-bottom: 6px; }
 .study button { padding-inline: 8px; min-height: 54px; font-size: clamp(20px, 5.6vw, 25px); }
-.guide .wide { margin-top: 16px; font-size: 23px; min-height: 44px; }
-.guide .stack-demo { margin-top: 27px; }
-.stack-demo span { position: relative; }
-.stack-demo span:first-of-type { outline: 2px dashed #148a66; outline-offset: 2px; border-radius: 5px; }
-.stack-demo span:last-child .face:first-child { position: absolute; bottom: 25%; }
 @media (max-width: 440px) and (orientation: portrait) {
   .learn-links { flex-direction: column; gap: 11px; }
   .learn-links .learn { width: 100%; }

@@ -15,6 +15,8 @@ Read this before turning [playbook](playbook.md) ideas into work. These are play
 
 ## Teaching notes from the dog park
 
+- **No rules manual in Help.** Lead with the goal and two playable lessons. Keep the reference short enough to read at a glance. Teach combining Stacks through Bean’s practice hand, not another diagram or section in Help. Put scoring with results and leave extra puzzles in Park League.
+
 - A newcomer tried playing, then reading Help, then practice. Practice helped but didn't answer *why add cards to a Stack?* Show two short Stacks becoming one taller Stack and a free space. Follow that space back to a smaller Dogpile. No need to clear every Stack to finish.
 - Fetch isn't an occasional last resort. Flipping is a frequent part of the rhythm of play. Separate flipping (no points) from playing a Fetch card to the center (+1). Someone can take top score from Fetch plays alone, but those plays alone won't empty their Dogpile.
 - Don't assume disliking fast games means someone can't learn the rules. Separate understanding a move from performing it under pressure.

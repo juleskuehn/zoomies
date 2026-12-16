@@ -3,6 +3,7 @@ import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, face, esc, sound, unlock, soundtrack } from './ui.js'
 import { leagueButton, leaguePage, roundReward, canRace } from './league.js'
 import { Board } from './board.js'
+import { parseChallenge } from './shared/dash.js'
 import { dash } from './dash.js'
 import { practice } from './practice.js'
 import { renderScores, pawFive } from './results.js'
@@ -24,7 +25,7 @@ let me,
   retry,
   ready = false,
   invite = new URL(location).searchParams.get('room')
-let toastTimer, startTimer, avatar
+let toastTimer, startTimer, avatar, friend
 function toast(text, duration = 2300) {
   const t = document.querySelector('#toast')
   t.textContent = text
@@ -242,12 +243,13 @@ function openScreen(next, hard = false) {
     window.scrollTo(0, 0)
   }
   if (next === 'paused' && screen !== 'play' && changed) main.replaceChildren()
+  if (next !== 'dash') friend = null
   screen = next
   syncMusic()
   document.body.className = screen === 'practice' ? 'play practice' : screen === 'paused' ? 'play' : screen
   if (screen === 'dash') {
     document.body.className = hard ? 'play dash hard' : 'play dash'
-    board = dash(main, profile, popup, hard)
+    board = dash(main, profile, popup, hard, friend)
   }
   if (screen === 'practice' && changed) board = practice(main, profile)
   header()
@@ -380,7 +382,7 @@ function help() {
   if (screen === 'dash') return popup(`<h2>Daily Dash</h2>
     <p>Clear all 12 cards. Match the color and count up by one.</p>
     <p>Hard has 5 Stacks and 8 targets. Each level has its own best time.</p>
-    <p>Your first move starts the clock.</p>
+    <p>Your first move starts the clock. Share your time to race a friend on the same cards.</p>
     ${btn('close', 'Got it', 'primary wide')}`)
   popup(`<h2>How to play</h2>
     <div class="guide" tabindex="0" role="region" aria-label="Game rules">
@@ -459,6 +461,28 @@ async function share() {
     if (e.name !== 'AbortError') copy(url, 'Link')
   }
 }
+async function shareTime(b) {
+  const hash = b.dataset.challenge
+  const { hard, splits } = parseChallenge(hash)
+  const url = location.origin + '/' + hash
+  const text = `Can you beat ${(splits.at(-1) / 1000).toFixed(2)}s in Zoomies Daily Dash${hard ? ' (Hard)' : ''}?`
+  if (navigator.share) {
+    try { return await navigator.share({ title: 'Daily Dash', text, url }) }
+    catch (e) { if (e.name === 'AbortError') return }
+  }
+  // Keep Race again available, even without clipboard access on a LAN.
+  try {
+    await navigator.clipboard.writeText(url)
+    b.innerHTML = icon('check') + 'Link copied!'
+  } catch {
+    const input = document.createElement('input')
+    input.readOnly = true
+    input.value = url
+    input.setAttribute('aria-label', 'Challenge link')
+    b.replaceWith(input)
+    input.select()
+  }
+}
 async function copy(value, label) {
   try {
     await navigator.clipboard.writeText(value)
@@ -504,6 +528,9 @@ document.addEventListener('click', (e) => {
     return
   }
   switch (op) {
+    case 'challenge':
+      shareTime(b)
+      break
     case 'dash':
       openScreen(op, v === 'hard')
       break
@@ -632,8 +659,20 @@ document.addEventListener('submit', (e) => {
 openScreen('home')
 networkStatus()
 const saved = !invite && LocalGame.load()
+function openChallenge() {
+  if (room || invite || sessionStorage.roomCode || screen !== 'home' || !location.hash.startsWith('#dash=')) return
+  const challenge = parseChallenge(location.hash)
+  history.replaceState({}, '', location.pathname)
+  if (!challenge) return toast('That Dash link is incomplete or out of date.')
+  friend = challenge
+  openScreen('dash', friend.hard)
+}
+window.addEventListener('hashchange', openChallenge)
 if (saved) startLocal(saved)
-else connect()
+else {
+  openChallenge()
+  connect()
+}
 if ('serviceWorker' in navigator) {
   navigator.serviceWorker.register('/sw.js').catch(() => {
     // Private browsing or a partial download must not block a live game.

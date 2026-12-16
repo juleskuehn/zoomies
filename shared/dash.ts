@@ -47,3 +47,17 @@ export function dashDeal(day: number, hard = false) {
   mix(starts(stacks)).forEach((value, i) => { lanes[i] = value })
   return { lanes, hand: new Hand([], mix(stacks), []) }
 }
+
+// The fragment never goes to the room server. Version the deal, not just the
+// encoding: if dashDeal changes we must not race against a different puzzle.
+export type Challenge = { day: number, hard: boolean, splits: number[] }
+export function challengeHash({ day, hard, splits }: Challenge) {
+  return `#dash=2${hard ? 'h' : 'n'}${day}.` + splits.slice(1).map(ms => Math.round(ms).toString(36)).join('.')
+}
+export function parseChallenge(hash: string): Challenge | undefined {
+  if (hash.length > 90 || !/^#dash=2[hn]\d{5}(?:\.[0-9a-z]{1,6}){11}$/.test(hash)) return
+  const [seed, ...times] = hash.slice(8).split('.')
+  const splits = [0, ...times.map(t => parseInt(t, 36))]
+  if (splits.some((ms, i) => i && (ms <= splits[i - 1] || ms > 86400000))) return
+  return { day: Number(seed), hard: hash[7] === 'h', splits }
+}

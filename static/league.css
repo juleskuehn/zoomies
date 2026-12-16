@@ -211,3 +211,11 @@ body.play.dash.hard { --cw: min(17vw, 14dvh, 105px); }
   .dash-hud { left: 75%; top: 22%; width: 44%; font-size: clamp(18px, 5.8dvh, 26px); }
   .dash .hand { bottom: calc(var(--foot) + 34px); }
 }
+dialog .panel:has(.dash-result) { gap: 8px; }
+.dash-result ~ button.plain.wide { min-height: 40px; font-size: 25px; margin: 0; }
+@media (max-height: 400px), (max-width: 370px) {
+  dialog .panel:has(.dash-result) { padding: 12px; gap: 4px; }
+  dialog .panel:has(.dash-result) h2 { font-size: 32px; }
+  .dash-result { font-size: 34px; }
+  .dash-result small { font-size: 19px; }
+}

@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { dashDeal } from '../shared/dash.js'
+import { dashDeal, challengeHash, parseChallenge } from '../shared/dash.js'
 import { fits, targets } from '../shared/engine.js'
 
 for (const hard of [false, true]) {
@@ -40,3 +40,16 @@ for (const hard of [false, true]) {
     }
   })
 }
+
+test('friend races preserve the seed, mode and all splits, not the sender’s profile', () => {
+  for (const hard of [true, false]) {
+    const splits = Array.from({ length: 12 }, (_, i) => i * i * 145)
+    const challenge = { day: 20866, hard, splits }
+    const hash = challengeHash(challenge)
+    assert.deepEqual(parseChallenge(hash), challenge)
+    for (const invalid of [hash.slice(0, -6), hash + '.0', hash.replace('2', '1'), hash + '<',
+      challengeHash({ ...challenge, splits: splits.slice().reverse() }), hash.replace(/\.[^.]+$/, '.zzzzzz')]) {
+      assert.equal(parseChallenge(invalid), undefined)
+    }
+  }
+})

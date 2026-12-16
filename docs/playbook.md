@@ -42,3 +42,7 @@ Try one lesson-free race with a new player, a few Maple rematches, a full online
 ### Loose Leash — ready for ears
 
 Play a solo round with sound on. Listen for the change when **any** Dogpile hits three. Toggle Round music in Settings for comparison. [Composer brief and editable loop](../music/README.md). Ask: could you tell the race was close without looking up? Are card cues still distinct after several hands on a phone speaker?
+
+### Daily Dash friend races — ready for two phones
+
+Finish either Dash and tap **Challenge a friend**. Open the link on a second device, play, then **Send my time** back. Watch the friend counter between plays and compare your time at the same card. Does this make a rematch more tempting than just sending a screenshot? Try it again tomorrow. The original deal stays playable without replacing a different day's best. A shared time is a friendly claim, not proof. Don't attach XP or rankings to it.

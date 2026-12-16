@@ -53,7 +53,7 @@ export function renderScores(panel, room, me, playerRow) {
       ${caption}<h2>${title}</h2>${winner ? '' : 'Even a Fetch shuffle couldn’t free a card.'}</div>
       <div class="score-label" aria-live="polite">${single ? 'Scores' : 'Round scores'}</div><div class="seats"></div>`
     if (!single) setTimeout(() => {
-      if (panel.isConnected && panel.dataset.round === String(room.round)) tally(panel)
+      if (panel.isConnected && panel.dataset.round === String(room.round)) tally(panel, me)
     }, 2800)
     if (room.result.podium) {
       setTimeout(() => {
@@ -71,7 +71,10 @@ export function renderScores(panel, room, me, playerRow) {
     Number(b.id === room.winner) - Number(a.id === room.winner) || b.roundPoints - a.roundPoints,
   )
   const totals = panel.classList.contains('totals')
-  if (totals) players.sort((a, b) => b.score - a.score)
+  if (totals) {
+    players.sort((a, b) => b.score - a.score)
+    totalLabel(panel, me)
+  }
   panel.querySelector('.seats').innerHTML = players
     .map((p) => {
       const points = `<small class="played">${p.played} played</small>
@@ -103,14 +106,28 @@ function celebrate(row) {
   }
 }
 
-function tally(panel) {
+// A finish and the lead on points are different prizes. Compare with the
+// best *other* seat, including ties and negative totals, until the podium.
+function totalLabel(panel, me) {
+  const { players, round, rounds } = panel.latest
+  let text = 'Total scores'
+  if (round < rounds && players.length > 1) {
+    const gap = players.find(p => p.id === me).score - Math.max(...players.filter(p => p.id !== me).map(p => p.score))
+    const status = gap > 0 ? `You lead by ${gap}` : gap === 0 ? 'Tied for first' : `${-gap} ${gap === -1 ? 'point' : 'points'} behind`
+    text += ` · ${status}`
+  }
+  const label = panel.querySelector('.score-label')
+  if (label.textContent !== text) label.textContent = text
+}
+
+function tally(panel, me) {
   const seats = panel.querySelector('.seats')
   const entries = Array.from(seats.children, (row) => {
     const gain = row.querySelector('.gain')
     return { row, top: row.offsetTop, points: Number(gain.textContent), score: Number(gain.dataset.total) }
   })
   panel.classList.add('totals')
-  panel.querySelector('.score-label').textContent = 'Total scores'
+  totalLabel(panel, me)
   for (const entry of entries.sort((a, b) => b.score - a.score)) {
     entry.total = document.createElement('strong')
     entry.total.textContent = entry.score

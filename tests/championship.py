@@ -85,6 +85,9 @@ def play(url):
                 page.wait_for_function(
                     "[...document.querySelectorAll('.reaction img')].every(img => img.naturalWidth === 360)"
                 )
+            if n == 1:
+                expect(a.locator('.score-label')).to_have_text('Total scores · 2 points behind')
+                expect(b.locator('.score-label')).to_have_text('Total scores · You lead by 2')
             tap(b, "ready")
             expect(a.locator(".ready-check")).to_be_visible()
             expect(b.locator(".ready-done")).to_be_disabled()

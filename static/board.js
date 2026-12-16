@@ -75,7 +75,7 @@ function rivalHand(p) {
     })
     .join('')
   return `<div class="rival-tag">${dog(p.avatar)}<span>${esc(p.name)}</span><strong aria-label="${p.left} left in Dogpile">${p.left}</strong></div>
-    <div class="rival-cards" style="--left:${p.left}">${cards}<div class="mini-stock back" aria-label="Fetch · ${p.wood} left">${p.wood}</div></div>`
+    <div class="rival-cards">${cards}<div class="mini-stock back" aria-label="Fetch · ${p.wood} left">${p.wood}</div></div>`
 }
 
 // Fan the packet over the thumb. A swipe scrubs the same path as a tap;
@@ -226,6 +226,7 @@ export class Board {
       el.classList.toggle('offline', !player.online)
       el.classList.toggle('last-card', player.left === 1)
       el.classList.toggle('low', this.effects && player.left > 1 && player.left <= 3)
+      el.classList.toggle('two-left', this.effects && player.left === 2)
       el.classList.toggle('gauges', this.effects)
       paint(el.querySelector('.rival-info'), rivalHand(player))
       if (this.effects) this.rivalCues(el, player, prior, event)
@@ -360,8 +361,8 @@ export class Board {
         if (this.heat.get(id)?.fade === fade) this.heat.delete(id)
       }
     }
-    if (left <= 3 && prior?.players.find(p => p.id === id)?.left > left) {
-      pulse(el.querySelector('strong'), [{ scale: '1.35' }, { scale: '1' }], 260)
+    if (left === 2 && prior?.players.find(p => p.id === id)?.left > left) {
+      pulse(el.querySelector('strong'), [{ scale: '.88' }, { scale: '1.1' }, { scale: '.97' }, { scale: '1' }], 330)
     }
   }
   cheer(run, special) {

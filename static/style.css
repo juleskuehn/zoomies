@@ -883,7 +883,7 @@ body.play {
   max-width: min(33vw, calc(100vw - 234px), 166px);
 }
 /* Two independent signals: a slowly cooling rim around the whole seat,
-   and a solid, ten-notch Dogpile gauge just inside the miniature hand. */
+   and an upright badge showing the remaining Dogpile. */
 .rival-info { display: contents; }
 .momentum {
   position: absolute;
@@ -899,40 +899,68 @@ body.play {
   width: min(32px, var(--size));
   transform: rotate(calc(-1 * var(--angle)));
 }
-.gauges .rival-cards { position: relative; }
-.gauges .rival-cards::before {
-  content: '';
-  position: absolute;
-  inset: auto 0 calc(100% + 1px);
-  height: clamp(3px, .5dvh, 5px);
-  background: linear-gradient(to right, var(--meter, #8cead8) calc(10% * var(--left)), #103d3f 0);
-  mask: repeating-linear-gradient(to right, black 0 calc(10% - 1px), transparent 0 10%);
+/* Keep counts upright, next to the miniature hands. Reserve the larger
+   footprint even at ten so the seat doesn't jump as the Dogpile shrinks. */
+.gauges {
+  --badge: clamp(26px, calc(var(--size) * 1.36), 42px);
+  --tone: #b5ecde;
 }
-/* Side gauges empty from the top; the top one empties from the right.
-   Keep both side counts next to the miniature hands, facing the reader. */
-.gauges:is(.left, .top) .rival-cards::before { transform: scaleX(-1); }
-.gauges.right .rival-tag { flex-direction: row-reverse; }
-.rival.low { --meter: #ffab63; }
-.rival.last-card { --meter: var(--yellow); }
-.rival.low .rival-tag, .reserve.low .count-badge {
-  background: #ffab63;
-  color: var(--ink);
+.gauges .rival-tag { padding: 0 0 0 3px; }
+.gauges.right .rival-tag { flex-direction: row-reverse; padding: 0 3px 0 0; }
+.gauges:is(.left, .right) .rival-tag { height: var(--size); }
+.gauges.top .rival-tag { height: calc(var(--badge) * .8); }
+.gauges.top { gap: 7px; }
+@media (max-width: 410px) {
+  .gauges.top .rival-tag { max-width: 35vw; }
 }
 .gauges .rival-tag strong {
+  position: relative;
+  flex: none;
   display: grid;
   place-items: center;
-  min-width: 1.12em;
-  font-size: 1.14em;
+  width: var(--badge);
+  height: var(--badge);
   transform: rotate(calc(-1 * var(--angle)));
+  scale: .88;
+  background: var(--tone);
+  color: var(--ink);
+  border-radius: 6px;
+  font-size: var(--badge);
+  line-height: .85;
+  padding-bottom: 3px;
+  box-shadow: 0 0 0 2px var(--ink), inset 0 -4px #20203b38, inset 0 3px #ffffff87;
 }
-.gauges:is(.low, .last-card) .rival-tag {
-  box-shadow: 0 0 0 2px var(--meter), 0 0 13px 3px color-mix(in srgb, var(--meter) 55%, transparent);
+.gauges.low { --tone: #ffe16a; }
+.gauges.two-left strong, .gauges.last-card strong { scale: 1; }
+.gauges.last-card { --tone: var(--yellow); }
+.gauges.last-card strong::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: 7px;
+  box-shadow: 0 0 0 2px var(--tone), 0 0 12px 3px #ffe02480;
 }
-.gauges:is(.low, .last-card) .rival-tag strong {
-  background: var(--ink);
-  color: var(--meter);
-  border-radius: 4px;
+@media (prefers-reduced-motion: no-preference) {
+  .gauges.last-card strong::before { animation: finish-pulse 1.6s ease-in-out infinite alternate; }
 }
+@keyframes finish-pulse { from { opacity: .45; } to { opacity: 1; } }
+/* Tuck the flag above side counts, away from the playable grid. */
+.gauges.last-card strong::after {
+  content: '';
+  position: absolute;
+  top: -.46em;
+  right: 0;
+  width: .6em;
+  height: .45em;
+  background: repeating-conic-gradient(var(--ink) 0 25%, white 0 50%) 0 0 / .3em .3em;
+  outline: 2px solid var(--ink);
+}
+.gauges.last-card.left strong { margin-left: .46em; }
+.gauges.last-card.right strong { margin-right: .46em; }
+.gauges.last-card.top strong { margin-right: .5em; }
+.gauges.last-card.top strong::after { top: .06em; right: -.48em; }
+.reserve.low .count-badge { background: #ffab63; color: var(--ink); }
+
 .rival-tag strong {
   font-weight: 400;
   color: var(--yellow);
@@ -1129,7 +1157,7 @@ body.play {
   pointer-events: none;
 }
 /* The same gold marker on every seat signals a one-card reserve. */
-.rival.last-card .rival-tag,
+.rival.last-card:not(.gauges) .rival-tag,
 .reserve.last-card .count-badge {
   background: var(--yellow);
   color: var(--ink);

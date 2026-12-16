@@ -59,6 +59,32 @@ with sync_playwright() as pw:
         players[1].left=10;
         board.update({players,lanes,delay:0},hand);
       };
+      window.checkBadges = () => {
+        const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+        const frame = left => board.update({players:players.map(p=>({...p,left})),lanes,delay:0},hand)
+        const counts = [...document.querySelectorAll('.rival')].map(el=>()=>el.querySelector('strong'))
+        frame(3)
+        for(const count of counts) {
+          if(getComputedStyle(count()).backgroundColor !== 'rgb(255, 225, 106)') throw Error('three left')
+        }
+        frame(2)
+        for(const count of counts) {
+          if(!!count().getAnimations().length === reduced) throw Error('bounce at two')
+        }
+        frame(1)
+        for(const count of counts) {
+          const badge = count()
+          const r = badge.getBoundingClientRect()
+          if(getComputedStyle(badge, '::after').content === 'none' || getComputedStyle(badge).backgroundColor !== 'rgb(255, 220, 66)') throw Error('missing finish flag')
+          if((getComputedStyle(badge, '::before').animationName === 'none') !== reduced) throw Error('finish pulse')
+          if (r.left < 0 || r.top < 0 || r.right > innerWidth || r.bottom > innerHeight) throw Error('clipped count')
+          for(const el of document.querySelectorAll('header button,.lane .face,.rival-cards')) {
+            const b=el.getBoundingClientRect()
+            if (r.left<b.right && r.right>b.left && r.top<b.bottom && r.bottom>b.top) throw Error('badge overlap '+innerWidth+' '+el.className)
+          }
+        }
+        board.update({players,lanes,delay:0},hand)
+      }
       window.checkHeat = () => {
         const seat = document.querySelector('.rival.left')
         const rim = seat.querySelector('.momentum')
@@ -89,10 +115,6 @@ with sync_playwright() as pw:
         if(current !== 0) throw Error('glow left at ten seconds')
         players[1].left=1
         frame()
-        const count = seat.querySelector('strong')
-        if(getComputedStyle(count).color !== 'rgb(255, 220, 66)') throw Error('last card contrast')
-        const gauge = getComputedStyle(seat.querySelector('.rival-cards'), '::before')
-        if(!gauge.backgroundImage.includes('10%')) throw Error('expected one notch left')
         board.reset()
         if(board.heat.size) throw Error('glow survived reset')
         board.destroy()
@@ -270,12 +292,14 @@ with sync_playwright() as pw:
           }
         }""")
         page.evaluate("streak()")
+        page.evaluate("checkBadges()")
     assert page.evaluate("finishPile()") == 4
     page.wait_for_function("!document.querySelector('.spark.ten')")
     page.emulate_media(reduced_motion="reduce")
     assert page.evaluate("finishPile()") == 0
     page.evaluate("preview(true)")
     assert page.locator(".remote-card").count() == 0
+    page.evaluate("checkBadges()")
     page.evaluate("checkHeat()")
     browser.close()
     print(

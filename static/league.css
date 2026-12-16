@@ -135,3 +135,47 @@ dialog .panel:has(.park-page) {
   font-size: 1em;
   box-shadow: 0 2px var(--ink), inset 0 3px #ffffff60, inset 0 -4px var(--shade);
 }
+
+/* Daily Dash borrows board inputs but only needs four center piles. */
+button.plain.dash-link {
+  display: flex;
+  min-height: 44px;
+  background: #ddf1db;
+  color: #16564a;
+  font-size: 1.1em;
+  padding: 6px 12px;
+}
+.dash-link small { margin-left: auto; }
+.dash-link .back { rotate: 180deg; width: .68em; }
+.dash-link .bolt { color: #b15416; }
+body.play.dash { --cw: min(25vw, 15dvh, 112px); }
+.dash .arena.across {
+  top: calc(134px + env(safe-area-inset-top));
+  width: min(94vw, 56dvh, 424px);
+  bottom: calc(var(--foot) + var(--cw) * 1.39 + 55px + 9dvh);
+}
+.dash .lanes { grid-template: repeat(2, 1fr) / repeat(2, 1fr); }
+.dash .lane { --pw: min(44cqw, 32cqh, 152px); }
+.dash .lane:nth-child(n+5), .dash .reserve, .dash .stock, .dash .open-stack .icon { display: none; }
+.dash .open-stack { pointer-events: none; }
+.dash-hud {
+  position: absolute;
+  top: calc(68px + env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(94vw, 408px);
+  font-size: clamp(20px, 6.4vw, 28px);
+  text-align: center;
+  color: var(--paper);
+}
+.dash-hud div { display: flex; justify-content: space-between; align-items: center; }
+.dash-hud b { color: var(--yellow); font-weight: normal; }
+.dash-hud time { text-align: right; min-width: 3.25em; }
+.dash-hud small { display: block; margin-top: 6px; }
+.dash-result { font-size: 46px; text-align: center; color: #16564a; }
+.dash-result small { font-size: 22px; display: block; margin-top: 5px; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .dash .arena.across { left: 26%; width: 48%; top: 52px; bottom: 8px; }
+  .dash-hud { left: 75%; top: 22%; width: 44%; font-size: clamp(18px, 5.8dvh, 26px); }
+  .dash .hand { bottom: calc(var(--foot) + 34px); }
+}

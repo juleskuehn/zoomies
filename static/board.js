@@ -131,7 +131,8 @@ function heatCurve(plays, now) {
 }
 
 export class Board {
-  constructor(main, send, id, { hints = true, autoFill = true, effects = true } = {}) {
+  constructor(main, send, id, { hints = true, autoFill = true, effects = true, centerOnly = false } = {}) {
+    this.centerOnly = centerOnly
     this.effects = effects
     this.heat = new Map()
     this.showHints = hints
@@ -417,7 +418,7 @@ export class Board {
     flip.onfinish = this.endFetch
   }
   hint(src, card) {
-    if (!this.showHints || this.room.players.length === 1) return // Practice has its own prompts.
+    if (!this.showHints) return
     const previous = this.hints.get(src)
     if (previous?.card === card) return
     clearTimeout(previous?.timer)
@@ -443,6 +444,7 @@ export class Board {
     if (!this.selected || !Number.isInteger(dst)) return false
     const { card } = this.selected
     if (dst >= 3) return targets(card, this.room.lanes).includes(dst)
+    if (this.centerOnly) return false
     const base = top(this.h, dst)
     return fits(card, base, this.selected.src)
   }

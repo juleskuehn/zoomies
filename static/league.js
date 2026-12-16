@@ -1,4 +1,5 @@
 import { emptyProgress, finishRound, goals, standing, today, trickXP } from './shared/progress.js'
+import { dashLink } from './dash.js'
 import { rivals } from './shared/rivals.js'
 import { button, icon, dog, esc } from './ui.js'
 
@@ -95,6 +96,7 @@ export function leaguePage(room, me, roster) {
       ${roster ? rosterPage(p, rank.level, room) : `
       ${report(p, room, me)}
       <section><h3>Daily tricks <span>+${trickXP} XP each</span></h3>${tricks}</section>
+      ${!room ? dashLink() : ''}
       <section><h3>Personal bests</h3>
         <div class="park-stats">${[['Score', p.bestScore ?? '–'], ['Streak', p.bestRun], ['First out', p.firsts], ['Rounds', p.rounds]]
           .map(([key, n]) => `<span><b>${n}</b>${key}</span>`).join('')}</div>

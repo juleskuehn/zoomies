@@ -18,7 +18,7 @@ export function practice(main, { avatar, effects }) {
   const reserve = [3, 37, 1, 0]
   const hand = { stacks: [[24], [15], [29]], wood: 9, used: 0, discard: null }
   let step = 0
-  const board = new Board(main, play, player.id, { effects })
+  const board = new Board(main, play, player.id, { effects, hints: false })
   const guide = document.createElement('div')
   guide.className = 'lesson'
   guide.setAttribute('role', 'status')

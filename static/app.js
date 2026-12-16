@@ -3,6 +3,7 @@ import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, face, esc, sound, unlock, menuMusic } from './ui.js'
 import { leagueButton, leaguePage, roundReward, canRace } from './league.js'
 import { Board } from './board.js'
+import { dash } from './dash.js'
 import { practice } from './practice.js'
 import { renderScores, pawFive } from './results.js'
 
@@ -220,7 +221,7 @@ function header() {
 }
 function openScreen(next) {
   if (next !== 'result' && main.inert) lockResults(false)
-  const changed = screen !== next
+  const changed = screen !== next || next === 'dash'
   if (changed) {
     dialog.close()
     board?.destroy()
@@ -231,6 +232,10 @@ function openScreen(next) {
   screen = next
   syncMusic()
   document.body.className = screen === 'practice' ? 'play practice' : screen === 'paused' ? 'play' : screen
+  if (screen === 'dash') {
+    document.body.className = 'play dash'
+    board = dash(main, profile, popup)
+  }
   if (screen === 'practice' && changed) board = practice(main, profile)
   header()
   const host = room?.owner === me
@@ -353,8 +358,15 @@ function quickPlay(button) {
   dialog.style.left = align(start, go, 'left', 'width', innerWidth) + 'px'
   dialog.style.top = align(start, go, 'top', 'height', innerHeight) + 'px'
 }
-dialog.addEventListener('close', () => dialog.removeAttribute('style'))
+dialog.addEventListener('close', () => {
+  dialog.removeAttribute('style')
+  if (screen === 'dash' && main.querySelector('.table')?.inert) openScreen('home')
+})
 function help() {
+  if (screen === 'dash') return popup(`<h2>Daily Dash</h2>
+    <p>Clear all 12 cards. Play onto the matching color, counting up by one. Tap a card and its pile, or drag.</p>
+    <p>Timing starts on your first play and keeps running until you finish. Replay to race your best time on today’s deal.</p>
+    ${btn('close', 'Got it', 'primary wide')}`)
   popup(`<h2>How to play</h2>
     <div class="guide" tabindex="0" role="region" aria-label="Game rules">
       ${!room && screen !== 'practice' ? btn('practice', 'Try a practice hand', 'primary wide') : ''}
@@ -469,6 +481,7 @@ document.addEventListener('click', (e) => {
     return
   }
   switch (op) {
+    case 'dash':
     case 'practice':
     case 'browse':
     case 'home':

@@ -1,72 +1,61 @@
 import { Hand, emptyLanes } from './shared/engine.js'
 import { Board } from './board.js'
-import { button, sound, dog } from './ui.js'
+import { button, sound } from './ui.js'
 
-// A short, local deal. Use the real board and its legality checks; accept
-// only the next move in the lesson so the player can always finish it.
-const lessons = [
-  'Tap the red 1, then an empty spot in the center.',
-  'Same color, one higher. Drag the red 2 onto the red 1.',
-  'Move blue 5 onto yellow 6. Count down and switch symbols.',
-  'Your Dogpile filled the empty Stack. Tap Fetch to flip 3 cards.',
-  'Play red 3 on red 2. Each card in the center earns 1 point.',
-  'Play the red 4 to empty your Dogpile and end the round!',
-]
+// The coach is not a seat. His prompts and the highlighted cards only exist
+// on the two learning screens, independent of the regular Hints preference.
+export const coach = '<img class="bean" src="/static/art/coach.png" draggable="false" alt="Coach Bean">'
+export const speech = text => `${coach}<span class="bubble" role="status">${text}</span>`
 
-export function practice(main, { avatar, effects }) {
+export function practice(main, profile) {
   const player = { id: 'practice', played: 0 }
-  const table = { lanes: Array(16).fill(0), delay: 0, players: [player] }
-  const reserve = [3, 37, 1, 0]
-  const hand = { stacks: [[24], [15], [29]], wood: 9, used: 0, discard: null }
+  const table = { lanes: emptyLanes(), delay: 0, players: [player] }
+  const hand = new Hand([3, 37, 1, 0], [[24], [15], [29]], [7, 10, 18, 35, 28, 2, 19, 33, 11])
+  const board = new Board(main, play, player.id, { ...profile, hints: false })
+  const steps = [
+    [3, 'Empty your Dogpile first! Tap the red 1, then a space in the center.'],
+    [3, 'Play the red 2 on the 1. Match the color and go up one.'],
+    [0, 'Make space! Put the blue 5 on the yellow 6. Go down one and alternate paws and bones.', 1],
+    ...(board.autoFill ? [] : [[3, 'You freed a spot! Tap the empty Stack to move the 8 out of your Dogpile.', 0]]),
+    [null, 'A taller Stack, a smaller Dogpile! The 8 filled the gap. Tap Fetch to flip 3 cards.'],
+    [null, 'Check the top card after each flip. No place for that 9. Tap Fetch again!'],
+    [4, 'Play the red 3 from Fetch on the 2. Every card you play in the center scores a point.'],
+    [3, 'Now play the red 4. Only your Dogpile needs to be empty!'],
+  ]
   let step = 0
-  const board = new Board(main, play, player.id, { effects, hints: false })
-  const guide = document.createElement('div')
+  const guide = document.createElement('section')
   guide.className = 'lesson'
-  guide.setAttribute('role', 'status')
   main.append(guide)
-  const slot = (i) => main.querySelector(`[data-src="${i}"]`)
   const wood = main.querySelector('.wood')
-  const sources = [3, 3, 0, null, 4, 3]
-
   function show(event) {
-    hand.reserve = reserve.at(-1)
-    hand.left = reserve.length
-    player.roundPoints = player.played - 2 * hand.left
-    board.update(table, hand, event)
-    const done = step === lessons.length
-    guide.classList.toggle('done', done)
-    guide.innerHTML = done
-      ? `${dog(avatar)}<h2>You did it!</h2>You scored 4 points. ${button('home', 'Back to menu', 'primary')}`
-      : `<strong>Practice · ${step + 1} / ${lessons.length}</strong>${lessons[step]}`
-    for (let i = 0; i < 5; i++) {
-      slot(i).disabled = i !== sources[step] && !(step === 2 && i === 1)
-      slot(i).classList.toggle('coach', i === sources[step])
-    }
-    wood.disabled = step !== 3
-    wood.classList.toggle('coach', step === 3)
-    if (done) {
+    player.played = hand.played
+    player.roundPoints = hand.roundPoints
+    board.update(table, hand.view(), event)
+    if (step === steps.length) {
       main.querySelector('.table').inert = true
+      guide.classList.add('done')
+      guide.innerHTML = `${coach}<h2>Dogpile empty!</h2><p>You scored ${hand.played} points. The cards on your Stacks can stay put.</p>
+        ${button('home', 'Back to menu', 'primary')}`
       sound('win')
-    }
-  }
-  function play(op, { src, dst, card } = {}) {
-    if (op === 'aim') return
-    if (op === 'draw' && step === 3) {
-      Object.assign(hand, { wood: 6, discard: 2, used: 3 })
-    } else if (op === 'move' && src === sources[step] && (step === 2 ? dst === 1 : dst >= 3)) {
-      if (step === 2) {
-        hand.stacks[1].push(card)
-        hand.stacks[0] = [reserve.pop()]
-      } else {
-        if (src === 3) reserve.pop()
-        else Object.assign(hand, { discard: 28, used: 2 })
-        table.lanes[dst - 3] = card + 1
-        player.played++
-      }
-    } else {
-      board.reset()
       return
     }
+    const [source, text, target] = steps[step]
+    guide.innerHTML = `<strong>Coach Bean · ${step + 1} / ${steps.length}</strong>${speech(text)}`
+    for (const slot of main.querySelectorAll('[data-src]')) {
+      const i = +slot.dataset.src
+      slot.disabled = i !== source && i !== target
+      slot.classList.toggle('coach', i === source)
+      slot.classList.toggle('landing', i === target)
+    }
+    wood.disabled = source !== null
+    wood.classList.toggle('coach', source === null)
+  }
+  function play(op, { src, dst, card } = {}) {
+    if (op !== 'draw' && op !== 'move') return
+    const [source, , target] = steps[step]
+    if (op === 'draw' && source === null) hand.draw()
+    else if (op !== 'move' || src !== source || (target == null ? dst < hand.count : dst !== target) ||
+      !hand.move(src, dst, table.lanes, board.autoFill)) return board.reset()
     step++
     show({ who: player.id, kind: op, card, src, dst, losers: [] })
   }

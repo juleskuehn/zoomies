@@ -1694,8 +1694,8 @@ button.reaction {
   --lesson-size: clamp(19px, 5.8vw, 26px);
   --lesson-top: calc(max(1.8dvh, env(safe-area-inset-top)) + 49px);
 }
-/* Reserve three lines for the longest prompt so the grid never jumps. */
-.practice .arena.across { top: calc(var(--lesson-top) + var(--lesson-size) * 3.4); }
+/* Keep room for the longest prompt so the grid never jumps. */
+.practice .arena.across { top: calc(var(--lesson-top) + var(--lesson-size) * 5.4); }
 .lesson {
   position: fixed;
   top: var(--lesson-top);
@@ -1744,7 +1744,7 @@ button.reaction {
   .practice .hand { bottom: calc(var(--foot) + 32px); }
   .lesson:not(.done) { right: 1%; width: 47%; font-size: clamp(16px, 5dvh, 22px); }
   .lesson strong { display: none; }
-  .lesson .dog { display: none; }
+  .lesson.done .bean { width: 44px; }
   .lesson h2 { font-size: 1.2em; }
 }
 .race-guide, .install { margin-top: 18px; color: #57408a; }
@@ -1764,4 +1764,30 @@ body.play:has(.table.duel) {
 }
 @media (orientation: landscape) and (max-height: 540px) {
   body.play:has(.table.duel) { --cw: min(5.25vw, 14dvh); }
+}
+
+.bean { width: 56px; flex: none; filter: drop-shadow(0 2px var(--ink)); }
+.lesson:not(.done), .coaching { display: flex; align-items: center; gap: 11px; }
+.lesson .bean, .coaching .bean { width: clamp(40px, 12vw, 66px); }
+.bubble {
+  text-align: left;
+  text-wrap: pretty;
+  color: var(--ink);
+  background: var(--paper);
+  position: relative;
+  border: 3px solid var(--ink);
+  border-radius: 13px;
+  box-shadow: 0 3px var(--ink);
+  padding: 7px 10px;
+}
+.bubble::before {
+  content: ''; position: absolute; left: -8px; top: calc(50% - 6px);
+  width: 11px; height: 11px; background: inherit; transform: rotate(45deg);
+  border-left: 3px solid; border-bottom: 3px solid;
+}
+.practice .landing, .coaching-table .landing { outline: 2px dashed #fff9df; outline-offset: 2px; }
+@media (orientation: landscape) and (max-height: 540px) {
+  .lesson:not(.done) .bean, .coaching .bean { width: min(8vw, 14dvh); }
+  .bubble { padding: 4px 7px; }
+  .lesson.done { gap: 7px; padding: 12px; }
 }

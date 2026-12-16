@@ -1,0 +1,114 @@
+/* A small cloth pennant in the park; leave the three play buttons together. */
+.welcome:has(.park-link) { margin-bottom: 0; gap: clamp(12px, 2.8dvh, 30px); }
+.park-link {
+  --fill: #20565a;
+  --shade: #143449;
+  font-size: clamp(23px, 3.25dvh, 29px);
+  color: var(--paper);
+  min-height: 48px;
+  gap: .5em;
+  padding: 6px 10px 10px;
+  white-space: nowrap;
+  box-shadow: 0 3px var(--ink), inset 0 3px #ffffff36, inset 0 -4px var(--shade);
+}
+.park-link small, .rank-card h3 span { color: var(--yellow); }
+:is(.park-link,.park-reward) .back { rotate: 180deg; width: .6em; }
+.patch {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 1.34em;
+  height: 1.4em;
+  flex: none;
+  color: var(--ink);
+  background: linear-gradient(#ffe879 65%, #ffb531 65%);
+  clip-path: polygon(0 0, 100% 0, 100% 72%, 86% 72%, 86% 86%, 68% 86%, 68% 100%, 32% 100%, 32% 86%, 14% 86%, 14% 72%, 0 72%);
+  padding-bottom: .18em;
+  font-weight: normal;
+  line-height: 1;
+}
+.xp-track, .xp-track > span { display: block; border-radius: 2px; }
+.xp-track { background: #153441; height: 5px; margin-top: 3px; overflow: hidden; }
+.xp-track > span { height: 100%; background: var(--yellow); }
+@media (max-height: 675px) {
+  .welcome:has(.park-link) { gap: 14px; margin-top: 25px; }
+  .home:has(.park-link) h1 { width: min(90vw, 68dvh); }
+  .park-link { min-height: 44px; font-size: 21px; padding-block: 3px 7px; }
+}
+@media (max-height: 525px) and (orientation: landscape) {
+  .welcome:has(.park-link) { margin: 0; gap: 11px; }
+  .home:has(.park-link) h1 { width: min(74dvh, 62vw); }
+  .menu button { width: min(30vw, 188px); }
+}
+button.plain.park-reward {
+  justify-content: flex-start;
+  width: 100%;
+  background: #e0f1d1;
+  font-size: clamp(18px, 5.1vw, 22px);
+  text-align: left;
+  padding: 7px 9px;
+  color: #11493e;
+}
+.park-reward b { white-space: nowrap; margin-left: auto; font-weight: normal; }
+.park-reward .patch { background: #1e6352; color: var(--yellow); }
+@media (prefers-reduced-motion: no-preference) {
+  .park-reward .patch { animation: patch-drop .45s .28s backwards; }
+  .park-page .xp-track > span { transform-origin: left; animation: fill-xp .5s ease-out; }
+  @keyframes fill-xp { from { transform: scaleX(0); } }
+  @keyframes patch-drop { from { transform: translateY(-12px) rotate(-20deg); opacity: 0; } 75% { transform: translateY(3px); } }
+}
+dialog .panel:has(.park-page) {
+  max-height: calc(96dvh - 14px);
+  gap: 12px;
+  padding: clamp(12px, 4vw, 20px);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+}
+.park-page {
+  display: grid;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  gap: 16px;
+  padding-bottom: 4px;
+  font-size: clamp(18px, 5.3vw, 22px);
+}
+.park-page h3 {
+  font-weight: normal;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.25em;
+  margin-bottom: 5px;
+}
+.park-page h3 span { font-size: .77em; color: #6c448e; }
+.rank-card {
+  background: #20565a;
+  color: var(--paper);
+  padding: 10px 14px;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 14px;
+  font-size: .94em;
+  border-radius: 8px;
+  align-items: center;
+}
+.rank-card .patch { font-size: 1.9em; }
+.rank-card .xp-track { height: 8px; margin-bottom: 4px; }
+.park-page .rank-card h3 span { color: var(--yellow); }
+.trick {
+  display: grid;
+  grid-template-columns: 1em 1fr auto;
+  align-items: center;
+  gap: 10px;
+  padding-block: 7px;
+}
+.trick .icon { color: #72549d; }
+.trick .xp-track { background: #ead6af; }
+.trick .xp-track > span { background: #9968cb; }
+.trick.done, .trick.done .icon { color: #17643e; }
+.trick.done .xp-track > span { background: #49aa65; }
+.park-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.park-stats span { text-align: center; font-size: .91em; border-radius: 6px; background: #fae9bd; padding: 6px 0; }
+.park-stats b { font-size: 1.55em; font-weight: normal; display: block; }
+.park-note { font-size: .9em; color: #785638; text-align: center; line-height: 1.06; }
+.park-report { color: #11573d; font-size: .96em; }

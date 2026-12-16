@@ -1367,8 +1367,8 @@ body.play {
 }
 
 /* The final round still celebrates its own winners before the Dog Bowl. */
-.scoreboard:not(.final) + .result-actions:has(.tally) button,
-.scoreboard.final + .result-actions .tally { display: none; }
+.scoreboard:not(.final) ~ .result-actions:has(.tally) button,
+.scoreboard.final ~ .result-actions .tally { display: none; }
 .result-actions .tally { padding: 15px 0; }
 /* Both pages reserve the same space so Play again stays put. */
 .stage {

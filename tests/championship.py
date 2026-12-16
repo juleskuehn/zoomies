@@ -91,6 +91,11 @@ def play(url):
             if n == 5:
                 expect(b.locator('.highlights .ready-check')).to_be_visible()
                 expect(a.locator('.podium .ready-check')).to_be_visible()
+            for page in (a, b):
+                expect(page.locator('.park-reward')).to_contain_text('XP')
+                park = page.evaluate("JSON.parse(localStorage['zoomies.park.v1'])")
+                assert park['rounds'] == n and park['xp'] > 0
+                assert park['firsts'] == (n if page == a else 0)
             print("Round", n, "passed", flush=True)
         tap(a, "start")
         expect(a.locator(".hand")).to_be_visible()

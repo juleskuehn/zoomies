@@ -1,6 +1,7 @@
 import { roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, face, esc, sound, unlock, menuMusic } from './ui.js'
+import { leagueButton, leaguePage, roundReward } from './league.js'
 import { Board } from './board.js'
 import { practice } from './practice.js'
 import { renderScores, pawFive } from './results.js'
@@ -243,6 +244,7 @@ function openScreen(next) {
     main.innerHTML = `<section class="welcome${changed ? ' slide-in' : ''}">
       <h1 aria-label="Zoomies"><img alt="Zoomies" draggable="false" src="/static/art/logo.png"><img alt="" draggable="false" src="/static/art/logo-blink.png"></h1>
       <div class="menu">${btn('create', icon('plus') + 'Host a game', 'primary')}${btn('browse', icon('people') + 'Join a game')}${btn('quick', icon('paw') + 'Play solo', 'quick')}</div>
+      ${leagueButton()}
     </section>`
   if (screen === 'browse') {
     main.innerHTML = `<section class="panel"><h2>Join a game</h2>
@@ -278,8 +280,9 @@ function openScreen(next) {
     </section>`
   }
   if (screen === 'result') {
-    if (!main.querySelector('.scoreboard')) {
-      main.innerHTML = `<section class="panel results"><div class="scoreboard"></div><div class="result-actions"></div></section>`
+    if (!main.querySelector('.scoreboard') || main.dataset.receipt !== String(room.result.id)) {
+      main.dataset.receipt = room.result.id
+      main.innerHTML = `<section class="panel results"><div class="scoreboard"></div>${roundReward(room, me)}<div class="result-actions"></div></section>`
     }
     renderScores(main.querySelector('.scoreboard'), room, me, playerRow)
     // Don't replace a button under a finger when another guest signals Ready.
@@ -363,6 +366,8 @@ function help() {
         <b>−2</b> for each card left in your Dogpile
       </div>
       <p>Play one round or a Dog Bowl of three or five rounds. Most total points wins the Dog Bowl.</p>
+      <h3>Race effects</h3>
+      <p>Play to the center again within 1.65 seconds to build a streak. Look for a lightning bolt on a rival’s portrait. Dogpile counts turn orange at 3 and gold at 1. Switch off Race effects in Settings for a quieter board.</p>
       <h3>Making moves</h3>
       <div class="guide-hand" aria-hidden="true">
         <div>${face(0)}Dogpile</div>
@@ -467,6 +472,9 @@ document.addEventListener('click', (e) => {
     case 'browse':
     case 'home':
       openScreen(op)
+      break
+    case 'league':
+      popup(leaguePage(room, me))
       break
     case 'quick':
       quickPlay(b)

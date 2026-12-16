@@ -1,0 +1,47 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { today, standing, goals, finishRound, emptyProgress, type Round } from '../shared/progress.js'
+
+const deal: Round = { id: '1', cards: 13, score: 7, first: false, bestRun: 2, openings: 1, tens: 1, fetch: 5 }
+
+test('XP counts cards, positive score and first out, never takes points away', () => {
+  const p = emptyProgress()
+  const first = finishRound(p, { ...deal, score: -5 }, 0)
+  assert.equal(first.xp, 13)
+  assert.deepEqual(first.records, ['Best streak: 2'])
+  const next = finishRound(p, { ...deal, id: '2', first: true }, 1)
+  assert.equal(next.xp, 25)
+  assert.deepEqual(next.records, ['Best score: 7'])
+  assert.equal(p.firsts, 1)
+  assert.equal(p.bestRun, 2)
+  assert.equal(p.bestScore, 7)
+  assert.equal(p.rounds, 2)
+})
+
+test('daily tricks accumulate, require real single-round streaks, pay once and reset at local midnight', () => {
+  const p = emptyProgress()
+  finishRound(p, deal, 0)
+  const second = finishRound(p, { ...deal, id: '2' }, 0)
+  assert.deepEqual(second.completed, ['Play 25 center cards'])
+  assert.deepEqual(p.counts, [25, 2, 0])
+  assert(second.levelUp)
+  const third = finishRound(p, { ...deal, id: '3', first: true, bestRun: 3 }, 0)
+  assert.equal(third.xp, 55)
+  assert.equal(third.completed.length, 2)
+  assert.deepEqual(goals(p, 1).map((g) => g.count), [0, 0, 0])
+  assert.deepEqual(finishRound(p, deal, 1), p.recent[2])
+  assert.equal(p.day, 0)
+  assert.equal(p.rounds, 3)
+  assert.equal(today(new Date(2026, 11, 31, 23, 59)) + 1, today(new Date(2027, 0, 1)))
+})
+
+test('a negative score does not set negative progress, card targets cannot leak across rounds', () => {
+  const p = emptyProgress()
+  finishRound(p, { ...deal, score: -5 }, 3)
+  assert.equal(p.counts[1], 0)
+  for (let i = 2; i < 54; i++) finishRound(p, { ...deal, id: String(i) }, 6)
+  assert.deepEqual(p.counts, [25, 13, 0])
+  assert.equal(p.recent.length, 32)
+  assert.equal(standing(p.xp).level, 6)
+  assert.equal(standing(p.xp).percent, 100)
+})

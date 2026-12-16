@@ -77,6 +77,7 @@ CHROMIUM=/usr/bin/chromium python tests/mobile.py
 CHROMIUM=/usr/bin/chromium python tests/championship.py
 CHROMIUM=/usr/bin/chromium python tests/offline.py
 CHROMIUM=/usr/bin/chromium python tests/league.py
+CHROMIUM=/usr/bin/chromium python tests/tricks.py
 CHROMIUM=/usr/bin/chromium python tests/shuffle.py
 CHROMIUM=/usr/bin/chromium python tests/refill.py
 CHROMIUM=/usr/bin/chromium python tests/dash.py

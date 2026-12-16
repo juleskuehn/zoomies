@@ -8,24 +8,25 @@ A living backlog for future sessions. **Build one experiment per commit.** Move 
 - Keep center cards clear. Reuse sound, portrait space and the existing result strip. Respect mute, reduced motion and Race effects. No prizes for intentionally stalling or making bad moves.
 - Speed, rules and deals stay fair. Never give an XP advantage in a race. Local/offline first; private by default. No ads, expiring streaks, push nags or accounts required to play.
 
-## First experiments, in order
+## Next playtest: one evening, two phones
 
-1. **Hear the chase.** Original, low-volume loop on the existing sample tracker. Let the smallest public Dogpile drive the arrangement. Signal the final sprint once, then leave room for card sounds. Offer effects without music. Give the composer an editable score and short brief.
-2. **Race a friend on their time.** Send a Daily Dash deal and its splits in a link. Compare at each card, not against an average. Preserve the exact puzzle tomorrow, without overwriting today's records. Friendly challenges, not verified scores.
-3. **Reward different ways to play.** Permanent skill patches alongside the six rivals, including a reason to learn stacking. Show progress after the top XP level. A quiet reveal after the hand, never a mid-play checklist.
-4. **Make the wait social.** Try one-tap dog greetings in the online lobby. No typing, invitations or notifications during play. Limit repeats. Check that the host can still see who's ready to start.
+Everything in the [playtest log](#playtest-log) is implemented, **not** validated with players. Don't introduce the features first. Let one player start fresh and put the other on a profile with 50+ XP. Use landscape and the same reachable host on both phones (not `localhost`).
 
-## Other bets
+1. **A solo round, then Maple.** When did they notice someone was about to go out? Compare one rematch with Round music off. If they miss card cues, reduce the lead before adding more flourishes.
+2. **An untimed Stack puzzle, then another duel.** Did they go out using a Stack? If the lesson worked but they couldn't find it unprompted, link to it from the first duel result rather than adding more tutorial text.
+3. **A three-hand Dog Bowl.** Invite the other phone. Watch how they pass the time in the lobby. Between hands ask who is winning, by how much and why. If both players ask for a replay of the finish, prioritize the short replay below.
+4. **Send a Dash and put one phone away.** Can the recipient play and send back a faster time without live coaching? Check that both devices agree on the winner. Try yesterday's link as well.
+5. **Hand the menu back.** Which, if any, do they voluntarily play again? Record observable choices and frustrations here, not names. If the League feels crowded, improve discovery before adding another mode.
+
+## Open bets
 
 | Moment | Smallest useful experiment | What would change our minds? |
 | --- | --- | --- |
-| First duel | Optional practice puzzle: merge two Stacks, refill, go out without touching center | If people already discover this, prioritize a Fetch recycle puzzle instead |
+| Second lesson | Fetch puzzle: play one card to change which card comes up after recycling | Wait until players can explain the Stack puzzles without help |
 | Fast rounds | Play back just the last 5 seconds as a tiny optional result replay, using public events only | Skip if it slows rematches or people confuse playback with live play |
-| Close match | Show “3 points behind Maple” between Dog Bowl hands, accounting for ties | Avoid if players confuse points with cards left |
-| Repeated rival wins | One rotating weekly pair of rivals in a three-player race; use regular rules | Does facing Pip and Scout together feel distinct, or just harder? |
 | Experienced groups | Optional mirrored duel: identical starting order per player, not identical visible draws forever | Symmetry may cause too many contested drops. Simulate first |
 | Team night | Two pairs, add scores after each hand, swap partners across three rounds | Needs four connected people. Test on paper before coding |
-| Lobby gaps | Offer the host a bot for empty seats; never quietly replace a disconnected human | Verify reconnect and ownership handoff before expanding |
+| Lobby gaps | Let guests try a two-move puzzle while the host waits for more people | Only if wait times justify it. Never miss a start or cover Ready |
 | Rematches | Let guests ask for another Dog Bowl on the podium using the existing Ready signal | Only if hosts miss the check marks |
 | Mastery | Choose one daily quest to exchange for another; no XP for a double claim | First check how often all three are realistically achievable |
 | Long rounds | Short bass-only breather after a long dry spell; restore band on next play | Can players still hear a rival about to go out? |
@@ -62,3 +63,11 @@ From Help → Moving cards between Stacks, or Park League → Stacker, choose **
 ### Weekly Double — ready for repeat visits
 
 Reach level two (50 XP), then choose Park League → Race rivals. One race, two visitors, three Stacks each. Try to empty your Dogpile first. Best score and a win are recorded independently on this device; no duel medals or extra XP. New deals on rematch, new guests each Monday at local midnight. A saved race keeps its pair across reloads and can’t set a record against a new pair. Everyone gets the same 15-week rotation, even if a visitor’s duel is still locked. Does the rare Scout/Nora pairing feel exciting or discouraging at level two? Watch whether visitors prompt players to unlock their duels.
+
+### Dog Bowl points gap — ready for a full match
+
+After the first hand look for the gap next to Total scores. Check a tie and a hand where the first finisher didn't have the highest score. The comparison is your cumulative points versus the best *other* player, not the number of cards left. Does that distinction survive a fast rematch?
+
+### Soundcheck — ready for a composer
+
+Use the [listening page](http://localhost:8080/static/soundcheck.html) or [export any valid MIDI](../music/README.md) to a single offline HTML file. Mute everything but bass and drums, switch through the four stages, then restore the band. Try the sprint pickup in each bar. Check the quiet in-game level before judging the 4× preview. No changes to the player's mix or profile.

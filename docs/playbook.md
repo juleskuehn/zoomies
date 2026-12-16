@@ -52,7 +52,8 @@ Let someone who has never played choose what to do. On a fresh profile, **Learn 
 
 - **Practice:** Before the 5 lands on the 6, ask “What will happen to the 8?” Check that they connect a taller Stack to a smaller Dogpile, not a new pile they must clear. Check manual refill separately. The first Fetch flip is deliberately unplayable; the second scores and opens a finish. Can they tell flipping apart from scoring?
 - **Guided race:** Two Chill opponents, five Dogpile cards each, a planned opening and shuffled remainder. Try an alternative to Bean’s suggestion. Tap **Ask Bean**, or wait about 5½ seconds. Both opponents wait until a move, flip or Resume. Does the player notice they can keep playing during the pause? Do they recognize the opportunity to stack without a script?
-- **Play a Chill round:** A full scoring round with two opponents. Look for an unprompted Stack combination and repeated Fetch use. Ask whether the four-second reaction window and 7–11 seconds between bot actions feel comfortable or too quiet. Separate understanding from liking the pace. Keep suggestions inside the lessons; see [the graveyard](graveyard.md).
+- **Play a Chill round:** Full scoring, ten-card Dogpiles, two opponents. Bean stays for the first solo Chill hand after the guided race. He only pauses if asked. Does the player find him? A first-out win with at least three left for each bot suggests Easy. Play again opens solo setup with the finished settings; it never raises the speed automatically.
+- **Getting unstuck:** In solo Chill and Easy, check a 27-card Fetch pile (9 flips) and a 25-card one (25 flips). Only a full cycle without any reachable move lets bots temporarily use Medium speed. A new opening must restore a full reaction window even if two bots were due together. No catch-up in hosted games, rival challenges or lessons.
 
 ### Loose Leash — ready for ears
 

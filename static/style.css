@@ -1713,7 +1713,7 @@ button.reaction {
 }
 .lesson .primary { color: #111; }
 .practice .hand button:disabled { opacity: 1; }
-.practice .coach > :is(.face, .back) {
+.play .coach > :is(.face, .back) {
   outline: 3px solid var(--yellow);
   outline-offset: 2px;
 }
@@ -1770,7 +1770,7 @@ body.play:has(.table.duel) {
   width: 11px; height: 11px; background: inherit; transform: rotate(45deg);
   border-left: 3px solid; border-bottom: 3px solid;
 }
-.practice .landing, .coaching-table .landing { outline: 2px dashed #fff9df; outline-offset: 2px; }
+.play .landing { outline: 2px dashed #fff9df; outline-offset: 2px; }
 @media (orientation: landscape) and (max-height: 540px) {
   .lesson:not(.done) .bean, .coaching .bean { width: min(8vw, 14dvh); }
   .bubble { padding: 4px 7px; }
@@ -1834,4 +1834,43 @@ button.plain.ask {
   .panel .solo-title:has(button) h2 { font-size: 30px; }
   .panel .solo-title button { min-height: 40px; padding-block: 1px; }
   dialog .panel:has([data-op="deal"]) .wide { min-height: 42px; margin: 0; padding-block: 2px 6px; }
+}
+
+/* The first scored Chill hand keeps all normal board positions. */
+header button.plain.companion { font-size: 19px; padding: 0; min-height: 38px; gap: 5px; color: var(--yellow); }
+.companion .bean, .bean-finish .bean { width: 34px; }
+.bean-finish { display: flex; gap: 9px; align-items: center; justify-content: center; font-size: 21px; color: #57408a; }
+body:has(dialog[open] .bean-pause) header { visibility: hidden; }
+dialog:has(.bean-pause) { margin-top: max(8px, env(safe-area-inset-top)); }
+dialog:has(.bean-pause)::backdrop { background: #15142c45; }
+.bean-pause {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(94vw, 540px);
+  padding: 4px;
+  font-size: clamp(18px, 5vw, 23px);
+  line-height: 1.04;
+}
+.bean-pause .bean { width: 40px; }
+.bean-pause button { flex: none; min-width: 68px; font-size: 21px; min-height: 42px; padding: 4px 9px 8px; }
+@media (orientation: landscape) and (max-height: 540px) {
+  dialog:has(.bean-pause) { margin-right: 1vw; }
+  .bean-pause { width: 48vw; font-size: clamp(16px, 5dvh, 21px); gap: 8px; }
+  .bean-pause .bean { width: 33px; }
+  .bean-pause button { font-size: 18px; padding-inline: 5px; }
+}
+@media (max-width: 540px) {
+  /* With a rival across the table, tuck Bean beside their cards, not
+     over their remaining-card badge. */
+  nav button.plain.companion { position: absolute; right: 0; top: 45px; width: 42px; }
+  nav .companion span { display: none; }
+  .bean-pause { font-size: 17px; }
+  .bean-pause .bubble { padding: 5px 7px; }
+  body:has(dialog[open] .bean-pause) .arena { top: calc(138px + env(safe-area-inset-top)); }
+  body:has(dialog[open] .bean-pause) .rival.top { visibility: hidden; }
+}
+@media (max-width: 360px) {
+  header button.plain.companion { flex-direction: column; gap: 0; font-size: 16px; }
+  header .companion .bean { width: 28px; }
 }

@@ -1,4 +1,4 @@
-import { Hand, rank, STACKS, RESERVE, DISCARD } from './shared/engine.js'
+import { Hand, rank, STACKS } from './shared/engine.js'
 import { Player, Room, RELAXED, TICK_MS } from './shared/game.js'
 import { Board } from './board.js'
 import { button, cardName, sound } from './ui.js'
@@ -13,22 +13,31 @@ function shortHand(reserve, stacks, fetch = []) {
   return new Hand(reserve, stacks.map(c => [c]), [...fetch, ...rest])
 }
 
+// The scored hand only needs visible cards. Use the same move search as
+// the guided race without reading the order of either hidden pile.
+export function companionTip(view, lanes) {
+  const hand = new Hand([view.reserve], view.stacks, [], view.discard == null ? [] : [view.discard])
+  const suggestion = suggest(hand, lanes)
+  if (suggestion.src == null && !(view.wood + view.used)) return { text: 'No moves right now. Watch for a new opening in the middle.' }
+  return suggestion
+}
+
 function suggest(hand, lanes) {
   const move = hand.options(lanes).next().value
   if (!move) return { text: 'Tap Fetch to flip 3. Check the top card after each flip.' }
   const [src, dst] = move
   const card = hand.top(src), name = cardName(card).toLowerCase()
-  const freesSpot = src < STACKS && hand.stacks[src].length === 1
+  const freesSpot = src < hand.count && hand.stacks[src].length === 1
   let text
-  if (dst >= STACKS) {
+  if (dst >= hand.count) {
     text = rank(card) === 1 ? `Start a center pile with the ${name}.` :
       `Play the ${name} on the ${cardName(card - 1).toLowerCase()} in the center.`
-    if (src === DISCARD) text += ' That’s a point from Fetch!'
+    if (src === hand.count + 1) text += ' That’s a point from Fetch!'
   } else if (hand.top(dst) == null) {
     text = `Tap the empty Stack to move the ${name} out of your Dogpile.`
   } else {
     text = `Put the ${name} on the ${cardName(hand.top(dst)).toLowerCase()}.`
-    if (src === RESERVE) text += ' That’s one less in your Dogpile!'
+    if (src === hand.count) text += ' That’s one less in your Dogpile!'
     else if (!freesSpot) text += ' Go down one and switch symbols.'
   }
   if (freesSpot) text += ' That makes room for a Dogpile card.'
@@ -92,9 +101,10 @@ export function guided(main, profile) {
     main.querySelector('.table').inert = true
     const won = room.winner === player.id
     localStorage.beanLesson = '1'
+    localStorage.beanChill ||= 'ready'
     guide.className = 'lesson done'
     guide.innerHTML = `${coach}<h2>${won ? 'Dogpile empty!' : 'Race over!'}</h2>
-      <p>Ready for a full race?</p>
+      <p>${localStorage.beanChill === 'ready' ? 'I’ll be there for your first Chill race. Tap me if you need help!' : 'Ready for a full race?'}</p>
       ${button('relaxed', 'Play a Chill round', 'primary')}${button('home', 'Back to menu', 'plain')}`
     if (won) sound('win')
   }

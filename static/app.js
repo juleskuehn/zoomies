@@ -5,8 +5,8 @@ import { newcomer, leagueButton, leaguePage, roundReward, canRace, pairRace, bro
 import { Board } from './board.js'
 import { parseChallenge, dashSeconds } from './shared/dash.js'
 import { dash } from './dash.js'
-import { guided } from './guided.js'
-import { coach, practice, stackTricks } from './practice.js'
+import { guided, companionTip } from './guided.js'
+import { coach, speech, practice, stackTricks } from './practice.js'
 import { renderScores, pawFive } from './results.js'
 
 const main = document.querySelector('main'),
@@ -103,6 +103,26 @@ function startLocal(game) {
   local = game
   me = game.start(receive)
 }
+// Match Bean to one local seat, not to a difficulty setting. The seat
+// survives a reload, but a new deal or a second round retires him.
+let beanTip
+function withBean() {
+  return local && room?.round === 1 && sessionStorage.beanSeat === me
+}
+function startSolo(settings) {
+  startLocal(LocalGame.create(profile, settings))
+  if (settings.level === RELAXED && localStorage.beanChill === 'ready') {
+    sessionStorage.beanSeat = me
+    localStorage.beanChill = 'done'
+  }
+}
+function beanFinish() {
+  if (!withBean()) return ''
+  const won = room.winner === me
+  const comfortable = won && room.players.every(p => p.id === me || p.left >= 3)
+  const text = comfortable ? 'Nice work! Ready to try Easy?' : won ? 'You did it! First out!' : 'Good race! Keep going!'
+  return `<div class="bean-finish">${coach}${text}</div>`
+}
 function networkStatus() {
   document.querySelector('#offline').hidden = navigator.onLine
 }
@@ -169,6 +189,7 @@ function receive(m) {
     const previous = room
     room = m.room
     if (local && !room) {
+      delete sessionStorage.beanSeat
       local = null
       connect()
     } else if (!local) {
@@ -222,6 +243,8 @@ function choices(label, op, list, active, disabled = false) {
 }
 const mini = (op, key, title) => btn(op, icon(key), 'mini', title)
 function header() {
+  const companion = screen === 'play' && withBean()
+    ? btn('askBean', coach + '<span>Ask Bean</span>', 'plain companion', 'Ask Bean') : ''
   bar.innerHTML =
     (screen === 'home'
       ? btn(
@@ -233,7 +256,8 @@ function header() {
       : `<nav>${mini(room ? 'leave' : 'home', 'back', room ? (local ? 'Quit game' : 'Leave game') : 'Home')}${
           screen === 'play' && room.solo ? mini('pause', 'pause', 'Pause game') : ''
         }</nav>`) +
-    `<nav>${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', screen === 'result' ? 'Scoring' : 'How to play')}</nav>`
+    (room?.players.length === 3 ? companion : '') +
+    `<nav>${room?.players.length !== 3 ? companion : ''}${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', screen === 'result' ? 'Scoring' : 'How to play')}</nav>`
 }
 function openScreen(next, variant = false) {
   if (next !== 'result' && main.inert) lockResults(false)
@@ -266,6 +290,15 @@ function openScreen(next, variant = false) {
   header()
   const host = room?.owner === me
   if (screen === 'paused') {
+    if (beanTip && withBean()) {
+      const { src, dst, text, count } = beanTip
+      beanTip = null
+      main.querySelector(src == null ? '.wood' : `[data-src="${src}"]`)?.classList.add('coach')
+      if (dst != null && (dst < count || room.lanes[dst - count])) main.querySelector(`[data-dst="${dst}"]`)?.classList.add('landing')
+      dialog.innerHTML = `<section class="bean-pause">${speech(text)}${btn('resume', 'Resume', 'primary')}</section>`
+      dialog.showModal()
+      return
+    }
     dialog.innerHTML = `<section class="panel"><h2>Game paused</h2>${
       local || ready ? btn('resume', 'Resume game', 'primary wide') : '<div class="waiting" role="status">Reconnecting…</div>'
     }</section>`
@@ -319,7 +352,7 @@ function openScreen(next, variant = false) {
   if (screen === 'result') {
     if (!main.querySelector('.scoreboard') || main.dataset.receipt !== String(room.result.id)) {
       main.dataset.receipt = room.result.id
-      main.innerHTML = `<section class="panel results"><div class="scoreboard"></div>${roundReward(room, me)}<div class="result-actions"></div></section>`
+      main.innerHTML = `<section class="panel results"><div class="scoreboard"></div>${beanFinish()}${roundReward(room, me)}<div class="result-actions"></div></section>`
     }
     renderScores(main.querySelector('.scoreboard'), room, me, playerRow)
     // Don't replace a button under a finger when another guest signals Ready.
@@ -541,8 +574,14 @@ document.addEventListener('click', (e) => {
     case 'tricks':
       if (!room) openScreen(op, +v)
       break
+    case 'askBean':
+      if (withBean() && !board.locked()) {
+        beanTip = { ...companionTip(board.h, room.lanes), count: board.count }
+        send('pause')
+      }
+      break
     case 'relaxed':
-      if (screen === 'guided') startLocal(LocalGame.create(profile, { bots: 2, level: RELAXED, rounds: 1 }))
+      if (screen === 'guided') startSolo({ bots: 2, level: RELAXED, rounds: 1 })
       break
     case 'guided':
       if (!room) openScreen(op)
@@ -597,7 +636,7 @@ document.addEventListener('click', (e) => {
       localStorage.bots = bots + 1
       localStorage.level = level
       dialog.close()
-      startLocal(LocalGame.create(profile, { bots: bots + 1, level, rounds: roundOptions[length] }))
+      startSolo({ bots: bots + 1, level, rounds: roundOptions[length] })
       break
     }
     case 'create':

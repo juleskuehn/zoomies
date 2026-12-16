@@ -130,6 +130,38 @@ def learn(browser, url, auto, width, height):
     expect(p.locator('.coaching-table')).to_have_count(0)
     expect(p.locator('.reserve .count-badge')).to_have_text('10')
     assert p.evaluate("JSON.parse(sessionStorage['zoomies.quick.v1']).level === 3")
+    expect(p.locator('.companion')).to_have_text('Ask Bean')
+    # Real hand: still scored, no automatic pauses. Reload a controlled
+    # finish, leaving a comfortable margin to test the Easy invitation.
+    tap('pause')
+    p.evaluate("""() => {
+        const state = JSON.parse(sessionStorage['zoomies.quick.v1'])
+        state.players[0].hand.reserve = [0]
+        state.players.slice(1).forEach(bot => bot.due += 60)
+        state.start = state.pausedAt - 1
+        sessionStorage['zoomies.quick.v1'] = JSON.stringify(state)
+    }""")
+    p.reload()
+    tap('resume')
+    p.wait_for_timeout(5800)
+    expect(p.locator('dialog')).not_to_be_visible()
+    tap('askBean')
+    expect(p.locator('dialog .bubble')).to_contain_text('red 1')
+    assert p.locator('.bean-pause button').evaluate('el => el.scrollWidth <= el.clientWidth')
+    expect(p.locator('.reserve.coach')).to_have_count(1)
+    state = p.evaluate("sessionStorage['zoomies.quick.v1']")
+    p.wait_for_timeout(500)
+    assert state == p.evaluate("sessionStorage['zoomies.quick.v1']")
+    tap('resume')
+    src(3)
+    lane(5)
+    expect(p.locator('.bean-finish')).to_contain_text('Ready to try Easy?')
+    assert p.evaluate("JSON.parse(localStorage['zoomies.park.v1']).rounds === 1")
+    tap('quick')
+    expect(p.locator('dialog .levels .active')).to_have_text(['2', 'Chill', '1'])
+    tap('deal')
+    expect(p.locator('.reserve .count-badge')).to_have_text('10')
+    expect(p.locator('.companion')).to_have_count(0)
     assert not errors, errors
     p.close()
 

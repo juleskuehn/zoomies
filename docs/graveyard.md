@@ -9,15 +9,17 @@ Read this before turning [playbook](playbook.md) ideas into work. These are play
 - **Take Turns mode.** Explicitly rejected. Zoomies is a simultaneous race. Let the coach stop the clock for explanations, not alternate moves.
 - **Preserving same-spot double-tap to deal at all costs.** No need to anchor a dialog to a thumb. A straightforward Play solo → Deal is enough. Never delay Join or force a lesson.
 
+- **Speed steppers or a split selector.** Keep Chill, Easy, Medium and Hard visible together, inline with Speed. Abbreviate Medium on very small screens.
+
 ## Keep out of normal rounds
 
-- **More hints / a Helpful tier.** The current optional three-second glow is about right. No escalating timers, arrows, auto-advice or extra hint levels in normal play. Teach with pauses and a friendly character *inside* guided play instead.
+- **More hints / a Helpful tier.** The current optional three-second glow is about right. No escalating timers, arrows, auto-advice or extra hint levels in normal play. Only the guided race pauses automatically. In the first scored Chill hand after that lesson, Bean can still help *on request*.
 - **Dynamic setup commentary.** Concern about clutter, not a request for more copy. No paragraph changing with each opponent count. A small invitation for newcomers is fine. Two Chill opponents are the introduction; one rival isn't necessarily simpler (five Stacks, fewer center options).
 - **Automatic hand reflow.** Keep the existing single-row hand, including five-Stack duels. Test real landscape phones before proposing layout changes.
 
 ## Teaching notes from the dog park
 
-- **No rules manual in Help.** Lead with the goal and two playable lessons. Keep the reference short enough to read at a glance. Teach combining Stacks through Bean’s practice hand, not another diagram or section in Help. Put scoring with results and leave extra puzzles in Park League.
+- **No rules manual in Help.** Lead with the goal and two playable lessons. Keep the reference short enough to read at a glance. Use a single final line about descending and alternating in Help; teach why through Bean’s practice hand, not another diagram. Put scoring with results and leave extra puzzles in Park League.
 
 - A newcomer tried playing, then reading Help, then practice. Practice helped but didn't answer *why add cards to a Stack?* Show two short Stacks becoming one taller Stack and a free space. Follow that space back to a smaller Dogpile. No need to clear every Stack to finish.
 - Fetch isn't an occasional last resort. Flipping is a frequent part of the rhythm of play. Separate flipping (no points) from playing a Fetch card to the center (+1). Someone can take top score from Fetch plays alone, but those plays alone won't empty their Dogpile.

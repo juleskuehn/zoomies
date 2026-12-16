@@ -74,8 +74,8 @@ function rivalHand(p) {
       return `<div class="mini-slot" data-rival-src="${i}" aria-label="${c == null ? 'Empty' : cardName(c)}">${c == null ? '' : face(c)}</div>`
     })
     .join('')
-  return `<div class="rival-tag"><div class="mug">${dog(p.avatar)}<div class="heat">${icon('bolt')}<b></b></div></div><span>${esc(p.name)}</span><strong aria-label="${p.left} left in Dogpile">${p.left}</strong></div>
-    <div class="rival-cards">${cards}<div class="mini-stock back" aria-label="Fetch · ${p.wood} left">${p.wood}</div></div>`
+  return `<div class="rival-tag">${dog(p.avatar)}<span>${esc(p.name)}</span><strong aria-label="${p.left} left in Dogpile">${p.left}</strong></div>
+    <div class="rival-cards" style="--left:${p.left}">${cards}<div class="mini-stock back" aria-label="Fetch · ${p.wood} left">${p.wood}</div></div>`
 }
 
 // Fan the packet over the thumb. A swipe scrubs the same path as a tap;
@@ -118,10 +118,22 @@ function fetchPacket(available) {
   }
 }
 
+// A lone play is faint. Three quick plays light up the whole seat. Sample
+// the decay curve once on a play; let the browser interpolate opacity.
+const HEAT_MS = 10000
+function heatCurve(plays, now) {
+  const steps = 20
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const time = now + i * HEAT_MS / steps
+    const load = plays.reduce((sum, t) => sum + Math.max(0, 1 - (time - t) / HEAT_MS), 0)
+    return { opacity: 1 - Math.exp(-.23 * load * load) }
+  })
+}
+
 export class Board {
   constructor(main, send, id, { hints = true, autoFill = true, effects = true } = {}) {
     this.effects = effects
-    this.runs = new Map()
+    this.heat = new Map()
     this.showHints = hints
     this.autoFill = autoFill
     this.id = id
@@ -164,9 +176,8 @@ export class Board {
     for (const hint of this.hints.values()) clearTimeout(hint.timer)
   }
   reset() {
-    for (const { timer } of this.runs.values()) clearTimeout(timer)
-    this.runs.clear()
-    this.main.querySelectorAll('.hot').forEach(el => el.classList.remove('hot'))
+    for (const { fade } of this.heat.values()) fade.cancel()
+    this.heat.clear()
     this.main.querySelector('.combo')?.remove()
     this.endFetch?.()
     this.ghosts.clear()
@@ -205,13 +216,17 @@ export class Board {
     const arena = $('.arena')
     arena.classList.toggle('sides', rivals.length >= 2)
     arena.classList.toggle('across', rivals.length !== 2)
-    paint($('.rivals'), rivals.map(({ seat }) => `<div class="rival ${seat}"></div>`).join(''))
+    paint($('.rivals'), rivals.map(({ seat, player }) => `
+      <div class="rival ${seat}" data-seat-id="${esc(player.id)}">
+        <div class="momentum" aria-hidden="true"></div><div class="rival-info"></div>
+      </div>`).join(''))
     for (const { player, seat } of rivals) {
       const el = arena.querySelector(`.rival.${seat}`)
       el.classList.toggle('offline', !player.online)
       el.classList.toggle('last-card', player.left === 1)
       el.classList.toggle('low', this.effects && player.left > 1 && player.left <= 3)
-      paint(el, rivalHand(player))
+      el.classList.toggle('gauges', this.effects)
+      paint(el.querySelector('.rival-info'), rivalHand(player))
       if (this.effects) this.rivalCues(el, player, prior, event)
       if (event?.kind === 'draw' && event.who === player.id) {
         pulse(
@@ -327,22 +342,21 @@ export class Board {
   }
   rivalCues(el, player, prior, event) {
     const { id, left } = player
-    if (event?.who === id && event.run >= 2) {
-      clearTimeout(this.runs.get(id)?.timer)
-      const timer = setTimeout(() => {
-        this.runs.delete(id)
-        el.classList.remove('hot')
-      }, RUN_MS)
-      this.runs.set(id, { count: event.run, timer })
-    }
-    // A draw can repaint the seat while the streak is still live.
-    const run = this.runs.get(id)
-    el.classList.toggle('hot', !!run)
-    if (run) {
-      const heat = el.querySelector('.heat')
-      if (heat.lastElementChild.textContent !== String(run.count)) {
-        heat.lastElementChild.textContent = run.count
-        heat.setAttribute('aria-label', `${run.count} card streak`)
+    // A card contributes heat for ten seconds, with recent plays weighted
+    // more. The glow lives outside the repainted hand, so drawing a card
+    // can't restart the fade. No per-frame board updates or polling timer.
+    const glow = el.querySelector('.momentum')
+    const previous = this.heat.get(id)
+    const scored = event?.kind === 'move' && event.who === id && event.dst >= 3
+    if (scored || (previous && previous.glow !== glow)) {
+      const now = performance.now()
+      const plays = (previous?.plays || []).filter(t => t > now - HEAT_MS)
+      if (scored) plays.push(now)
+      previous?.fade.cancel()
+      const fade = glow.animate(heatCurve(plays, now), { duration: HEAT_MS })
+      this.heat.set(id, { plays, glow, fade })
+      fade.onfinish = () => {
+        if (this.heat.get(id)?.fade === fade) this.heat.delete(id)
       }
     }
     if (left <= 3 && prior?.players.find(p => p.id === id)?.left > left) {

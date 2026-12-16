@@ -368,7 +368,7 @@ function help() {
       </div>
       <p>Play one round or a Dog Bowl of three or five rounds. Most total points wins the Dog Bowl.</p>
       <h3>Race effects</h3>
-      <p>Play to the center again within 1.65 seconds to build a streak. Look for a lightning bolt on a rival’s portrait. Dogpile counts turn orange at 3 and gold at 1. Switch off Race effects in Settings for a quieter board.</p>
+      <p>Play to the center again within 1.65 seconds to build a streak. The faster rivals play to the center, the brighter their orange glow. It cools over 10 seconds. The notches show Dogpile cards left. Name tags turn orange at 3 and gold at 1. Switch off Race effects in Settings for a quieter board.</p>
       <h3>Making moves</h3>
       <div class="guide-hand" aria-hidden="true">
         <div>${face(0)}Dogpile</div>
@@ -398,7 +398,7 @@ function edit(invitation) {
     <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">
     <div class="preferences">
       <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Glow on playable cards after 3 seconds</small></span></label>
-      <label><input name="effects" type="checkbox" ${profile.effects !== false ? 'checked' : ''}><span>Race effects<small>Streaks, sparkles and low Dogpile alerts</small></span></label>
+      <label><input name="effects" type="checkbox" ${profile.effects !== false ? 'checked' : ''}><span>Race effects<small>Streaks, sparkles and rival gauges</small></span></label>
       <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill stacks<small>Fill empty stacks from your Dogpile</small></span></label>
     </div>
     <button class="primary wide">${invitation ? 'Join game' : 'Save'}</button></form>`)

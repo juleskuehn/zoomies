@@ -50,8 +50,8 @@ with sync_playwright() as pw:
         players[1].left=2;
         board.update({players,lanes:next,delay:0},hand,{kind:'move',who:'b',src:3,dst:17,card:3,losers:[],run:3});
         board.update({players,lanes:next,delay:0},hand,{kind:'move',who:'a',src:4,dst:17,card:3,losers:[],run:12});
-        const heat=document.querySelector('.rival.low.hot .heat');
-        if(heat.textContent!=='3' || heat.closest('.rival-tag').querySelector('strong').textContent!=='2')throw Error('rival streak');
+        const seat=document.querySelector(".rival.low");
+        if(!seat.querySelector(".momentum").getAnimations().length || seat.querySelector("strong").textContent!=="2")throw Error("rival momentum");
         const note=document.querySelector('.combo').getBoundingClientRect();
         const stacks=document.querySelector('.stacks').getBoundingClientRect();
         if(note.top < stacks.bottom || note.bottom > innerHeight || note.right > stacks.right+3 || note.left < stacks.left-3)throw Error('cheer outside Stacks caption');
@@ -59,6 +59,48 @@ with sync_playwright() as pw:
         players[1].left=10;
         board.update({players,lanes,delay:0},hand);
       };
+      window.checkHeat = () => {
+        const seat = document.querySelector('.rival.left')
+        const rim = seat.querySelector('.momentum')
+        const frame = (event) => board.update({players,lanes,delay:0},hand,event)
+        const play = () => frame({kind:'move',who:'b',src:3,dst:3,card:30,losers:[],run:1})
+        const sample = (fade, t) => {
+          fade.pause()
+          fade.currentTime = t
+          return Number(getComputedStyle(rim).opacity)
+        }
+        frame({kind:'move',who:'b',src:3,dst:1,card:3,losers:[],run:0})
+        if(rim.getAnimations().length) throw Error('private move generated heat')
+        play()
+        const one = sample(rim.getAnimations()[0], 0)
+        play(); play() // All run=1: momentum does not require a streak.
+        const fade = rim.getAnimations()[0]
+        const three = sample(fade, 0)
+        if(!(one > 0 && one < .3 && three > .8)) throw Error('unreadable momentum range')
+        players[1].wood -= 3
+        frame({kind:'draw',who:'b'})
+        if(rim.getAnimations()[0] !== fade) throw Error('drawing refreshed momentum')
+        let current = three
+        for(let t = 500; t <= 10000; t += 500) {
+          const f = sample(fade,t)
+          if(f >= current) throw Error('momentum did not decay')
+          current = f
+        }
+        if(current !== 0) throw Error('glow left at ten seconds')
+        players[1].left=1
+        frame()
+        const count = seat.querySelector('strong')
+        if(getComputedStyle(count).color !== 'rgb(255, 220, 66)') throw Error('last card contrast')
+        const gauge = getComputedStyle(seat.querySelector('.rival-cards'), '::before')
+        if(!gauge.backgroundImage.includes('10%')) throw Error('expected one notch left')
+        board.reset()
+        if(board.heat.size) throw Error('glow survived reset')
+        board.destroy()
+        const quiet=new Board(document.querySelector('main'),()=>{},'a',{effects:false})
+        quiet.update({players,lanes,delay:0},hand,{kind:'move',who:'b',src:3,dst:3,card:30,losers:[],run:4})
+        if(quiet.heat.size || document.querySelector('.gauges')) throw Error('race effects disabled')
+        if(!document.querySelector('.rival.last-card')) throw Error('lost basic last-card cue')
+      }
       window.finishPile = () => {
         const next=lanes.slice();
         next[2]=10;
@@ -234,6 +276,7 @@ with sync_playwright() as pw:
     assert page.evaluate("finishPile()") == 0
     page.evaluate("preview(true)")
     assert page.locator(".remote-card").count() == 0
+    page.evaluate("checkHeat()")
     browser.close()
     print(
         "All 16 shared cards and six hand positions fit and are tappable at seven viewport sizes"

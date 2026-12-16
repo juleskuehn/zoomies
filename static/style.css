@@ -882,34 +882,56 @@ body.play {
 .rival.top .rival-tag {
   max-width: min(33vw, calc(100vw - 234px), 166px);
 }
-.rival-tag .mug {
-  position: relative;
-  line-height: 0;
-  transform: rotate(calc(-1 * var(--angle)));
-}
-.heat { display: none; }
-.hot .heat {
-  display: flex;
-  align-items: center;
-  justify-content: center;
+/* Two independent signals: a slowly cooling rim around the whole seat,
+   and a solid, ten-notch Dogpile gauge just inside the miniature hand. */
+.rival-info { display: contents; }
+.momentum {
   position: absolute;
-  inset: 0 -2px;
-  background: #973531;
-  color: white;
-  border-radius: 4px;
-  font-size: clamp(13px, calc(var(--size) * .7), 21px);
+  inset: -4px;
+  z-index: -1;
+  border-radius: 9px;
+  pointer-events: none;
+  opacity: 0;
+  background: #ff5637;
+  box-shadow: 0 0 0 2px #ffac68, 0 0 10px 5px #ff5035, 0 0 29px 12px #ff382a96;
 }
-.heat .bolt { color: var(--yellow); width: .58em; }
-.heat b { font-weight: normal; }
-.rival.low strong, .reserve.low .count-badge {
-  background: #ffab63;
-  color: var(--ink);
-  border-radius: 4px;
-  box-shadow: 0 0 0 1px #ffab63;
-}
-.rival.low strong { padding-inline: .15em; }
 .rival-tag .dog {
   width: min(32px, var(--size));
+  transform: rotate(calc(-1 * var(--angle)));
+}
+.gauges .rival-cards { position: relative; }
+.gauges .rival-cards::before {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(100% + 1px);
+  height: clamp(3px, .5dvh, 5px);
+  background: linear-gradient(to right, var(--meter, #8cead8) calc(10% * var(--left)), #103d3f 0);
+  mask: repeating-linear-gradient(to right, black 0 calc(10% - 1px), transparent 0 10%);
+}
+/* Side gauges empty from the top; the top one empties from the right.
+   Keep both side counts next to the miniature hands, facing the reader. */
+.gauges:is(.left, .top) .rival-cards::before { transform: scaleX(-1); }
+.gauges.right .rival-tag { flex-direction: row-reverse; }
+.rival.low { --meter: #ffab63; }
+.rival.last-card { --meter: var(--yellow); }
+.rival.low .rival-tag, .reserve.low .count-badge {
+  background: #ffab63;
+  color: var(--ink);
+}
+.gauges .rival-tag strong {
+  display: grid;
+  place-items: center;
+  min-width: 1.12em;
+  font-size: 1.14em;
+  transform: rotate(calc(-1 * var(--angle)));
+}
+.gauges:is(.low, .last-card) .rival-tag {
+  box-shadow: 0 0 0 2px var(--meter), 0 0 13px 3px color-mix(in srgb, var(--meter) 55%, transparent);
+}
+.gauges:is(.low, .last-card) .rival-tag strong {
+  background: var(--ink);
+  color: var(--meter);
+  border-radius: 4px;
 }
 .rival-tag strong {
   font-weight: 400;
@@ -1112,11 +1134,11 @@ body.play {
   background: var(--yellow);
   color: var(--ink);
 }
-.rival.last-card .rival-tag strong {
+.rival.last-card:not(.gauges) .rival-tag strong {
   color: #902b16;
 }
 .reserve.last-card .count-badge {
-  animation: last-card .6s ease-out twice;
+  animation: last-card .6s ease-out 2;
 }
 @keyframes last-card {
   50% { box-shadow: 0 0 0 .18em #ffeb8080; }

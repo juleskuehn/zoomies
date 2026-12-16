@@ -838,7 +838,7 @@ app_icons()
 
 def coach():
     """Bean is a teacher, not a selectable seat. Keep the glasses legible at 1x."""
-    new(36, 34)
+    new(36, 30)
     white, mint = '#fff9df', '#36debe'
 
     def patch(x, y, right, bottom, color, bevel=0):
@@ -863,16 +863,13 @@ def coach():
     pair(5, 17, 20, 28, ink, 4)
     pair(7, 17, 20, 26, white, 4)
     patch(10, 23, 25, 27, white, 1)
-    pair(7, 18, 11, 19, '#ff6064', 1)
 
     # Round glasses and smile.
     pair(4, 9, 16, 20, ink, 3)
     pair(5, 10, 15, 19, mint, 3)
-    pair(6, 11, 14, 18, ink, 2)
     pair(7, 12, 13, 17, white, 2)
     pair(10, 12, 12, 16, ink, 1)
     pair(10, 13, 10, 13, white)
-    pair(7, 10, 9, 10, white)
     patch(16, 13, 19, 14, ink)
     patch(14, 17, 21, 20, ink, 1)
     patch(16, 20, 19, 21, ink)
@@ -883,12 +880,6 @@ def coach():
     patch(15, 24, 20, 28, ink, 1)
     patch(16, 24, 19, 27, '#ff6064', 1)
 
-    # Bow tie.
-    pair(10, 27, 17, 33, ink, 1)
-    pair(11, 28, 16, 32, mint, 1)
-    pair(13, 30, 16, 30, '#119989')
-    patch(15, 28, 20, 33, ink, 1)
-    patch(16, 29, 19, 32, '#ffcf38', 1)
     save('coach')
 
 

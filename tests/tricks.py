@@ -51,7 +51,7 @@ def solve(browser, url, auto, width, height):
             if not auto:
                 source(2)
             play(5, 2, 5, 2)
-        expect(p.locator('.trick-guide')).to_contain_text('Not a single card')
+        expect(p.locator('.trick-guide')).to_contain_text('using only the Stacks')
         if level < 2:
             tap(f'tricks:{level + 1}')
     p.locator('.trick-guide button').tap()

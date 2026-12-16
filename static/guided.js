@@ -15,22 +15,23 @@ function shortHand(reserve, stacks, fetch = []) {
 
 function suggest(hand, lanes) {
   const move = hand.options(lanes).next().value
-  if (!move) return { text: 'Flip 3 with Fetch. Look for a 1 or a card that fits.' }
+  if (!move) return { text: 'Tap Fetch to flip 3. Check the top card after each flip.' }
   const [src, dst] = move
-  const card = hand.top(src), name = cardName(card)
+  const card = hand.top(src), name = cardName(card).toLowerCase()
+  const freesSpot = src < STACKS && hand.stacks[src].length === 1
   let text
   if (dst >= STACKS) {
-    const goal = rank(card) === 1 ? 'in any empty center space' : `on ${cardName(card - 1)}`
-    text = `${name} ${goal}.`
-    if (src === DISCARD) text += ' That scores a point!'
-    if (src < STACKS && hand.stacks[src].length === 1) text += ' That frees a Stack!'
+    text = rank(card) === 1 ? `Start a center pile with the ${name}.` :
+      `Play the ${name} on the ${cardName(card - 1).toLowerCase()} in the center.`
+    if (src === DISCARD) text += ' That’s a point from Fetch!'
   } else if (hand.top(dst) == null) {
-    text = 'Tap the empty Stack to fill it from your Dogpile.'
+    text = `Tap the empty Stack to move the ${name} out of your Dogpile.`
   } else {
-    const why = src === RESERVE ? 'One less in your Dogpile!' : src < STACKS && hand.stacks[src].length === 1 ?
-      'Free a spot for your Dogpile!' : 'Go down one and switch symbols.'
-    text = `${name} on ${cardName(hand.top(dst))}. ${why}`
+    text = `Put the ${name} on the ${cardName(hand.top(dst)).toLowerCase()}.`
+    if (src === RESERVE) text += ' That’s one less in your Dogpile!'
+    else if (!freesSpot) text += ' Go down one and switch symbols.'
   }
+  if (freesSpot) text += ' That makes room for a Dogpile card.'
   return { src, dst, text }
 }
 
@@ -65,7 +66,7 @@ export function guided(main, profile) {
     const { src, dst, text } = suggest(player.hand, room.lanes)
     waiting = true
     ask.lastElementChild.textContent = 'Resume'
-    bubble.textContent = intro ? 'I’ll pause the race when you need me. Start with the green 1 in the center!' : text
+    bubble.textContent = intro ? 'I’ve paused the race. Play the green 1 in the center to start!' : text
     bubble.hidden = false
     main.querySelector(src == null ? '.wood' : `[data-src="${src}"]`).classList.add('coach')
     if (dst != null && (dst < STACKS || room.lanes[dst - STACKS])) {
@@ -92,9 +93,8 @@ export function guided(main, profile) {
     const won = room.winner === player.id
     localStorage.beanLesson = '1'
     guide.className = 'lesson done'
-    const points = player.hand.played
-    guide.innerHTML = `${coach}<h2>${won ? 'Dogpile empty!' : 'Practice complete'}</h2>
-      <p>${points} ${points === 1 ? 'card' : 'cards'} to the center. Ready for a full race?</p>
+    guide.innerHTML = `${coach}<h2>${won ? 'Dogpile empty!' : 'Race over!'}</h2>
+      <p>Ready for a full race?</p>
       ${button('relaxed', 'Play a Chill round', 'primary')}${button('home', 'Back to menu', 'plain')}`
     if (won) sound('win')
   }

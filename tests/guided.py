@@ -41,6 +41,7 @@ def learn(browser, url, auto, width, height):
         src(3)
         lane(5)
     check_prompt()
+    expect(p.locator('.bubble')).to_contain_text('Make room for the 8')
     src(0)
     src(1)
     if not auto:
@@ -48,6 +49,7 @@ def learn(browser, url, auto, width, height):
         src(0)
     check_prompt()
     expect(p.locator('.reserve .count-badge')).to_have_text('1')
+    expect(p.locator('.bubble')).to_contain_text('one card left in your Dogpile')
     fetch()
     expect(p.locator('.discard')).to_have_attribute('aria-label', 'Yellow 9')
     # Bean says the 9 can't go anywhere. Check all visible destinations,
@@ -102,7 +104,7 @@ def learn(browser, url, auto, width, height):
     fetch()
     fetch()
     ask.tap()
-    expect(bubble).to_contain_text('Blue 1')
+    expect(bubble).to_contain_text('blue 1')
     ask.tap()
     src(4)
     p.locator('.lane.bare').first.tap()

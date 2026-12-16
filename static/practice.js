@@ -13,14 +13,14 @@ export function practice(main, profile) {
   const hand = new Hand([3, 37, 1, 0], [[24], [15], [19]], [7, 10, 18, 35, 28, 2, 19, 33, 11])
   const board = new Board(main, play, player.id, { ...profile, hints: false })
   const steps = [
-    [3, 'Empty your Dogpile first! Tap the red 1, then a space in the center.'],
-    [3, 'Play the red 2 on the 1. Match the color and go up one.'],
-    [0, 'Make space! Put the blue 5 on the yellow 6. Go down one and alternate paws and bones.', 1],
-    ...(board.autoFill ? [] : [[3, 'You freed a spot! Tap the empty Stack to move the 8 out of your Dogpile.', 0]]),
-    [null, 'A taller Stack, a smaller Dogpile! The 8 filled the gap. Tap Fetch to flip 3 cards.'],
-    [null, 'Check the top card after each flip. No place for that 9. Tap Fetch again!'],
-    [4, 'Play the red 3 from Fetch on the 2. Every card you play in the center scores a point.'],
-    [3, 'Now play the red 4. Only your Dogpile needs to be empty!'],
+    [3, 'Let’s empty your Dogpile! Tap the red 1, then an empty spot in the center.'],
+    [3, 'Put the red 2 on the red 1. Same color, one higher.'],
+    [0, 'Make room for the 8. Put the blue 5 on the yellow 6. One lower, bone on paw.', 1],
+    ...(board.autoFill ? [] : [[3, 'Tap the empty Stack to move the 8 out of your Dogpile.', 0]]),
+    [null, 'The 8 filled the gap. Just one card left in your Dogpile! Tap Fetch to flip 3.'],
+    [null, 'Check the top card. The 9 doesn’t fit, so tap Fetch again.'],
+    [4, 'Play the red 3 on the red 2. That’s a point from Fetch!'],
+    [3, 'One more! Play the red 4 on the red 3 to empty your Dogpile.'],
   ]
   let step = 0
   const guide = document.createElement('section')
@@ -35,8 +35,8 @@ export function practice(main, profile) {
       main.querySelector('.table').inert = true
       localStorage.beanLesson = '1'
       guide.classList.add('done')
-      guide.innerHTML = `${coach}<h2>Dogpile empty!</h2><p>You scored ${hand.played} points. The cards on your Stacks can stay put.</p>
-        ${button('guided', 'Play with Coach Bean', 'primary')}${button('home', 'Back to menu', 'plain')}`
+      guide.innerHTML = `${coach}<h2>Dogpile empty!</h2><p>You’re done, even with cards left on your Stacks.</p>
+        ${button('guided', 'Start guided race', 'primary')}${button('home', 'Back to menu', 'plain')}`
       sound('win')
       return
     }
@@ -67,8 +67,8 @@ export function practice(main, profile) {
 // No scripted solution: the same Hand as a live round decides every drop.
 // A bad first choice in the last deal is legal, so give the player an Undo.
 const tricks = [
-  { stacks: [6, 29, 33], reserve: [24, 15], tip: 'Play your Dogpile onto a Stack. Count down and switch symbols.' },
-  { stacks: [3, 34, 29], reserve: [6, 17], tip: 'Move one Stack onto another to make room for a refill.' },
+  { stacks: [6, 29, 33], reserve: [24, 15], tip: 'Move the yellow 6 onto the red 7. Go down one and switch between paw and bone.' },
+  { stacks: [3, 34, 29], reserve: [6, 17], tip: 'Combine two Stacks to make room for a Dogpile card.' },
   { stacks: [8, 17, 26, 34, 14], reserve: [37, 28, 19, 21], tip: 'Empty your Dogpile. Which Stack should move first?' },
 ]
 
@@ -87,8 +87,8 @@ export function stackTricks(main, profile, level) {
     if (!hand.reserve.length) {
       main.querySelector('.table').inert = true
       const next = level + 1
-      guide.innerHTML = `<h2>${next === tricks.length ? 'Three tricks mastered!' : 'Dogpile empty!'}</h2>
-        <p>Not a single card to the center.</p>
+      guide.innerHTML = `<h2>${next === tricks.length ? 'All 3 puzzles solved!' : 'Dogpile empty!'}</h2>
+        <p>You emptied your Dogpile using only the Stacks.</p>
         ${next < tricks.length ? button('tricks:' + next, 'Next puzzle', 'primary') : button('home', 'Back to menu', 'primary')}`
       sound('win')
       return
@@ -97,7 +97,7 @@ export function stackTricks(main, profile, level) {
     const blocked = hand.options(table.lanes).next().done
     const tip = blocked ? 'No moves left. Undo and try the 8 first.' : open ? 'Tap an empty Stack to refill it.' :
       !history.length ? deal.tip : 'Keep going! Empty your Dogpile.'
-    guide.innerHTML = `<strong>Stack tricks · ${level + 1} / ${tricks.length}</strong>
+    guide.innerHTML = `<strong>Stack puzzles · ${level + 1} / ${tricks.length}</strong>
       <p role="status">${tip}</p>${button('undo', 'Undo')}`
     const undo = guide.querySelector('button')
     undo.disabled = !history.length

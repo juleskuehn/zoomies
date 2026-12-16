@@ -50,16 +50,11 @@ test('one pass in threes, but all exposed tops otherwise; network and guided gam
   }
 })
 
-test('do not accelerate past shared, stack, refill or discarded Fetch opportunities', () => {
+test('never accelerate past a shared play, including one earlier in Fetch', () => {
   for (const hand of [
     new Hand([0], [[9], [19], [29]], [1, 2, 3]),
     new Hand([5], [[0], [19], [29]], [1, 2, 3]),
-    new Hand([8], [[9], [19], [29]], [1, 2, 3]),
-    new Hand([5], [[], [19], [29]], [1, 2, 3]),
-    new Hand([5], [[8], [19], [29]], [1, 2, 3]),
-    new Hand([5], [[19, 8], [39], [29]], [1, 2, 3]),
     new Hand([5], [[9], [19], [29]], [1, 2, 0, 3, 4, 6]),
-    new Hand([5], [[9], [19], [29]], [1, 2, 8, 3, 4, 6]),
     new Hand([5], [[9], [19], [29]], [0, 2, 3, 4, 6]),
   ]) {
     const { owner, room, flip } = race()
@@ -128,4 +123,65 @@ test('a table shuffle starts a fresh cycle', () => {
   room.tick()
   assert(room.shuffling)
   assert.deepEqual(room.catchUp, { flips: 0, active: false })
+})
+
+
+test('optional stacking gets a full cycle of its own, but not an indefinite veto', () => {
+  for (const hand of [
+    new Hand([8], [[9], [19], [29]], [1, 2, 3]),
+    new Hand([5], [[], [19], [29]], [1, 2, 3]),
+    new Hand([5], [[8], [19], [29]], [1, 2, 3]),
+    new Hand([5], [[9], [19], [29]], [1, 2, 8, 3, 4, 6]),
+  ]) {
+    const { owner, room, flip } = race()
+    owner.hand = hand
+    for (let i = 1; i < 2 * hand.fetchCycle; i++) {
+      flip()
+      assert.equal(room.catchUp?.active, false)
+    }
+    flip()
+    assert.equal(room.catchUp?.active, true)
+    assert.equal(room.stall, 33) // never force an early shuffle past that option
+  }
+})
+
+test('shifting a card back and forth cannot prevent catch-up', () => {
+  const { owner, room, flip } = race()
+  owner.hand = new Hand([5], [[19, 8], [39], [29]], [1, 2, 3])
+  flip()
+  assert(room.catchUp?.active)
+})
+
+test('a complete cycle can shorten a proven deadlock but not skip a bot’s hidden move', () => {
+  for (const blocked of [true, false]) {
+    const { room, a, b, flip, clock } = race(RELAXED, [0, 2, 3, 4, 5, 6])
+    a.hand = new Hand([6], [[7], [8], [9]], [4, 5, blocked ? 3 : 0])
+    b.hand = new Hand([4], [[7], [8], [9]], [])
+    flip()
+    assert.equal(room.stall, 33)
+    flip()
+    assert.equal(room.stall, blocked ? clock.t + 5 : 33)
+    clock.t += 5
+    room.tick()
+    assert.equal(room.shuffling, blocked)
+  }
+})
+
+test('solo bots flip privately without a full play delay, but wait to claim the card', () => {
+  for (const level of [RELAXED, 0]) {
+    for (const adaptive of [true, false]) {
+      const { room, a, clock } = race(level, [5, 6, 7], adaptive)
+      a.hand = new Hand([5], [[7], [8], [9]], [1, 2, 0])
+      const reaction = level === RELAXED ? 4 : 1.8
+      room.botStep(a)
+      assert.equal(a.plan, 'draw')
+      assert.equal(a.due - clock.t < reaction - .01, adaptive)
+      clock.t = a.due
+      room.botStep(a)
+      clock.t = a.due
+      room.botStep(a)
+      assert.equal(a.due, clock.t + reaction)
+      assert.equal(a.hand.played, 0)
+    }
+  }
 })

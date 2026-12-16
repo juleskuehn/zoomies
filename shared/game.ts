@@ -10,6 +10,9 @@ const LEVELS = [
   { reaction: 0.5, low: 0.9, high: 1.6, randomMove: 0.03 },
   { reaction: 4, low: 7, high: 11, randomMove: 0.55 },
 ]
+// Solo only. Keep Easy's contested reaction time, but shorten idle gaps.
+const SOLO_EASY = { ...LEVELS[0], low: 2.65, high: 3.85 }
+const CATCH_UP = { reaction: 1, low: 1.35, high: 1.9, randomMove: 0 }
 export const roundOptions = [1, 3, 5] as const
 type RoundCount = (typeof roundOptions)[number]
 const validRounds = (n: unknown): n is RoundCount => roundOptions.some((count) => n === count)
@@ -339,7 +342,8 @@ export class Room {
   private pace(p: Player) {
     const rival = this.rivalFor(p)
     if (rival != null) return pace(rival, p.hand.reserve.length, p.run)
-    return this.catchUp?.active ? LEVELS[1] : LEVELS[this.level]
+    if (this.catchUp?.active) return CATCH_UP
+    return this.catchUp && this.level === 0 ? SOLO_EASY : LEVELS[this.level]
   }
 
   private updatePace(action: 'flip' | 'play' | 'bot') {
@@ -348,12 +352,19 @@ export class Room {
     const hand = this.owner.hand
     if (action === 'play') state.flips = 0
     if (action === 'flip') state.flips++
-    // Count actual flips, not turnovers. Even after a full cycle, a card
-    // passed over earlier may now fit on a newly opened pile.
-    const fast = state.flips >= hand.fetchCycle && !hand.reachable(this.lanes) &&
-      // The bot's move search prunes reversible stack moves. Give humans
-      // the benefit of the doubt even when they could just rearrange one.
-      !hand.stacks.some((_, src) => hand.stacks.some((_, dst) => hand.legal(src, dst, this.lanes)))
+    // One full cycle protects every useful move. After a second cycle the
+    // player may be deliberately passing up optional stacking. Still protect
+    // shared plays even on Fetch cards that are no longer face up.
+    const cycle = hand.fetchCycle
+    const sharedOnly = cycle > 0 && state.flips >= 2 * cycle
+    const fast = state.flips >= cycle && !hand.reachable(this.lanes, sharedOnly)
+    // Speed can't help when every reachable hand is blocked. Bring forward
+    // the existing recovery only after a complete search, never just because
+    // the human skipped a Stack play. Flips alone cannot change the search.
+    if (fast && (!state.active || action === 'bot') && this.stall != null &&
+        this.players.every(p => !p.hand.reachable(this.lanes))) {
+      this.stall = Math.min(this.stall, this.clock() + 5)
+    }
     if (fast === state.active) return
     state.active = fast
     const t = this.clock()
@@ -362,7 +373,7 @@ export class Room {
       if (!bot.bot) continue
       if (fast) {
         // Shorten a long outstanding wait, preserving an imminent move.
-        bot.due = Math.min(bot.due, t + (bot.plan ? LEVELS[1].reaction : 0) + .4 * this.random())
+        bot.due = Math.min(bot.due, t + (bot.plan ? CATCH_UP.reaction : 0) + .4 * this.random())
       } else {
         // No fast plan, even one due this very tick, may take the opening.
         // Each bot must observe again and wait its full normal reaction time.
@@ -554,6 +565,12 @@ export class Room {
       p.plan = null
       if (plan === 'draw') this.draw(p)
       else this.move(p, plan.src, plan.dst, plan.card, plan.version)
+      // A private flip is not a contested play. Look at the next card
+      // promptly, then apply the full reaction time if there is a move.
+      if (this.catchUp && plan === 'draw') {
+        p.due = this.clock() + (this.catchUp.active ? .06 : .12 + this.random() * .18)
+        return
+      }
       const next = this.pace(p)
       p.due = this.clock() + next.low + this.random() * (next.high - next.low) - next.reaction
       return
@@ -562,6 +579,10 @@ export class Room {
     p.due = this.clock() + reaction
     if (!moves.length) {
       p.plan = 'draw'
+      if (this.catchUp) {
+        const delay = this.catchUp.active ? .18 : this.level === RELAXED ? 1.4 : .85
+        p.due = this.clock() + delay
+      }
       return
     }
     const rival = this.rivalFor(p)

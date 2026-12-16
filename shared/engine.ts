@@ -167,13 +167,15 @@ export class Hand {
     return true
   }
 
-  reachable(lanes: number[]) {
-    if (!this.options(lanes).next().done) return true
+  reachable(lanes: number[], sharedOnly = false) {
+    if (sharedOnly) {
+      if (this.sources.some(src => targets(this.top(src), lanes).length)) return true
+    } else if (!this.options(lanes).next().done) return true
     const test = new Hand(this.reserve, this.stacks, [...this.wood], [...this.discard])
     for (let i = 0; i < this.fetchCycle; i++) {
       test.draw()
       const card = test.top(this.count + 1)!
-      if (this.canUseFetch(card, lanes)) return true
+      if (sharedOnly ? targets(card, lanes).length : this.canUseFetch(card, lanes)) return true
     }
     return false
   }

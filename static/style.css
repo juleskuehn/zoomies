@@ -882,9 +882,34 @@ body.play {
 .rival.top .rival-tag {
   max-width: min(33vw, calc(100vw - 234px), 166px);
 }
+.rival-tag .mug {
+  position: relative;
+  line-height: 0;
+  transform: rotate(calc(-1 * var(--angle)));
+}
+.heat { display: none; }
+.hot .heat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  inset: 0 -2px;
+  background: #973531;
+  color: white;
+  border-radius: 4px;
+  font-size: clamp(13px, calc(var(--size) * .7), 21px);
+}
+.heat .bolt { color: var(--yellow); width: .58em; }
+.heat b { font-weight: normal; }
+.rival.low strong, .reserve.low .count-badge {
+  background: #ffab63;
+  color: var(--ink);
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px #ffab63;
+}
+.rival.low strong { padding-inline: .15em; }
 .rival-tag .dog {
   width: min(32px, var(--size));
-  transform: rotate(calc(-1 * var(--angle)));
 }
 .rival-tag strong {
   font-weight: 400;
@@ -1467,18 +1492,33 @@ button.reaction {
   line-height: 0;
   filter: drop-shadow(2px 3px var(--ink)) drop-shadow(-2px -2px var(--paper)) drop-shadow(1px 1px var(--paper));
 }
+/* Borrow only the Stacks caption, never cover a play area. */
+.stacks:has(.combo) #stack-label { visibility: hidden; }
 .hand .combo {
   position: absolute;
-  bottom: calc(100% + 1dvh);
-  right: 0;
-  font-size: clamp(16px, 2.5dvh, 22px);
+  top: calc(100% + 9px);
+  left: 50%;
+  translate: -50%;
+  display: flex;
+  align-items: center;
+  font-size: clamp(17px, 5.4vw, 24px);
   color: #ffec76;
-  background: #165846;
-  border-radius: 5px;
-  padding: 0 .25em;
-  white-space: nowrap;
+  white-space: pre;
   pointer-events: none;
   text-shadow: 1px 2px #143432;
+}
+.combo .bolt { color: #ffab63; }
+@media (prefers-reduced-motion: no-preference) {
+  .combo:not([data-run="0"], [data-run="1"])::after {
+    content: '';
+    position: absolute;
+    inset: auto 0 -3px;
+    height: 2px;
+    background: currentColor;
+    opacity: .65;
+    animation: run-down var(--run-time) linear forwards;
+  }
+  @keyframes run-down { to { transform: scaleX(0); } }
 }
 /* A scannable invitation and a short, stable set of controls, even at four seats. */
 .lobby main {

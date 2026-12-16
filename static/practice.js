@@ -12,13 +12,13 @@ const lessons = [
   'Play the red 4 to go out. Each card left in your Dogpile costs 2 points!',
 ]
 
-export function practice(main, avatar) {
+export function practice(main, { avatar, effects }) {
   const player = { id: 'practice', played: 0 }
   const table = { lanes: Array(16).fill(0), delay: 0, players: [player] }
   const reserve = [3, 37, 1, 0]
   const hand = { stacks: [[24], [15], [29]], wood: 9, used: 0, discard: null }
   let step = 0
-  const board = new Board(main, play, player.id)
+  const board = new Board(main, play, player.id, { effects })
   const guide = document.createElement('div')
   guide.className = 'lesson'
   guide.setAttribute('role', 'status')

@@ -1,4 +1,4 @@
-import { Hand, STACKS, emptyLanes, isDestination, isSource, nearestFree, rank, targets } from './engine.js'
+import { Hand, DISCARD, STACKS, emptyLanes, isDestination, isSource, nearestFree, rank, targets } from './engine.js'
 
 // All deadlines use monotonic seconds. Feedback never delays an accepted drop.
 const LEVELS = [
@@ -13,6 +13,7 @@ const MIN_DRAG = 0.08,
   MISS_WINDOW = 1.25,
   BOT_REACH = 0.35
 export const TICK_MS = 80
+export const RUN_MS = 1650
 export const now = () => performance.now() / 1000
 export const inRange = (n: unknown, min: number, max: number): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max
@@ -36,8 +37,11 @@ type Plan = 'draw' | { src: number; dst: number; card: number; version: number }
 type GameEvent =
   | { kind: 'cut' }
   | { kind: 'draw'; who: string }
-  | { kind: 'move'; who: string; src: number; dst: number; card: number; losers: string[] }
+  | { kind: 'move'; who: string; src: number; dst: number; card: number; losers: string[]; run: number }
+const newHighlights = () => ({ bestRun: 0, openings: 0, tens: 0, fetch: 0 })
 type Result = {
+  id: string
+  highlights: Record<string, ReturnType<typeof newHighlights>>
   high: number
   photo: boolean
   podium?: (ReturnType<Player['seat']> & { crowns: number; bones: number; stats: Player['stats'] })[]
@@ -52,10 +56,15 @@ export type Update =
   | { race: number; round: number }
   | { five: [string, string]; round: number }
 
+const randomId = (bytes: number) => Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) =>
+  b.toString(16).padStart(2, '0'),
+).join('')
+
 export class Player {
-  readonly id = Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) =>
-    b.toString(16).padStart(2, '0'),
-  ).join('')
+  readonly id = randomId(5)
+  highlights = newHighlights()
+  run = 0
+  lastPlay = 0
   score = 0
   crowns = 0
   bones = 0
@@ -86,6 +95,17 @@ export class Player {
     this.score = this.crowns = this.bones = 0
     this.stats = []
     this.ready = false
+  }
+
+  // Count committed center plays only. One clock drives sounds, rival cues and records.
+  scored(time: number, src: number, card: number) {
+    this.run = (time - this.lastPlay) * 1000 < RUN_MS ? this.run + 1 : 1
+    this.lastPlay = time
+    const h = this.highlights
+    h.bestRun = Math.max(h.bestRun, this.run)
+    if (rank(card) === 1) h.openings++
+    if (rank(card) === 10) h.tens++
+    if (src === DISCARD) h.fetch++
   }
 
   seat() {
@@ -173,6 +193,7 @@ export class Room {
     if (this.phase !== 'play' || !this.solo || this.pausedAt !== null) return
     this.pausedAt = this.clock()
     for (const p of this.players) {
+      p.run = 0
       p.drag = null
       if (!p.bot) p.intent = null
     }
@@ -295,6 +316,8 @@ export class Room {
     this.lanes = emptyLanes()
     for (const p of this.players) {
       p.ready = false
+      p.highlights = newHighlights()
+      p.run = 0
       p.hand = Hand.deal(this.random)
       p.intent = p.plan = p.drag = null
       p.due = this.start + (0.1 + 0.55 * this.random()) * LEVELS[this.level].reaction
@@ -315,6 +338,8 @@ export class Room {
       p.intent = p.plan = p.drag = null
     }
     this.result = {
+      id: randomId(12),
+      highlights: Object.fromEntries(this.players.map((p) => [p.id, p.highlights])),
       high,
       photo: !!winner && this.players.some((p) => p.id !== winner && p.hand.reserve.length === 1),
     }
@@ -432,8 +457,9 @@ export class Room {
       if (!losers.length && !p.bot) this.finishes.set(`${dst}:${card}`, { winner: p, when: t })
     }
     this.stall = null
+    if (dst >= STACKS) p.scored(this.clock(), src, card)
     if (!p.hand.reserve.length) this.finish(p.id)
-    this.sync({ kind: 'move', who: p.id, card, src, dst, losers })
+    this.sync({ kind: 'move', who: p.id, card, src, dst, losers, run: dst >= STACKS ? p.run : 0 })
   }
 
   botStep(p: Player) {

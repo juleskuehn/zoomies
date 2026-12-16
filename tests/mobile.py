@@ -118,7 +118,7 @@ with game_server("mobile") as url, sync_playwright() as pw:
         a.touchscreen.tap(5, 220)
         expect(a.locator(".welcome")).to_be_visible()
     tap(b, "profile")
-    for setting in ["hints", "autoFill"]:
+    for setting in ["hints", "autoFill", "effects"]:
         toggle = b.locator(f'#edit [name="{setting}"]')
         expect(toggle).to_be_checked()
         toggle.uncheck()
@@ -128,7 +128,8 @@ with game_server("mobile") as url, sync_playwright() as pw:
     b.reload()
     tap(b, "profile")
     expect(b.locator('#edit input:checked')).to_have_count(0)
-    tap(b, "close")
+    b.locator('#edit [name="effects"]').check()  # restore the race sparks tested below
+    b.locator("#edit button.primary").tap()
     tap(a, "create")
     code = a.locator(".code").inner_text().strip()
     tap(b, "browse")

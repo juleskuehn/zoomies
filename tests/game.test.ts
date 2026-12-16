@@ -508,3 +508,33 @@ test('a single round ends without a podium, and Play again resets the scores', (
   assert.equal(r.round, 1)
   assert(r.players.every((p) => !p.score && !p.crowns && !p.bones && !p.stats.length))
 })
+
+test('runs use accepted center plays, include the winning card, and reset on a rematch', () => {
+  const { a, r, time } = game()
+  r.begin()
+  time.t += 4
+  a.hand = new Hand([9], [[0], [12], [3]], [], [1])
+  r.move(a, 0, 3, 0, 0, false)
+  time.t += 1
+  r.move(a, 1, 2, 12, 0, false) // private move
+  r.move(a, 4, 3, 1, 4) // stale
+  time.t += .7
+  r.move(a, 4, 3, 1, 1)
+  assert.equal(a.run, 1)
+  time.t += 1.64
+  r.lanes[1] = 9
+  r.move(a, 3, 4, 9, 9)
+  const last = a.events.at(-1)
+  assert(last && 'event' in last && last.event?.kind === 'move')
+  assert.equal(last.event.run, 2)
+  const result = r.result!
+  assert.deepEqual(result.highlights[a.id], { bestRun: 2, fetch: 1, openings: 1, tens: 1 })
+  assert.equal(a.score, 3)
+  r.sync()
+  assert.equal(r.view().result!.id, result.id)
+  r.begin()
+  assert.equal(a.run, 0)
+  assert.equal(a.highlights.bestRun, 0)
+  r.finish(null)
+  assert.notEqual(r.result!.id, result.id)
+})

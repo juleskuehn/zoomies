@@ -44,6 +44,21 @@ with sync_playwright() as pw:
         next[14]=4;
         board.update({players,lanes:next,delay:0},hand,{kind:'move',who:'b',src:3,dst:17,card:3,losers:[]});
       };
+      window.streak = () => {
+        preview(false);
+        const next=lanes.slice(); next[14]=4;
+        players[1].left=2;
+        board.update({players,lanes:next,delay:0},hand,{kind:'move',who:'b',src:3,dst:17,card:3,losers:[],run:3});
+        board.update({players,lanes:next,delay:0},hand,{kind:'move',who:'a',src:4,dst:17,card:3,losers:[],run:12});
+        const heat=document.querySelector('.rival.low.hot .heat');
+        if(heat.textContent!=='3' || heat.closest('.rival-tag').querySelector('strong').textContent!=='2')throw Error('rival streak');
+        const note=document.querySelector('.combo').getBoundingClientRect();
+        const stacks=document.querySelector('.stacks').getBoundingClientRect();
+        if(note.top < stacks.bottom || note.bottom > innerHeight || note.right > stacks.right+3 || note.left < stacks.left-3)throw Error('cheer outside Stacks caption');
+        board.reset();
+        players[1].left=10;
+        board.update({players,lanes,delay:0},hand);
+      };
       window.finishPile = () => {
         const next=lanes.slice();
         next[2]=10;
@@ -212,6 +227,7 @@ with sync_playwright() as pw:
             }
           }
         }""")
+        page.evaluate("streak()")
     assert page.evaluate("finishPile()") == 4
     page.wait_for_function("!document.querySelector('.spark.ten')")
     page.emulate_media(reduced_motion="reduce")

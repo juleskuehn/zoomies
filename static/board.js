@@ -1,3 +1,4 @@
+import { RUN_MS } from './shared/game.js'
 import { fits, targets } from './shared/engine.js'
 import { Ghosts, opponents } from './ghosts.js'
 import { icon, dog, face, esc, color, rank, cardName, sound, buzz } from './ui.js'
@@ -73,7 +74,7 @@ function rivalHand(p) {
       return `<div class="mini-slot" data-rival-src="${i}" aria-label="${c == null ? 'Empty' : cardName(c)}">${c == null ? '' : face(c)}</div>`
     })
     .join('')
-  return `<div class="rival-tag">${dog(p.avatar)}<span>${esc(p.name)}</span><strong>${p.left}</strong></div>
+  return `<div class="rival-tag"><div class="mug">${dog(p.avatar)}<div class="heat">${icon('bolt')}<b></b></div></div><span>${esc(p.name)}</span><strong aria-label="${p.left} left in Dogpile">${p.left}</strong></div>
     <div class="rival-cards">${cards}<div class="mini-stock back" aria-label="Fetch · ${p.wood} left">${p.wood}</div></div>`
 }
 
@@ -118,7 +119,9 @@ function fetchPacket(available) {
 }
 
 export class Board {
-  constructor(main, send, id, { hints = true, autoFill = true } = {}) {
+  constructor(main, send, id, { hints = true, autoFill = true, effects = true } = {}) {
+    this.effects = effects
+    this.runs = new Map()
     this.showHints = hints
     this.autoFill = autoFill
     this.id = id
@@ -155,15 +158,16 @@ export class Board {
     })
   }
   destroy() {
-    this.endFetch?.()
-    this.ghosts.clear()
+    this.reset()
     this.ctrl.abort()
     clearInterval(this.timer)
     for (const hint of this.hints.values()) clearTimeout(hint.timer)
-    this.clear()
   }
   reset() {
-    this.combo = null
+    for (const { timer } of this.runs.values()) clearTimeout(timer)
+    this.runs.clear()
+    this.main.querySelectorAll('.hot').forEach(el => el.classList.remove('hot'))
+    this.main.querySelector('.combo')?.remove()
     this.endFetch?.()
     this.ghosts.clear()
     this.pending = false
@@ -178,6 +182,7 @@ export class Board {
     const refill = event?.kind === 'move' && event.who === this.id && event.src < stacks.length &&
       this.dogpileLeft === h.left + 1
     this.dogpileLeft = h.left
+    const prior = this.room
     this.room = room
     this.h = h
     if (this.selected && top(h, this.selected.src) !== this.selected.card) this.cancel()
@@ -205,7 +210,9 @@ export class Board {
       const el = arena.querySelector(`.rival.${seat}`)
       el.classList.toggle('offline', !player.online)
       el.classList.toggle('last-card', player.left === 1)
+      el.classList.toggle('low', this.effects && player.left > 1 && player.left <= 3)
       paint(el, rivalHand(player))
+      if (this.effects) this.rivalCues(el, player, prior, event)
       if (event?.kind === 'draw' && event.who === player.id) {
         pulse(
           el.querySelector('.mini-slot:nth-child(5) .face'),
@@ -258,6 +265,7 @@ export class Board {
       paint(srcEl(i), peeks + face(stack.at(-1)))
     }
     srcEl(3).classList.toggle('last-card', h.left === 1)
+    srcEl(3).classList.toggle('low', this.effects && h.left > 1 && h.left <= 3)
     paint(srcEl(3), (h.reserve == null ? '' : face(h.reserve)) + `${badge(h.left)}<label>Dogpile</label>`)
     if (refill && !reduced()) {
       // Animate the new face, not the hit target. The next Dogpile card is
@@ -293,13 +301,14 @@ export class Board {
         sound('draw')
       } else {
         const target = dstEl(event.dst)
-        const chain = event.dst >= 3 && this.scoringRun()
-        if (event.losers.length) this.winRace(event.dst)
+        const run = event.run || 0
+        if (event.losers.length) this.winRace(event.dst, run)
         else {
           const cue = event.dst >= 3 && rank(event.card) === 10 ? 'ten' : 'play'
-          sound(chain && cue === 'play' ? chain : cue)
+          if (cue === 'ten' || run >= 2) this.cheer(run, cue === 'ten' ? 'Closed!' : '')
+          sound(run >= 2 && cue === 'play' ? `combo${Math.min(run, 5) - 2}` : cue)
           buzz(9)
-          if (event.dst >= 3) burst(target.querySelector('.pile'), cue)
+          if (this.effects && event.dst >= 3) burst(target.querySelector('.pile'), cue)
         }
         // Settle just the artwork; the next tap still targets the same slot.
         pulse(target.querySelector('.face'), [
@@ -316,21 +325,46 @@ export class Board {
     this.highlight()
     return landing
   }
-  scoringRun() {
-    // Client feedback only, on confirmed shared plays, never on personal stacks.
-    const now = performance.now()
-    const n = this.combo && now - this.combo.time < 1650 ? this.combo.n + 1 : 1
-    this.combo = { n, time: now }
-    if (n < 2) return
-    const tier = Math.min(n, 5) - 2
+  rivalCues(el, player, prior, event) {
+    const { id, left } = player
+    if (event?.who === id && event.run >= 2) {
+      clearTimeout(this.runs.get(id)?.timer)
+      const timer = setTimeout(() => {
+        this.runs.delete(id)
+        el.classList.remove('hot')
+      }, RUN_MS)
+      this.runs.set(id, { count: event.run, timer })
+    }
+    // A draw can repaint the seat while the streak is still live.
+    const run = this.runs.get(id)
+    el.classList.toggle('hot', !!run)
+    if (run) {
+      const heat = el.querySelector('.heat')
+      if (heat.lastElementChild.textContent !== String(run.count)) {
+        heat.lastElementChild.textContent = run.count
+        heat.setAttribute('aria-label', `${run.count} card streak`)
+      }
+    }
+    if (left <= 3 && prior?.players.find(p => p.id === id)?.left > left) {
+      pulse(el.querySelector('strong'), [{ scale: '1.35' }, { scale: '1' }], 260)
+    }
+  }
+  cheer(run, special) {
+    if (!this.effects) return
+    // A late race confirmation can upgrade the current cheer, never stack two.
+    const previous = this.main.querySelector('.combo')
+    run ??= Number(previous?.dataset.run || 0)
+    previous?.remove()
     const label = document.createElement('span')
     label.className = 'combo'
-    label.textContent = ['Nice!', 'On a roll!', 'Zoomies!', 'Unleashed!'][tier]
-    this.main.querySelector('.combo')?.remove()
-    this.main.querySelector('.hand').append(label)
-    if (!reduced()) pulse(label, [{ scale: '.7' }, { scale: '1.1' }, { scale: '1' }], 210)
-    setTimeout(() => label.remove(), 850)
-    return `combo${tier}`
+    label.dataset.run = run
+    label.style.setProperty('--run-time', `${RUN_MS}ms`)
+    const words = ['Nice!', 'On a roll!', 'Zoomies!', 'Unleashed!']
+    const text = special || words[Math.min(run, 5) - 2]
+    label.innerHTML = (run >= 2 ? `${icon('bolt')}${run} · ` : '') + text
+    this.main.querySelector('.stacks').append(label)
+    pulse(label, [{ scale: '.88' }, { scale: '1.05' }, { scale: '1' }], 190)
+    setTimeout(() => label.remove(), run >= 2 ? RUN_MS : 850)
   }
   paintDiscard(hand, drawing) {
     if (drawing || hand.discard == null) this.endFetch?.()
@@ -381,11 +415,13 @@ export class Board {
     const timer = setTimeout(() => slot.classList.add('ready'), wait)
     this.hints.set(src, { card, timer })
   }
-  winRace(dst) {
+  winRace(dst, run) {
     const pile = dstEl(dst)?.querySelector('.pile')
     if (!pile) return
     sound('race')
     buzz([12, 30, 12])
+    if (!this.effects) return
+    this.cheer(run, 'Snatched!')
     burst(pile, 'victory')
     pulse(pile, [{ filter: 'brightness(1.4) drop-shadow(0 0 5px #ffe05a)' }, { filter: 'none' }], 320)
   }
@@ -439,7 +475,7 @@ export class Board {
     const target = dstEl(this.lastDst)?.querySelector('.pile')
     const from = this.ghost?.getBoundingClientRect() ?? this.release
     this.clear()
-    if (target) burst(target, 'poof')
+    if (this.effects && target) burst(target, 'poof')
     rebound(card, from, slot)
     buzz([24, 30, 16])
     sound('miss')

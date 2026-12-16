@@ -230,7 +230,7 @@ function openScreen(next) {
   screen = next
   syncMusic()
   document.body.className = screen === 'practice' ? 'play practice' : screen === 'paused' ? 'play' : screen
-  if (screen === 'practice' && changed) board = practice(main, profile.avatar)
+  if (screen === 'practice' && changed) board = practice(main, profile)
   header()
   const host = room?.owner === me
   if (screen === 'paused') {
@@ -392,6 +392,7 @@ function edit(invitation) {
     <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">
     <div class="preferences">
       <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Glow on playable cards after 3 seconds</small></span></label>
+      <label><input name="effects" type="checkbox" ${profile.effects !== false ? 'checked' : ''}><span>Race effects<small>Streaks, sparkles and low Dogpile alerts</small></span></label>
       <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill stacks<small>Fill empty stacks from your Dogpile</small></span></label>
     </div>
     <button class="primary wide">${invitation ? 'Join game' : 'Save'}</button></form>`)
@@ -565,8 +566,8 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'edit') {
     const code = e.target.dataset.code
     if (code && !ready) return toast('Connecting… Please try again in a moment.')
-    const { hints, autoFill } = e.target.elements
-    profile = { avatar, name: value || profile.name, hints: hints.checked, autoFill: autoFill.checked }
+    const { hints, effects, autoFill } = e.target.elements
+    profile = { avatar, name: value || profile.name, hints: hints.checked, effects: effects.checked, autoFill: autoFill.checked }
     localStorage.profile = JSON.stringify(profile)
     if (ready) send('profile', profile)
     dialog.close()

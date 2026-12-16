@@ -1,5 +1,7 @@
 """Compile a four-part MIDI loop into the game's offline tracker pattern."""
 import argparse
+import base64
+import re
 from pathlib import Path
 
 import mido
@@ -71,17 +73,39 @@ def compile_loop(song):
     return '\n'.join(lines + ['}', ''])
 
 
+def preview(pattern):
+    """Inline the tracker's local ES modules so the page works from file://."""
+    static = Path(__file__).resolve().parents[1] / 'static'
+
+    def inline(name):
+        source = pattern if name == 'race-pattern.js' else (static / name).read_text(encoding='utf-8')
+
+        def module(match):
+            encoded = base64.b64encode(inline(match[1]).encode()).decode('ascii')
+            return f"from 'data:text/javascript;base64,{encoded}'"
+
+        return re.sub(r"from '\./([a-z-]+\.js)'", module, source)
+
+    return inline('soundcheck.html')
+
+
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('midi', type=Path)
-    parser.add_argument('--check', action='store_true', help='Compare without writing')
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument('--preview', type=Path, help='Write a standalone HTML preview, not the game pattern')
+    mode.add_argument('--check', action='store_true', help='Compare without writing')
     args = parser.parse_args()
     output = Path(__file__).resolve().parents[1] / 'static' / 'race-pattern.js'
     try:
         pattern = compile_loop(mido.MidiFile(args.midi))
     except (ValueError, OSError, EOFError) as error:
         parser.error(str(error) or 'Incomplete MIDI file')
-    if args.check:
+    if args.preview:
+        if args.preview.suffix.lower() != '.html':
+            parser.error('Choose an .html preview file')
+        args.preview.write_text(preview(pattern), encoding='utf-8')
+    elif args.check:
         if output.read_text() != pattern:
             parser.error('MIDI differs from installed pattern')
     else:

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soundcheck · Zoomies</title>
+<style>
+  * { box-sizing: border-box }
+  body { margin: 0; padding: 14px; display: grid; place-items: center; min-height: 100svh;
+    color: #fff7df; background: #176758; font: 16px/1.4 system-ui, sans-serif }
+  main { width: min(100%, 34rem); padding: clamp(14px, 4vw, 28px); background: #1e1d40;
+    border-radius: 20px; box-shadow: 0 6px #113c3d }
+  h1 { font-size: clamp(22px, 5vw, 30px); margin: 0; letter-spacing: -.04em }
+  small, p { color: #abe8d8; font-size: .9rem }
+  small { font-weight: 800; letter-spacing: .1em }
+  p { margin: 8px 0 0 }
+  h2 { font-size: 1rem; margin: 18px 0 6px }
+  div, header { display: flex; align-items: center; justify-content: space-between; gap: 6px }
+  button, label { display: grid; place-items: center; min-width: 0; min-height: 44px; cursor: pointer;
+    border-radius: 9px; background: #3c3a60; color: inherit; font: bold clamp(13px, 3vw, 16px) system-ui }
+  button { border: 0; padding: 6px; flex: 1 }
+  button:focus-visible, label:focus-within { outline: 2px solid white; outline-offset: 2px }
+  [aria-pressed=true], #play { color: #1e1d40; background: #ffce57 }
+  #play { flex: 0 0 24% }
+  #parts label { flex: 1 }
+  #parts label:has(:checked) { color: #1e1d40; background: #87ecc9 }
+  #parts input { position: absolute; opacity: 0 }
+  #bars { margin: 16px 0 }
+  i { height: 9px; background: #525076; flex: 1; border-radius: 4px }
+  .current { background: #ffce57 }
+  #boost { margin-top: 12px; display: flex; justify-content: center; gap: 6px; background: transparent }
+  #boost input { accent-color: #ffce57; height: 18px; width: 18px }
+  @media (max-height: 450px) { main { padding-block: 10px } h2, #boost { margin-top: 4px } #bars { margin: 8px 0 } small { display:none } }
+</style>
+<main>
+  <header><section><small>ZOOMIES</small><h1>Soundcheck</h1></section><b id="tempo">Stopped</b><button id="play">Play</button></header>
+  <div id="bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+  <h2>Fewest cards left</h2>
+  <div id="stages">
+    <button value="10" aria-pressed="true">10–7</button><button value="6" aria-pressed="false">6–4</button>
+    <button value="3" aria-pressed="false">3–2</button><button value="1" aria-pressed="false">1</button>
+  </div>
+  <p>Switch from 6 to 3 while playing to hear the sprint cue.</p>
+  <h2>Instruments</h2>
+  <div id="parts">
+    <label><input type="checkbox" name="bass" checked>Bass</label>
+    <label><input type="checkbox" name="drums" checked>Drums</label>
+    <label><input type="checkbox" name="guitar" checked>Guitar</label>
+    <label><input type="checkbox" name="lead" checked>Lead</label>
+  </div>
+  <p>Tap to mute a part. Guitar and lead sit out some bars.</p>
+  <label id="boost"><input type="checkbox"> Louder preview (4× game volume)</label>
+</main>
+<script type="module">
+  import { Tracker } from './music.js'
+  const play = document.querySelector('#play'), tempo = document.querySelector('#tempo')
+  const stages = document.querySelectorAll('#stages button'), bars = document.querySelectorAll('i')
+  const parts = document.querySelectorAll('#parts input'), boost = document.querySelector('#boost input')
+  let tracker, timer
+  const cards = () => Number(document.querySelector('[aria-pressed=true]').value)
+  function mix() {
+    if (!tracker?.output) return
+    for (const part of parts) tracker.setLevel(part.name, part.checked ? (boost.checked ? 4 : 1) : 0)
+  }
+  function display() {
+    const on = tracker.output
+    play.textContent = on ? 'Stop' : 'Play'
+    tempo.textContent = on ? `${tracker.bpm} BPM` : 'Stopped'
+    const bar = Math.floor((tracker.row + 63) % 64 / 8)
+    bars.forEach((b, i) => b.classList.toggle('current', !!on && i === bar))
+  }
+  function stop() {
+    if (!tracker?.output) return
+    clearInterval(timer)
+    tracker.stop()
+    display()
+  }
+  play.onclick = () => {
+    if (tracker?.output) return stop()
+    tracker ??= new Tracker(new AudioContext())
+    tracker.ctx.resume()
+    tracker.start(cards())
+    mix()
+    display()
+    timer = setInterval(display, 80)
+  }
+  for (const stage of stages) stage.onclick = () => {
+    for (const other of stages) other.setAttribute('aria-pressed', other === stage)
+    if (tracker?.output) tracker.start(cards())
+  }
+  document.addEventListener('change', mix)
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop() })
+  window.addEventListener('pagehide', stop)
+</script>
+</html>

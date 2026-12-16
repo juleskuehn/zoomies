@@ -1574,12 +1574,12 @@ button.reaction {
 .finish-banner i .icon { width: clamp(14px, 4vmin, 29px); height: auto; }
 @keyframes finish-flash {
   0%, 100% { opacity: 0; }
-  12%, 88% { opacity: 1; }
+  6%, 94% { opacity: 1; }
 }
 @keyframes finish-bounce {
   0% { transform: translateY(18%) rotate(-9deg) scale(.55); }
-  25% { transform: translateY(-4%) rotate(3deg) scale(1.08); }
-  48%, 84% { transform: rotate(-2deg); }
+  13% { transform: translateY(-4%) rotate(3deg) scale(1.08); }
+  24%, 93% { transform: rotate(-2deg); }
   100% { transform: translateY(-8%) scale(.96); }
 }
 .paw-five {

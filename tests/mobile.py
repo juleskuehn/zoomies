@@ -388,8 +388,7 @@ with game_server("mobile") as url, sync_playwright() as pw:
         winner.locator(".countdown").wait_for(state="detached")
         expect(winner.locator(".rival.last-card")).to_have_count(1)
         winner.locator(".reserve.last-card").tap()
-        # The celebration now uses most of the existing one-second tap
-        # guard. Sample the scoreboard on insertion, not after a polling wait.
+        # Check the longer hold and tap guard, including scoreboard insertion.
         winner.evaluate("""() => {
           window.resultLocked = null
           const main = document.querySelector('main')
@@ -402,7 +401,11 @@ with game_server("mobile") as url, sync_playwright() as pw:
           watcher.observe(main, {childList:true})
         }""")
         cell(winner, 0).tap()
-        winner.locator('.finish-banner.mine').wait_for(state='attached')
+        winner.wait_for_function("""() => {
+          const anim = document.querySelector('.finish-banner.mine')?.getAnimations()[0]
+          return anim && anim.currentTime - anim.effect.getTiming().delay >= 1100
+        }""")
+        expect(winner.locator('.finish-ribbon')).to_have_text('First out!')
         assert winner.locator("main").evaluate("el => el.inert")
         assert winner.locator("header").evaluate("el => el.inert")
         winner.touchscreen.tap(32, 35)

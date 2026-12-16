@@ -10,7 +10,7 @@ function portrait(p, happy, me, online = p.online) {
     </${tag}>`
 }
 
-// Use the existing one-second tap guard, not a second pause at results.
+// Give both messages a full second at rest between the bounce and fade.
 // This celebrates an empty Dogpile, not necessarily the highest score.
 export function finishBanner(main, room, me, landing) {
   const winner = room.players.find(p => p.id === room.winner)
@@ -20,7 +20,7 @@ export function finishBanner(main, room, me, landing) {
   banner.className = `finish-banner${mine ? ' mine' : ''}`
   banner.setAttribute('aria-hidden', 'true')
   const delay = landing ? 190 : 65
-  const duration = mine ? 760 : 565
+  const duration = 1450
   banner.style.setProperty('--wait', `${delay}ms`)
   banner.style.setProperty('--time', `${duration}ms`)
   banner.innerHTML = `<div class="finish-ribbon">

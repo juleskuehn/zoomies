@@ -52,12 +52,12 @@ function clearStartTimer() {
   startTimer = null
 }
 let resultLock
-function lockResults(locked) {
+function lockResults(locked, splashMs = 0) {
   clearTimeout(resultLock)
   main.inert = bar.inert = locked
   if (locked) {
     dialog.close()
-    resultLock = setTimeout(() => lockResults(false), 1000)
+    resultLock = setTimeout(() => lockResults(false), Math.max(1000, splashMs + 150))
   }
 }
 // Freeze bots before the OS suspends this tab. Returning
@@ -200,15 +200,12 @@ function receive(m) {
     if (next === 'play') playAt = performance.now() + room.delay
     // Keep the latest Ready/seat update without cutting the celebration short.
     if (screen === 'finishing' && next === 'result' && room.result.id === previous?.result?.id) return
-    // Lock once, including the final flight. Ready updates must not restart it.
-    if (next === 'result' && (previous?.phase !== 'result' || previous.round !== room.round)) {
-      lockResults(true)
-    }
     if (next === 'result' && previous?.phase === 'play') {
       const landing = board?.update(room, m.hand, m.event)
       soundtrack(null)
       sound('win')
       const duration = board?.effects ? finishBanner(main, room, me, landing) : 0
+      lockResults(true, duration)
       if (duration || landing) {
         board.destroy()
         board = null
@@ -220,6 +217,8 @@ function receive(m) {
         else landing.finished.then(finish, finish)
         return
       }
+    } else if (next === 'result' && (previous?.phase !== 'result' || previous.round !== room.round)) {
+      lockResults(true)
     }
     if (screen !== next || next !== 'play') {
       openScreen(next)

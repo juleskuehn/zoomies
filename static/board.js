@@ -77,46 +77,33 @@ function rivalHand(p) {
     <div class="rival-cards">${cards}<div class="mini-stock back" aria-label="Fetch · ${p.wood} left">${p.wood}</div></div>`
 }
 
-// Pull the backs as one packet. Scrubbing and tapping use the same path;
-// only the server-confirmed card continues past the edge-on pose.
+// Front and back travel the same path from opposite slots, half a turn
+// apart. Backface culling swaps them at the midpoint without a second ease.
 function fetchPacket(available) {
-  const count = Math.min(3, available)
   const packet = document.createElement('div')
   packet.className = 'fetch-packet'
   packet.setAttribute('aria-hidden', 'true')
+  packet.innerHTML = `<div class="back">${icon('turn')}</div>`.repeat(Math.min(3, available))
   $('.stock').append(packet)
-  const backs = []
-  const duration = 165
-  for (let i = 0; i < count; i++) {
-    const back = document.createElement('div')
-    back.className = 'back'
-    back.innerHTML = icon('turn')
-    packet.append(back)
-    const offset = i - (count - 1) / 2
-    const lift = `translate(calc(${-74 - offset * 10}% - var(--gap)), ${-12 - offset * 3}%)`
-    backs.push(back.animate([
-      { transform: 'translate(0, 0) rotate(0deg) rotateY(0deg)' },
-      { transform: `${lift} rotate(${-5 - offset * 5}deg) rotateY(-8deg)`, offset: .66 },
-      { transform: 'translate(calc(-91% - var(--gap)), -13%) rotate(-5deg) rotateY(-90deg)' },
-    ], { duration, fill: 'both' }))
+  const duration = 185
+  const flight = (el, start) => {
+    const frames = [start, start + 1].map((step) => ({
+      transform: `translateX(calc((100% + var(--gap)) * ${-step})) rotateX(${180 * step}deg)`,
+    }))
+    return el.animate(frames, { duration, easing: 'ease-in-out', fill: 'both' })
   }
+  const back = flight(packet, 0)
   return {
     pull(fraction) {
-      // A full swipe holds just short of the turn until release.
-      const time = Math.min(1, Math.max(0, fraction)) * duration * .72
-      for (const back of backs) {
-        back.pause()
-        back.currentTime = time
-      }
+      // Stop just before edge-on until the draw is confirmed.
+      back.pause()
+      back.currentTime = Math.min(1, Math.max(0, fraction)) * duration * .48
     },
     turn(incoming) {
-      const delay = duration - backs[0].currentTime
-      for (const back of backs) back.play()
-      return incoming.animate([
-        { transform: 'translate(9%, -13%) rotate(-5deg) rotateY(90deg)' },
-        { transform: 'translate(2%, -6%) rotate(-2deg) rotateY(28deg)', offset: .55 },
-        { transform: 'none' },
-      ], { delay, duration: 110, easing: 'cubic-bezier(.26,.48,.56,1)', fill: 'backwards' })
+      const front = flight(incoming, -1)
+      front.currentTime = back.currentTime
+      back.play()
+      return front
     },
     remove: () => packet.remove(),
   }
@@ -211,7 +198,7 @@ export class Board {
       if (event?.kind === 'draw' && event.who === player.id) {
         pulse(
           el.querySelector('.mini-slot:nth-child(5) .face'),
-          [{ transform: 'translateX(100%) rotateY(78deg)' }, { transform: 'none' }],
+          [{ transform: 'translateX(100%) rotateX(-90deg)' }, { transform: 'none' }],
           190,
         )
       }
@@ -363,11 +350,7 @@ export class Board {
       packet.remove()
       this.endFetch = null
     }
-    // A swipe has a shorter flight than a tap. Only sound the actual landing.
-    flip.onfinish = () => {
-      this.endFetch()
-      sound('settle')
-    }
+    flip.onfinish = this.endFetch
   }
   hint(src, card) {
     if (this.room.players.length === 1) return // Practice has its own prompts.
@@ -401,11 +384,11 @@ export class Board {
     document.querySelectorAll('.slot,.lane').forEach((b) => {
       b.classList.toggle('selected', !!this.selected && +b.dataset.src === this.selected.src)
       const dst = +b.dataset.dst
-      const valid = (dst < 3 || dst === this.selected?.aim) && this.legal(dst)
+      const valid = dst === this.selected?.aim && this.legal(dst)
       b.classList.toggle('valid', valid)
       const contested =
         valid &&
-        +b.dataset.dst === this.selected.aim &&
+        dst >= 3 &&
         this.room.players.some((p) => p.id !== this.id && p.aim === this.selected.aim)
       b.classList.toggle('contested', contested)
       if (b.classList.contains('bare')) b.tabIndex = this.legal(+b.dataset.dst) ? 0 : -1
@@ -560,16 +543,21 @@ export class Board {
       ], 140)
     }
     const dst = this.destination(document.elementFromPoint(x, y), x, y)
-    const aim = dst >= 3 && this.legal(dst) ? dst : undefined
+    // Stack hover is local. Only share a target on the common table.
+    const hover = this.legal(dst) ? dst : undefined
+    if (hover !== this.selected.aim) {
+      this.selected.aim = hover
+      this.highlight()
+    }
+    const aim = hover >= 3 ? hover : undefined
     const grid = this.ghosts.grid.getBoundingClientRect()
     const inside = aim != null || (x >= grid.left && x <= grid.right && y >= grid.top && y <= grid.bottom)
     const now = performance.now()
     // Send precise target changes immediately, sampled positions in between.
-    const changed = aim !== this.selected.aim
-    if (changed || inside !== d.inside || (inside && now - d.sent >= 80)) {
+    if (aim !== d.aim || inside !== d.inside || (inside && now - d.sent >= 80)) {
       d.inside = inside
       d.sent = now
-      this.selected.aim = aim
+      d.aim = aim
       const sample = { src: this.selected.src, dst: aim ?? -1 }
       if (aim != null && rank(this.selected.card) !== 1) {
         // A near-edge sample may fall in an adjacent cell. Show opponents
@@ -581,7 +569,6 @@ export class Board {
         sample.y = Math.round((1000 * (y - grid.top)) / grid.height)
       }
       this.send('aim', sample)
-      if (changed) this.highlight()
     }
     this.ghost.style.transform = `translate(${x}px,${y}px) translate(-50%,-74%) rotate(4deg)`
   }

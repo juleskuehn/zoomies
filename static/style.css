@@ -916,8 +916,10 @@ body.play {
   min-height: 0;
 }
 .table .lane, .remote-card {
-  /* One cell minus space for the offset stack edge and selection ring. */
-  --pw: min(25cqw - clamp(7px, 1dvh, 11px), 18cqh - clamp(6px, 1dvh, 9px), 118px);
+  /* Inset just the art; each .lane still fills its entire grid cell. */
+  --roomy: min(21cqw, 15.7cqh, 98px);
+  --snug: min(25cqw - clamp(7px, 1dvh, 11px), 18cqh - clamp(6px, 1dvh, 9px), 118px);
+  --pw: calc((var(--roomy) + var(--snug)) / 2);
   font-size: calc(var(--pw) * 0.67);
 }
 .remote-card {
@@ -974,7 +976,7 @@ body.play {
 .slot.selected .face {
   transform: translateY(-8%);
 }
-.slot.ready:not(.selected) .face::after {
+.hand:not(:has(.selected)) .slot.ready .face::after {
   content: '';
   pointer-events: none;
   position: absolute;
@@ -1096,6 +1098,12 @@ body.play {
   aspect-ratio: .72;
   pointer-events: none;
 }
+.fetch-packet,
+.stock .discard .face {
+  backface-visibility: hidden;
+}
+.fetch-packet .back:nth-last-child(2) { transform: translateY(2px); }
+.fetch-packet .back:nth-last-child(3) { transform: translateY(4px); }
 .lane .pile .under,
 .stock .discard .under,
 .stock .fetch-packet .back {
@@ -1323,19 +1331,50 @@ body.play {
 }
 
 /* The final round still celebrates its own winners before the Dog Bowl. */
-.scoreboard:not(.final) + .result-actions .replay { display: none; }
-.scoreboard:not(.final) + .result-actions:has(.replay)::before {
-  content: 'Counting up the Dog Bowl…';
-  text-align: center;
-  color: #785638;
-  padding: 15px 0;
+.scoreboard:not(.final) + .result-actions:has(.tally) button,
+.scoreboard.final + .result-actions .tally { display: none; }
+.result-actions .tally { padding: 15px 0; }
+/* Both pages reserve the same space so Play again stays put. */
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
+  min-height: 284px;
 }
+.highlights { display: grid; gap: 4px; }
+.stat-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 27% 27%;
+  gap: 5px;
+  align-items: center;
+  text-align: center;
+}
+.stat-head, .stat-key {
+  color: #785638;
+  font-size: clamp(17px, 5vw, 20px);
+  text-align: center;
+}
+.stat-head { font-size: clamp(15px, 4.35vw, 18px); padding-bottom: 4px; border-bottom: 2px dashed #e5cca1; }
+.stat-head span:first-child { text-align: left; }
+.stat-key { margin-top: 5px; }
+.stat-row > div {
+  min-height: 50px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  flex-direction: column;
+  border-radius: 7px;
+}
+.stat-row .stat-player { flex-direction: row; justify-content: start; gap: 4px; font-size: 22px; }
+.stat-player > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-player .dog { width: clamp(32px, 10vw, 42px); }
+.stat-row small { font-size: 16px; }
+.stat-row .leader { background: var(--yellow); }
 .podium {
   display: flex;
   justify-content: center;
   align-items: end;
   gap: 3px;
-  margin-top: 12px;
   animation: winner-pop .48s ease-out;
 }
 .place { flex: 1; min-width: 0; max-width: 132px; text-align: center; --rise: 0; --paint: #ead4b9; }
@@ -1364,6 +1403,9 @@ body.play {
 @media (max-height: 685px) {
   .result .results { padding: 10px; gap: 8px; }
   .podium .dog { max-width: 64px; }
+  .stage { min-height: 222px; }
+  .stat-row > div { min-height: 40px; font-size: 21px; }
+  .highlights { gap: 2px; }
 }
 
 /* reactions.png: each breed has rest / blink / wink / pant / laugh / grin. */

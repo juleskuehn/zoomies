@@ -54,6 +54,10 @@ def play(url):
                 expect(p.locator(".award")).to_have_text(["First out", "Top score"])
             expect(b.locator(".player .my-name")).to_have_text("Marshmallow")
             expect(a.locator('[data-op="lobby"]')).to_have_count(int(n == 5))
+            if n == 5:
+                expect(a.locator('.tally')).to_have_text('Adding up the final scores…')
+                expect(a.locator('[data-op="lobby"]')).to_be_hidden()
+                expect(a.locator('[data-op="start"]')).to_be_hidden()
             a.wait_for_function('!document.querySelector("main").inert')
             if n == 1:
                 a.locator("button.reaction").first.tap()
@@ -66,6 +70,16 @@ def play(url):
                     )
                     expect(p.locator(".rank-1 strong")).to_have_text("15 pts")
                     expect(p.locator(".rank-2 .medals .crown")).to_be_visible()
+                expect(a.locator('[data-op="lobby"]')).to_be_visible()
+                button = a.locator('[data-op="start"]')
+                position = button.bounding_box()
+                for p in (a, b):
+                    expect(p.locator('.highlights')).to_be_visible(timeout=6000)
+                    expect(p.locator('.leader')).to_have_text(['25', '+3 ptsRound 1'])
+                    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                assert button.bounding_box() == position
+                a.get_by_role('button', name='Standings').tap()
+                expect(a.locator('.rank-1 strong')).to_have_text('15 pts')
             for page in (a, b):
                 expect(page.locator(".reaction img")).to_have_count(4)
                 page.wait_for_function(
@@ -74,6 +88,9 @@ def play(url):
             tap(b, "ready")
             expect(a.locator(".ready-check")).to_be_visible()
             expect(b.locator(".ready-done")).to_be_disabled()
+            if n == 5:
+                expect(b.locator('.highlights .ready-check')).to_be_visible()
+                expect(a.locator('.podium .ready-check')).to_be_visible()
             print("Round", n, "passed", flush=True)
         tap(a, "start")
         expect(a.locator(".hand")).to_be_visible()

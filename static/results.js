@@ -59,13 +59,13 @@ export function renderScores(panel, room, me, playerRow) {
       setTimeout(() => {
         if (panel.isConnected && panel.dataset.round === String(room.round)) {
           panel.classList.add('final')
-          showPodium(panel, panel.latest, me)
+          showFinal(panel, panel.latest, me)
         }
       }, 4100)
     }
   }
   panel.latest = room
-  if (panel.classList.contains('final')) return showPodium(panel, room, me)
+  if (panel.classList.contains('final')) return showFinal(panel, room, me)
   // Show the first finisher first, followed by the highest round scores.
   const players = [...room.players].sort((a, b) =>
     Number(b.id === room.winner) - Number(a.id === room.winner) || b.roundPoints - a.roundPoints,
@@ -135,27 +135,78 @@ function tally(panel) {
   count(start)
 }
 
-function showPodium(panel, room, me) {
+function showFinal(panel, room, me) {
   const standings = room.result.podium
   const champs = standings.filter((p) => p.score === standings[0].score)
   const title = champs.length > 1 ? 'Joint champions!' :
     champs[0].id === me ? 'You’re the champ!' : `${esc(champs[0].name)} wins!`
-  if (!panel.querySelector('.podium')) {
-    panel.innerHTML = `<div class="finish celebration">Dog Bowl · Final standings<h2>${title}</h2></div>
-      <div class="podium"></div>`
+  if (!panel.querySelector('.stage')) {
+    // Older offline saves don't have a complete history of the series.
+    const hasStats = standings.every((p) => p.stats?.length === room.rounds)
+    panel.innerHTML = `<div class="finish celebration">Dog Bowl · ${room.rounds} rounds<h2>${title}</h2></div>
+      ${hasStats ? `<div class="levels" role="group" aria-label="Dog Bowl results">
+        <button class="plain active" aria-pressed="true">Standings</button>
+        <button class="plain" aria-pressed="false">Highlights</button>
+      </div>` : ''}
+      <div class="stage"></div>`
+    if (hasStats) {
+      const tabs = panel.querySelectorAll('.levels button')
+      const choose = (tab) => {
+        for (const button of tabs) {
+          button.classList.toggle('active', button === tab)
+          button.setAttribute('aria-pressed', button === tab)
+        }
+        showFinal(panel, panel.latest, me)
+      }
+      // Advance once. Any interaction leaves the player in control.
+      const timer = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : setTimeout(() => {
+        if (panel.isConnected) choose(tabs[1])
+      }, 4000)
+      panel.addEventListener('pointerdown', () => clearTimeout(timer), { once: true })
+      panel.addEventListener('focusin', () => clearTimeout(timer), { once: true })
+      for (const tab of tabs) tab.onclick = () => choose(tab)
+    }
   }
-  const stage = panel.querySelector('.podium')
-  // Only points decide height and position. Shared places get equal plinths.
-  stage.innerHTML = standings.map((p, index) => {
-    const rank = standings.findIndex((q) => q.score === p.score) + 1
+  const stage = panel.querySelector('.stage')
+  const dog = (p, happy) => {
     const active = room.players.find((q) => q.id === p.id)
     const check = active?.ready && active.online && p.id !== room.owner
+    return `<div class="podium-dog">${portrait(p, happy, me, !!active?.online)}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>`
+  }
+  if (panel.querySelector('.levels .active:last-child')) {
+    stage.innerHTML = highlights(standings, dog, me)
+    return
+  }
+  // Only points decide height and position. Shared places get equal plinths.
+  const places = standings.map((p, index) => {
+    const rank = standings.findIndex((q) => q.score === p.score) + 1
     const seat = standings.length >= 3 && champs.length === 1 && index < 2 ? 1 - index : index
     return `<div class="place rank-${rank}" style="order:${seat}">
-      <div class="podium-dog">${portrait(p, rank === 1, me, !!active?.online)}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>
+      ${dog(p, rank === 1)}
       <div class="podium-name${p.id === me ? ' my-name' : ''}" title="${esc(p.name)}">${esc(p.name)}</div>
       <div class="medals" aria-label="${p.crowns} first out, ${p.bones} top scores">${p.crowns ? icon('crown') + p.crowns : ''}${p.bones ? icon('bone') + p.bones : ''}</div>
       <div class="plinth"><b>${rank}</b><strong>${p.score} pts</strong></div>
     </div>`
   }).join('')
+  stage.innerHTML = `<div class="podium">${places}</div>`
+}
+
+function highlights(standings, dog, me) {
+  const rows = standings.map((p) => {
+    const played = p.stats.reduce((sum, round) => sum + round.played, 0)
+    const best = Math.max(...p.stats.map((round) => round.points))
+    const number = 1 + p.stats.findIndex((round) => round.points === best)
+    return { p, played, best, number }
+  })
+  const most = Math.max(...rows.map((r) => r.played))
+  const high = Math.max(...rows.map((r) => r.best))
+  return `<div class="highlights">
+    <div class="stat-row stat-head"><span>Player</span><span>Cards played</span><span>Best round</span></div>
+    ${rows.map(({ p, played, best, number }) => `<div class="stat-row">
+      <div class="stat-player">${dog(p, true)}<span class="${p.id === me ? 'my-name' : ''}">${esc(p.name)}</span></div>
+      <div class="${played === most ? 'leader' : ''}">${played}</div>
+      <div class="${best === high ? 'leader' : ''}">${signedPoints(best)} pts<small>Round ${number}</small></div>
+    </div>`).join('')}
+    <div class="stat-key">Gold marks the best in each category</div>
+  </div>`
 }

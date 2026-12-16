@@ -282,6 +282,17 @@ with game_server("mobile") as url, sync_playwright() as pw:
         }
         if (under && front.getAnimations().length) {
           flips.push([under.innerText.trim(),front.innerText.trim(),getComputedStyle(under).position]);
+          // Both sides move together, turning edge-on halfway between slots.
+          if (flips.length === 1) {
+            const back = document.querySelector('.fetch-packet');
+            const animations = [back,front].map(el => el.getAnimations()[0]);
+            window.midFlip = animations.map(a => {
+              const duration = a.effect.getTiming().duration;
+              a.currentTime = duration / 2;
+              const r = a.effect.target.getBoundingClientRect();
+              return [duration,r.left,r.width,r.height];
+            });
+          }
         }
       }).observe(pile,{childList:true});
     }""")
@@ -322,6 +333,9 @@ with game_server("mobile") as url, sync_playwright() as pw:
     # All ten draws, including the wrap, turn three backs as one packet.
     expect(b.locator(".fetch-packet")).to_have_count(0)
     assert b.evaluate("packets") == [3] * 10
+    for duration, x, width, height in b.evaluate('midFlip'):
+        assert duration < 220 and height < 1 and abs(width - deck['width']) < 1
+        assert abs(x - (deck['x'] - .55 * deck['width'])) < 1
     flips = b.evaluate("flips")
     assert len(flips) >= 9 and all(
         old != new and position == "absolute" for old, new, position in flips

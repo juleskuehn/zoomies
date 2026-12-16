@@ -17,9 +17,17 @@ export const now = () => performance.now() / 1000
 export const inRange = (n: unknown, min: number, max: number): n is number =>
   typeof n === 'number' && Number.isInteger(n) && n >= min && n <= max
 export type Command = Record<string, unknown>
+const humanNames = [
+  'Biscuit', 'Pickles', 'Tater Tot', 'Pudding', 'Waffles', 'Oatmeal', 'Nacho', 'Clover',
+  'Pepper', 'Crumpet', 'Cheddar', 'Sprout', 'Noodle', 'Pebbles', 'Pancake', 'Jellybean',
+]
+export function suggestName(players: Player[] = []) {
+  const free = humanNames.filter((name) => !players.some((p) => p.name.toLowerCase() === name.toLowerCase()))
+  return free[Math.floor(Math.random() * free.length)]
+}
 export function profile(msg: Command) {
   const name = typeof msg.name === 'string' ? [...msg.name.trim()].slice(0, 12).join('') : ''
-  return { name: name || 'Biscuit', avatar: inRange(msg.avatar, 0, 5) ? msg.avatar : 0 }
+  return { name: name || suggestName(), avatar: inRange(msg.avatar, 0, 5) ? msg.avatar : 0 }
 }
 
 type Reach = { src: number; card: number; started: number; dst: number | null }
@@ -32,7 +40,7 @@ type GameEvent =
 type Result = {
   high: number
   photo: boolean
-  podium?: (ReturnType<Player['seat']> & { crowns: number; bones: number })[]
+  podium?: (ReturnType<Player['seat']> & { crowns: number; bones: number; stats: Player['stats'] })[]
 }
 export type Update =
   | { room: ReturnType<Room['view']>; hand: ReturnType<Hand['view']> | null; event: GameEvent | null }
@@ -51,6 +59,7 @@ export class Player {
   score = 0
   crowns = 0
   bones = 0
+  stats: { played: number; points: number }[] = []
   ready = false
   room: Room | null = null
   hand!: Hand // dealt before entering play
@@ -71,6 +80,12 @@ export class Player {
   }
   send(message: Update) {
     this.receive?.(message)
+  }
+
+  resetScores() {
+    this.score = this.crowns = this.bones = 0
+    this.stats = []
+    this.ready = false
   }
 
   seat() {
@@ -179,16 +194,15 @@ export class Room {
     return items[Math.floor(this.random() * items.length)]
   }
 
-  private availableDog() {
-    const names = ['Pip', 'Mocha', 'Scout', 'Nora', 'Maple', 'Rusty']
-    const avatar = this.pick([0, 1, 2, 3, 4, 5].filter((i) => !this.players.some((p) => p.avatar === i)))
-    return { avatar, name: names[avatar] }
+  private availableAvatar() {
+    return this.pick([0, 1, 2, 3, 4, 5].filter((i) => !this.players.some((p) => p.avatar === i)))
   }
 
   addBot(notify = true) {
     if (this.players.length >= 4) return
-    const { name, avatar } = this.availableDog()
-    this.add(new Player(name, avatar, true), notify)
+    const names = ['Pip', 'Mocha', 'Scout', 'Nora', 'Maple', 'Rusty']
+    const avatar = this.availableAvatar()
+    this.add(new Player(names[avatar], avatar, true), notify)
   }
 
   private canJoin(p: Player) {
@@ -200,7 +214,8 @@ export class Room {
   inviteGuest(p: Player) {
     // A first visit doesn't reserve a seat. Check availability again on Join.
     if (this.canJoin(p)) {
-      p.send({ invitation: { code: this.code, host: this.owner.name, ...this.availableDog() } })
+      const name = this.players.some((q) => q.name === p.name) ? suggestName(this.players) : p.name
+      p.send({ invitation: { code: this.code, host: this.owner.name, name, avatar: this.availableAvatar() } })
     }
   }
 
@@ -208,8 +223,7 @@ export class Room {
     if (!this.canJoin(p)) return
     this.players.push(p)
     p.room = this
-    p.score = p.crowns = p.bones = 0
-    p.ready = false
+    p.resetScores()
     if (notify) {
       this.sync()
       this.changed?.(this)
@@ -234,10 +248,7 @@ export class Room {
     this.phase = 'lobby'
     this.round = 0
     this.pausedAt = this.winner = this.result = null
-    for (const p of this.players) {
-      p.score = p.crowns = p.bones = 0
-      p.ready = false
-    }
+    for (const p of this.players) p.resetScores()
   }
 
   view() {
@@ -298,6 +309,7 @@ export class Room {
     const high = Math.max(...this.players.map((p) => p.hand.roundPoints))
     for (const p of this.players) {
       p.score += p.hand.roundPoints
+      p.stats.push({ played: p.hand.played, points: p.hand.roundPoints })
       if (p.id === winner) p.crowns++
       if (high > 0 && p.hand.roundPoints === high) p.bones++
       p.intent = p.plan = p.drag = null
@@ -310,7 +322,7 @@ export class Room {
       // Snapshot the finish line, not who's still online watching it.
       this.result.podium = [...this.players]
         .sort((a, b) => b.score - a.score)
-        .map((p) => ({ ...p.seat(), crowns: p.crowns, bones: p.bones }))
+        .map((p) => ({ ...p.seat(), crowns: p.crowns, bones: p.bones, stats: p.stats }))
     }
   }
 

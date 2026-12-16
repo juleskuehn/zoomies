@@ -1,4 +1,4 @@
-import { roundOptions } from './shared/game.js'
+import { roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, face, esc, sound, unlock } from './ui.js'
 import { Board } from './board.js'
@@ -8,7 +8,10 @@ import { renderScores, pawFive } from './results.js'
 const main = document.querySelector('main'),
   bar = document.querySelector('header'),
   dialog = document.querySelector('dialog')
-let profile = JSON.parse(localStorage.profile || 'null') || { name: 'Biscuit', avatar: 0 }
+// Keep the suggestion across visits without skipping the first guest's profile prompt.
+let profile = JSON.parse(localStorage.profile || 'null') || {
+  name: localStorage.suggestedName ||= suggestName(), avatar: 0,
+}
 let me,
   room,
   rooms = [],
@@ -303,8 +306,10 @@ function resultActions() {
   if (room.owner === me) {
     if (!final) return btn('start', 'Next round', 'primary wide')
     const replay = room.players.length > 1
-      ? btn('start', 'Play again', 'primary wide' + (room.result.podium ? ' replay' : '')) : ''
-    return replay + (local ? btn('leaveNow', 'Main menu', 'plain wide') : btn('lobby', 'Game setup', 'plain wide'))
+      ? btn('start', 'Play again', 'primary wide') : ''
+    const exit = local ? btn('leaveNow', 'Main menu', 'plain wide') : btn('lobby', 'Game setup', 'plain wide')
+    const tally = room.result.podium ? '<div class="waiting tally" role="status">Adding up the final scores…</div>' : ''
+    return tally + replay + exit
   }
   const host = room.players.find((p) => p.id === room.owner)
   const ready = room.players.find((p) => p.id === me).ready
@@ -545,7 +550,7 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'edit') {
     const code = e.target.dataset.code
     if (code && !ready) return toast('Connecting… Please try again in a moment.')
-    profile = { avatar, name: value || 'Biscuit' }
+    profile = { avatar, name: value || profile.name }
     localStorage.profile = JSON.stringify(profile)
     if (ready) send('profile', profile)
     dialog.close()

@@ -20,7 +20,7 @@ with sync_playwright() as pw:
       const board=new Board(document.querySelector('main'),()=>{},'a');
       const players=[0,1,4,5].map((avatar,i)=>({avatar,id:'abcd'[i],left:10,played:0,roundPoints:-20,online:true,name:'LongNickname',cards:[11,24,35,3,12],wood:24}));
       const lanes=[31,11,6,31,13,20,25,21,33,36,29,8,31,2,3,31];
-      const hand={stacks:[[36,25,14,3],[11],[32]],reserve:31,left:10,wood:24,discard:4,used:1};
+      const hand={stacks:[[36,25,14,3],[15],[35]],reserve:31,left:10,wood:24,discard:4,used:1};
       board.update({players,lanes,delay:0},hand);
       if(document.querySelector('.discard.deep'))throw Error('single discard has stack depth');
       hand.used=3;
@@ -66,6 +66,13 @@ with sync_playwright() as pw:
         page.evaluate("""()=>{
           const bounds = s => document.querySelector(s).getBoundingClientRect();
           const label = bounds('#stack-label');
+          const grid = bounds('.lanes'), cell = bounds('.lane'), card = bounds('.lane .face');
+          if (Math.abs(4*cell.width-grid.width)>.1 || Math.abs(4*cell.height-grid.height)>.1)
+            throw Error('shared target no longer covers full cell');
+          const pad = (min,max) => Math.max(min,Math.min(innerHeight*.01,max));
+          const roomy = Math.min(.21*grid.width, .157*grid.height, 98);
+          const snug = Math.min(.25*grid.width-pad(7,11), .18*grid.height-pad(6,9), 118);
+          if (Math.abs(card.width-(roomy+snug)/2)>.1) throw Error('wrong shared card size');
           if (Math.abs(label.left - bounds('[data-src="0"]').left) > 1 ||
               Math.abs(label.right - bounds('[data-src="2"]').right) > 1 ||
               label.right >= bounds('.discard').left || label.bottom > innerHeight) throw Error('Stacks bracket');
@@ -115,6 +122,15 @@ with sync_playwright() as pw:
             box = locator.bounding_box()
             return box["x"] + box["width"] / 2, box["y"] + box["height"] / 2
 
+        # The red 5 from Fetch fits two stacks. Only light the hovered one.
+        page.mouse.move(*center(page.locator('.discard')))
+        page.mouse.down()
+        assert not page.locator('.slot.valid').count()
+        for index in [2, 1, 0]:
+            page.mouse.move(*center(page.locator(f'[data-src="{index}"]')))
+            active = page.locator('.slot.valid').evaluate_all('(els) => els.map(e => +e.dataset.dst)')
+            assert active == ([index] if index else [])
+        page.mouse.up()
         page.mouse.move(*center(page.locator(".reserve")))
         page.mouse.down()
         assert not page.locator(".lane.valid").count()

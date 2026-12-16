@@ -24,6 +24,12 @@ with game_server() as url, sync_playwright() as pw:
     host.goto(url)
     host.wait_for_function('sessionStorage.token')
     expect(host.locator('.menu button')).to_have_text(['Host a game', 'Join a game', 'Play solo'])
+    bots = {'Pip', 'Mocha', 'Scout', 'Nora', 'Maple', 'Rusty'}
+    name = host.locator('.profile span').inner_text()
+    assert name and name not in bots
+    host.reload()
+    expect(host.locator('.profile span')).to_have_text(name)
+    host.wait_for_function('sessionStorage.token')
     tap(host, 'create')
     code = host.locator('.code').inner_text().strip()
     link = f'{url}?room={code}'
@@ -40,7 +46,8 @@ with game_server() as url, sync_playwright() as pw:
     tap(host, 'privacy')
     expect(host.locator('#toast')).to_contain_text('Invite only')
     guest.goto(link)
-    expect(guest.locator('dialog h2')).to_have_text('Join Biscuit’s game')
+    expect(guest.locator('dialog h2')).to_have_text(f'Join {name}’s game')
+    assert guest.locator('#edit input').input_value() not in bots | {name}
     expect(guest.locator('#edit input')).not_to_have_value('')
     expect(guest.locator('[data-op="dog:0"]')).not_to_have_class('plain active')
     expect(host.locator('.player')).to_have_count(1)

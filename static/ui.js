@@ -51,7 +51,7 @@ export function unlock() {
 // Reuse a short patch of noise. A broad filter keeps the paper unpitched;
 // vary the starting point so repeated draws don't sound identical.
 let paper
-function rustle(hz, level, attack, duration, delay = 0) {
+function rustle(hz, level, attack, duration) {
   if (!paper) {
     paper = ctx.createBuffer(1, ctx.sampleRate / 4, ctx.sampleRate)
     const samples = paper.getChannelData(0)
@@ -60,7 +60,7 @@ function rustle(hz, level, attack, duration, delay = 0) {
   const source = ctx.createBufferSource()
   const filter = ctx.createBiquadFilter()
   const gain = ctx.createGain()
-  const t = ctx.currentTime + delay
+  const t = ctx.currentTime
   source.buffer = paper
   filter.type = 'bandpass'
   filter.Q.value = 0.8
@@ -74,12 +74,8 @@ function rustle(hz, level, attack, duration, delay = 0) {
 }
 export function sound(name) {
   if (!ctx || localStorage.mute) return
-  if (name === 'draw') {
-    rustle(2150, 0.05, 0.014, 0.095)
-    rustle(1500, 0.055, 0.021, 0.12, 0.036)
-    return
-  }
-  if (name === 'settle' || name === 'play') return rustle(350, 0.078, 0.006, 0.075)
+  if (name === 'draw') return rustle(1400, 0.025, 0.009, 0.09)
+  if (name === 'play') return rustle(350, 0.078, 0.006, 0.075)
   const notes = {
     click: [490],
     combo0: [659, 880],

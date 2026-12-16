@@ -416,6 +416,7 @@ test('five round podium uses points only and remains frozen until a successful r
     assert.equal(!!r.result?.podium, i === 4)
   }
   const podium = r.result!.podium!
+  assert.deepEqual(podium[0].stats, Array(5).fill({ played: 4, points: 2 }))
   assert.deepEqual(
     podium.map((p) => [p.score, p.crowns, p.bones]),
     [
@@ -433,7 +434,7 @@ test('five round podium uses points only and remains frozen until a successful r
   r.begin()
   assert.equal(r.round, 1)
   assert.equal(r.result, null)
-  assert(r.players.every((p) => !p.score && !p.crowns && !p.bones))
+  assert(r.players.every((p) => !p.score && !p.crowns && !p.bones && !p.stats.length))
   r.finish(null)
   r.handle(a, { op: 'lobby' })
   assert.deepEqual([r.round, r.phase, r.result], [0, 'lobby', null])
@@ -505,5 +506,5 @@ test('a single round ends without a podium, and Play again resets the scores', (
   assert.equal(r.result?.podium, undefined)
   r.begin()
   assert.equal(r.round, 1)
-  assert(r.players.every((p) => !p.score && !p.crowns && !p.bones))
+  assert(r.players.every((p) => !p.score && !p.crowns && !p.bones && !p.stats.length))
 })

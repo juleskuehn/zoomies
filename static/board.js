@@ -199,17 +199,32 @@ export class Board {
     this.room = room
     this.h = h
     if (this.selected && top(h, this.selected.src) !== this.selected.card) this.cancel()
-    if (!this.start) {
+    if (!this.start || event?.kind === 'shuffle') {
+      clearInterval(this.timer)
+      let overlay = this.main.querySelector('.countdown')
+      if (!overlay) {
+        overlay = document.createElement('div')
+        overlay.className = 'countdown'
+        this.main.append(overlay)
+      }
+      if (room.shuffling) {
+        this.reset()
+        overlay.classList.add('shuffle')
+        overlay.setAttribute('role', 'status')
+        sound('draw')
+      }
       this.start = performance.now() + room.delay
       const update = () => {
         const left = Math.ceil((this.start - performance.now()) / 1000)
         if (left <= 0) {
           clearInterval(this.timer)
-          $('.countdown').remove()
+          overlay.remove()
           sound('start')
           return
         }
-        paint($('.countdown'), `<b>${left}</b>`)
+        paint(overlay, room.shuffling
+          ? `<div>Shuffling everyone’s Fetch pile…<b>${left}</b></div>`
+          : `<b>${left}</b>`)
       }
       this.timer = setInterval(update, 65)
       update()
@@ -308,11 +323,6 @@ export class Board {
       'aria-label',
       `Dogpile · ${h.left} left${h.reserve == null ? '' : ' · ' + cardName(h.reserve)}`,
     )
-    if (event?.kind === 'cut') {
-      this.clear()
-      pulse($('.wood'), [{ transform: 'rotate(-16deg)' }, { transform: 'none' }])
-      sound('draw')
-    }
     if (event?.who === this.id) {
       this.pending = false
       if (event.kind === 'draw') {

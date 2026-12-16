@@ -1,7 +1,7 @@
 // Browser adapter. No network, separate rules or simulated socket: use the same
 // commands and isolated snapshots as a player in a server-owned room.
 import { Hand } from './engine.js'
-import { Player, Room, TICK_MS, now, profile, type Command, type Update } from './game.js'
+import { Player, Room, STALL_SECONDS, TICK_MS, now, profile, type Command, type Update } from './game.js'
 
 const key = 'zoomies.quick.v1'
 
@@ -19,6 +19,7 @@ function snapshot(room: Room) {
     lanes,
     start,
     stall,
+    shuffling: room.shuffling,
     pausedAt: room.pausedAt ?? now(),
     fives: [...room.fives],
     players: room.players.map((p) => ({
@@ -51,6 +52,8 @@ function restore(data: ReturnType<typeof snapshot>) {
     if (hand) p.hand = new Hand(hand.reserve, hand.stacks, hand.wood, hand.discard, hand.played)
   }
   Object.assign(room, state, { fives: new Set(fives) })
+  // Older snapshots stored a seven-second cut deadline, not a shuffle.
+  if (data.shuffling == null) room.stall = Math.max(pausedAt, room.start) + STALL_SECONDS
   // Resume shifts all deadlines from the old page's clock to this page's clock.
   if (room.phase === 'play') room.pausedAt = pausedAt
   return room

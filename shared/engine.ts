@@ -48,6 +48,13 @@ export function nearestFree(lanes: number[], dst: number, count = STACKS) {
   return best
 }
 
+function shuffle(cards: number[], random: () => number) {
+  for (let i = cards.length - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1))
+    ;[cards[i], cards[j]] = [cards[j], cards[i]]
+  }
+}
+
 export class Hand {
   constructor(
     public reserve: number[],
@@ -59,10 +66,7 @@ export class Hand {
 
   static deal(random = Math.random, count = STACKS) {
     const cards = Array.from({ length: 40 }, (_, i) => i)
-    for (let i = cards.length - 1; i > 0; i--) {
-      const j = Math.floor(random() * (i + 1))
-      ;[cards[i], cards[j]] = [cards[j], cards[i]]
-    }
+    shuffle(cards, random)
     return new Hand(
       cards.slice(0, 10),
       cards.slice(10, 10 + count).map((c) => [c]),
@@ -137,13 +141,31 @@ export class Hand {
     }
   }
 
+  private canUseFetch(card: number, lanes: number[]) {
+    return targets(card, lanes).length > 0 || this.stacks.some((_, d) => fits(card, this.top(d)))
+  }
+
+  // House rule: collect only Fetch cards. If flipping in threes would still
+  // skip every useful card, cut the shuffled deck to a playable alignment.
+  shuffleFetch(lanes: number[], random: () => number) {
+    if (this.wood.length + this.discard.length <= 1) return this.reachable(lanes)
+    this.wood.push(...this.discard.splice(0))
+    shuffle(this.wood, random)
+    if (this.reachable(lanes)) return true
+    const index = this.wood.findIndex(card => this.canUseFetch(card, lanes))
+    if (index < 0) return false
+    const cut = (index + this.wood.length - Math.min(2, this.wood.length - 1)) % this.wood.length
+    this.wood.push(...this.wood.splice(0, cut))
+    return true
+  }
+
   reachable(lanes: number[]) {
     if (!this.options(lanes).next().done) return true
     const test = new Hand(this.reserve, this.stacks, [...this.wood], [...this.discard])
     for (let i = 0; i < this.wood.length + this.discard.length; i++) {
       test.draw()
       const card = test.top(this.count + 1)!
-      if (targets(card, lanes).length || this.stacks.some((_, d) => fits(card, this.top(d)))) return true
+      if (this.canUseFetch(card, lanes)) return true
     }
     return false
   }

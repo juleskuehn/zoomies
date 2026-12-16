@@ -394,6 +394,9 @@ function help() {
         <b>−2</b> per card left in your Dogpile
       </div>
       <p>First out and top score can both win. In a 3- or 5-round Dog Bowl, the highest total wins.</p>
+      <details class="race-guide"><summary>What if everyone gets stuck?</summary>
+        <p>After 30 seconds without a play, everyone’s Fetch pile gets shuffled. Flipping cards doesn’t reset the timer. If no shuffle can help, the round ends and scores count as usual.</p>
+      </details>
       <details class="race-guide"><summary>Streaks and rival badges</summary>
         <p>Play several cards quickly in the center to start a streak. An orange glow means a rival is playing fast.</p>
         <p>Yellow means 3 or fewer cards left in their Dogpile. A flag means just 1! Turn off Race effects in Settings to hide these cues.</p>

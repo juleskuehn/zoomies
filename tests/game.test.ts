@@ -564,3 +564,55 @@ test('duels deal five Stacks and keep both extra slots distinct from Fetch and c
   assert.equal(a.hand.count, 3)
   assert.equal(a.hand.wood.length, 27)
 })
+
+test('plays restart the stall clock, draws do not; both players wait for the same shuffle', () => {
+  const { r, a, b, time } = game()
+  r.begin()
+  for (const p of [a,b]) p.hand = new Hand([29, 6], [[0], [9], [19]], [20, 4, 5, 2, 12, 13])
+  time.t = r.start + 28
+  r.move(a, 0, 3, 0, 0)
+  const deadline = time.t + 30
+  time.t = deadline - .1
+  r.draw(b)
+  r.tick()
+  assert.equal(r.stall, deadline)
+  assert.equal(b.hand.discard.length, 3)
+  r.preview(b, 4, 100, 100)
+  time.t = deadline
+  r.tick()
+  for (const p of [a,b]) {
+    const msg = p.events.at(-1)!
+    assert('room' in msg && msg.room && msg.room.shuffling && msg.event?.kind === 'shuffle')
+    assert.equal(msg.room.delay, 2000)
+    assert.equal(p.drag, null)
+    assert.deepEqual(p.hand.wood.slice().sort((a,b) => a-b), [2,4,5,12,13,20])
+    assert.equal(p.hand.discard.length, 0)
+    r.handle(p, { op: 'draw', round: 1 })
+    assert.equal(p.hand.wood.length, 6)
+  }
+  assert.deepEqual(a.hand.reserve, [29])
+  assert.equal(a.hand.top(0), 6)
+  assert.equal(r.lanes[0], 1)
+  time.t += 2
+  r.handle(b, { op: 'draw', round: 1 })
+  assert.equal(b.hand.wood.length, 3)
+  assert.equal(r.view().shuffling, false)
+})
+
+test('all four decks can be blocked even with every Fetch card available', () => {
+  const { r, time } = game()
+  r.add(human('C', 2))
+  r.add(human('D', 3))
+  r.begin()
+  for (const p of r.players) {
+    const deck = Array.from({length: 40}, (_, i) => i)
+    // All four 1s are buried in the Dogpile, all exposed tops are 2s.
+    const reserve = [0, 10, 20, 30, 7, 8, 9, 6, 5, 1]
+    p.hand = new Hand(reserve, [[11], [21], [31]], deck.filter(c => !reserve.includes(c) && c % 10 !== 1))
+  }
+  time.t = r.start + 30
+  r.tick()
+  assert.equal(r.phase, 'result')
+  assert.equal(r.winner, null)
+  assert(r.players.every(p => p.score === -20 && p.crowns === 0))
+})

@@ -10,6 +10,8 @@ const LEVELS = [
 export const roundOptions = [1, 3, 5] as const
 type RoundCount = (typeof roundOptions)[number]
 const validRounds = (n: unknown): n is RoundCount => roundOptions.some((count) => n === count)
+export const STALL_SECONDS = 30
+const SHUFFLE_SECONDS = 2
 const MIN_DRAG = 0.08,
   MISS_WINDOW = 1.25,
   BOT_REACH = 0.35
@@ -36,7 +38,7 @@ type Reach = { src: number; card: number; started: number; dst: number | null }
 type Drag = { src: number; card: number } & ({ x: number; y: number } | { dst: number; ms: number })
 type Plan = 'draw' | { src: number; dst: number; card: number; version: number }
 type GameEvent =
-  | { kind: 'cut' }
+  | { kind: 'shuffle' }
   | { kind: 'draw'; who: string }
   | { kind: 'move'; who: string; src: number; dst: number; card: number; losers: string[]; run: number }
 const newHighlights = () => ({ bestRun: 0, openings: 0, tens: 0, fetch: 0 })
@@ -157,6 +159,7 @@ export class Room {
   private finishes = new Map<string, { winner: Player; when: number }>()
   start = 0
   pausedAt: number | null = null
+  shuffling = false
   stall: number | null = null
   private readonly clock: () => number
   private readonly random: () => number
@@ -300,6 +303,7 @@ export class Room {
       result,
       lanes,
       winner,
+      shuffling: this.shuffling && clock < this.start,
       delay: Math.max(0, Math.trunc((this.start - clock) * 1000)),
       players: this.players.map((p) => (phase === 'lobby' ? p.seat() : p.view())),
     }
@@ -323,12 +327,14 @@ export class Room {
     if (away)
       return this.owner.send({ error: `Waiting for ${away.name} to reconnect. Try again when they're back.` })
     if (this.round === this.rounds) this.resetSeries()
-    this.pausedAt = this.result = this.winner = this.stall = null
+    this.pausedAt = this.result = this.winner = null
     this.fives.clear()
     this.finishes.clear()
     this.round++
     this.phase = 'play'
     this.start = this.clock() + 3
+    this.shuffling = false
+    this.stall = this.start + STALL_SECONDS
     this.lanes = emptyLanes()
     for (const p of this.players) {
       p.ready = false
@@ -472,7 +478,7 @@ export class Room {
       }
       if (!losers.length && !p.bot) this.finishes.set(`${dst}:${card}`, { winner: p, when: t })
     }
-    this.stall = null
+    this.stall = this.clock() + STALL_SECONDS
     if (dst >= p.hand.count) p.scored(this.clock(), src, card)
     if (!p.hand.reserve.length) this.finish(p.id)
     this.sync({ kind: 'move', who: p.id, card, src, dst, losers, run: dst >= p.hand.count ? p.run : 0 })
@@ -531,22 +537,38 @@ export class Room {
         if (this.phase !== 'play') return
       }
     }
-    this.stall ??= t + 7
-    if (t <= this.stall) return
-    this.stall = t + 7
-    // Original alignment plus two one-card cuts cover every possible draw.
-    for (let cut = 0; cut < 3; cut++) {
-      if (this.players.some((p) => p.hand.reachable(this.lanes))) {
-        if (cut) this.sync({ kind: 'cut' })
-        return
-      }
-      for (const { hand } of this.players) {
-        hand.wood.push(...hand.discard.splice(0))
-        if (hand.wood.length) hand.wood.push(hand.wood.shift()!)
-      }
+    if (this.stall !== null && t >= this.stall) this.recover(t)
+  }
+
+  private recover(t: number) {
+    let playable = false
+    let hasFetch = false
+    for (const { hand } of this.players) {
+      if (hand.wood.length + hand.discard.length > 1) hasFetch = true
+      if (hand.shuffleFetch(this.lanes, this.random)) playable = true
     }
-    this.finish(null)
-    this.sync()
+    // Even arbitrary Fetch order cannot free a 1 buried in a Dogpile.
+    if (!playable) {
+      this.finish(null)
+      this.sync()
+      return
+    }
+    if (!hasFetch) {
+      this.stall = t + STALL_SECONDS
+      return
+    }
+    // Reuse the authoritative start gate so bots, clients and reconnecting
+    // players all wait together. Cancel plans based on old Fetch tops.
+    this.start = t + SHUFFLE_SECONDS
+    this.shuffling = true
+    this.stall = this.start + STALL_SECONDS
+    this.finishes.clear()
+    for (const p of this.players) {
+      p.plan = p.intent = p.drag = null
+      p.run = 0
+      p.due = this.start + .1 + this.random() * .55 * this.pace(p).reaction
+    }
+    this.sync({ kind: 'shuffle' })
   }
 
   private play(p: Player, msg: Command) {

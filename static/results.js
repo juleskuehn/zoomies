@@ -49,7 +49,7 @@ export function renderScores(panel, room, me, playerRow) {
     const caption = [room.rival != null ? 'Park League' : single ? '' : `Round ${room.round} of ${room.rounds}`, room.result.photo ? 'Photo finish!' : '']
       .filter(Boolean).join(' · ')
     panel.innerHTML = `<div class="finish${winner ? ' celebration' : ''}">
-      ${caption}<h2>${title}</h2></div>
+      ${caption}<h2>${title}</h2>${winner ? '' : 'Even a Fetch shuffle couldn’t free a card.'}</div>
       <div class="score-label" aria-live="polite">${single ? 'Scores' : 'Round scores'}</div><div class="seats"></div>`
     if (!single) setTimeout(() => {
       if (panel.isConnected && panel.dataset.round === String(room.round)) tally(panel)

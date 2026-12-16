@@ -524,6 +524,11 @@ h1 img + img {
   padding-inline: 1px;
   font-size: clamp(18px, 5.6vw, 23px);
 }
+.setting .levels:has(:nth-child(4)) button { flex: 1 0 auto; font-size: clamp(17px, 5vw, 22px); }
+@media (max-width: 369px) {
+  .setting:has(.levels :nth-child(4)) { grid-template-columns: 1fr; text-align: center; gap: 2px; }
+  .setup .setting:has(.levels :nth-child(4)) > span { display: none; }
+}
 .plain.active {
   background: var(--yellow);
   box-shadow: inset 0 0 0 2px var(--ink);
@@ -1676,8 +1681,6 @@ button.reaction {
   .menu button { width: min(30vw, 188px); font-size: min(4vw, 25px); }
   dialog .panel:has([data-op="deal"]) h2 { font-size: 31px; }
   dialog .settings { gap: 5px; }
-  /* On short phones only the middle position has space for the settings panel. */
-  .menu button[data-op="browse"] { order: 1; }
   dialog .panel:has([data-op="deal"]) { gap: 12px; padding-block: 14px; }
 }
 @media (max-height: 610px) and (orientation: portrait) {

@@ -2,10 +2,13 @@ import { rivals, pace, priority, pairForWeek } from './rivals.js'
 import { Hand, DUEL_STACKS, STACKS, emptyLanes, isDestination, isSource, nearestFree, rank, targets } from './engine.js'
 
 // All deadlines use monotonic seconds. Feedback never delays an accepted drop.
+// Keep the original numeric IDs in settings, snapshots and room commands.
+export const RELAXED = 3
 const LEVELS = [
   { reaction: 1.8, low: 3, high: 5, randomMove: 0.55 },
   { reaction: 1, low: 1.8, high: 3, randomMove: 0.18 },
   { reaction: 0.5, low: 0.9, high: 1.6, randomMove: 0.03 },
+  { reaction: 4, low: 7, high: 11, randomMove: 0.55 },
 ]
 export const roundOptions = [1, 3, 5] as const
 type RoundCount = (typeof roundOptions)[number]
@@ -175,7 +178,7 @@ export class Room {
     this.public = options.public ?? true
     // Pre-selector clients and their saved championships always played five.
     this.rounds = validRounds(options.rounds) ? options.rounds : 5
-    this.level = inRange(options.level, 0, 2) ? options.level : 1
+    this.level = inRange(options.level, 0, LEVELS.length - 1) ? options.level : 1
     this.clock = options.clock ?? now
     this.random = options.random ?? Math.random
     this.changed = options.changed
@@ -534,7 +537,7 @@ export class Room {
     const t = this.clock()
     if (this.phase !== 'play' || this.pausedAt !== null || t < this.start) return
     for (const p of this.players) {
-      if (p.intent && t - p.intent.started > 3) {
+      if (!p.bot && p.intent && t - p.intent.started > 3) {
         p.intent = null
         this.sync()
       }
@@ -663,7 +666,7 @@ export class Room {
       else if (op === 'remove') {
         const bot = this.players.find((q) => q.bot && q.id === id)
         if (bot) this.remove(bot)
-      } else if (op === 'level' && inRange(level, 0, 2)) {
+      } else if (op === 'level' && inRange(level, 0, LEVELS.length - 1)) {
         this.level = level
         this.sync()
       } else if (op === 'rounds' && validRounds(msg.rounds)) {

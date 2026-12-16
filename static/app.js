@@ -1,4 +1,4 @@
-import { roundOptions, suggestName } from './shared/game.js'
+import { RELAXED, roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, face, esc, sound, unlock, soundtrack } from './ui.js'
 import { leagueButton, leaguePage, roundReward, canRace, weeklyRace } from './league.js'
@@ -211,10 +211,11 @@ function receive(m) {
     }
   }
 }
-const levels = ['Easy', 'Medium', 'Hard']
+const levels = ['Easy', 'Medium', 'Hard', 'Relaxed']
 function choices(label, op, list, active, disabled = false) {
-  return `<div class="setting" role="group" aria-label="${label}">${label}<div class="levels">${list.map((l, i) =>
-    btn(op + ':' + i, l, 'plain ' + (active === i ? 'active' : ''))
+  const ids = list === levels ? [RELAXED, 0, 1, 2] : list.keys()
+  return `<div class="setting" role="group" aria-label="${label}"><span>${label}</span><div class="levels">${Array.from(ids, i =>
+    btn(op + ':' + i, list[i], 'plain ' + (active === i ? 'active' : ''))
       .replace('<button', `<button aria-pressed="${active === i}" ${disabled ? 'disabled' : ''}`),
   ).join('')}</div></div>`
 }
@@ -366,26 +367,16 @@ function popup(contents) {
   dialog.innerHTML = `<section class="panel">${mini('close', 'cross', 'Close')}${contents}</section>`
   if (!dialog.open) dialog.showModal()
 }
-function quickPlay(button) {
-  const start = button.getBoundingClientRect()
+function quickPlay() {
   popup(`<h2>Play solo</h2>
     <div class="settings">
-      ${choices('Opponents', 'bots', [1, 2, 3], Number(localStorage.bots || 3) - 1)}
-      ${choices('Difficulty', 'difficulty', levels, Number(localStorage.level ?? 1))}
+      ${choices('Opponents', 'bots', [1, 2, 3], Number(localStorage.bots || 2) - 1)}
+      ${choices('Difficulty', 'difficulty', levels, Number(localStorage.level ?? RELAXED))}
       ${choices('Rounds', 'soloRounds', roundOptions, 0)}
     </div>
     ${btn('deal', 'Deal!', 'wide primary')}`)
-  // Align the second tap vertically and horizontally, even in landscape.
-  const go = dialog.querySelector('[data-op="deal"]').getBoundingClientRect()
-  const box = dialog.getBoundingClientRect()
-  const align = (a, b, size, dimension, available) =>
-    Math.max(0, Math.min(available - box[dimension], box[size] + a[size] - b[size] + (a[dimension] - b[dimension]) / 2))
-  dialog.style.margin = '0'
-  dialog.style.left = align(start, go, 'left', 'width', innerWidth) + 'px'
-  dialog.style.top = align(start, go, 'top', 'height', innerHeight) + 'px'
 }
 dialog.addEventListener('close', () => {
-  dialog.removeAttribute('style')
   if (screen === 'dash' && main.querySelector('.table')?.inert) openScreen('home')
 })
 function help() {
@@ -579,7 +570,7 @@ document.addEventListener('click', (e) => {
       }
       break
     case 'quick':
-      quickPlay(b)
+      quickPlay()
       break
     case 'bots':
     case 'soloRounds':

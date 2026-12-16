@@ -95,7 +95,7 @@ test('aim is bound to one specific pile', () => {
   assert.deepEqual([a.hand.played, b.hand.played, a.hand.reserve, a.hand.top(0)], [1, 1, [2], 4])
 })
 
-for (const [level, wait] of [1.8, 1, 0.5].entries())
+for (const [level, wait] of [1.8, 1, 0.5, 4].entries())
   test(`fresh reaction on level ${level}`, () => {
     let t = 100
     const bot = new Player('Bot', 0, true)
@@ -108,6 +108,7 @@ for (const [level, wait] of [1.8, 1, 0.5].entries())
     t += wait - 0.01
     r.tick()
     assert.equal(r.lanes[0], 1)
+    assert.equal(bot.intent?.dst, 3)
     t += 0.02
     r.tick()
     assert.deepEqual([r.lanes[0], bot.hand.top(0)], [2, 2])
@@ -464,6 +465,8 @@ test('paw fives are scoped to sender, recipient and round', () => {
 for (const [settings, count, level] of [
   [{}, 3, 1],
   [{ bots: 1, level: 0 }, 1, 0],
+  [{ bots: 2, level: 3 }, 2, 3],
+  [{ bots: 2, level: 4 }, 2, 1],
   [{ bots: 9, level: null }, 3, 1],
 ] as const) {
   test(`private Quick play: ${JSON.stringify(settings)}`, () => {

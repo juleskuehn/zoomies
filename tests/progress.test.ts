@@ -22,7 +22,7 @@ test('daily tricks accumulate, require real single-round streaks, pay once and r
   const p = emptyProgress()
   finishRound(p, deal, 0)
   const second = finishRound(p, { ...deal, id: '2' }, 0)
-  assert.deepEqual(second.completed, ['Play 25 center cards'])
+  assert.deepEqual(second.completed, ['Play 25 cards in the center'])
   assert.deepEqual(p.counts, [25, 2, 0])
   assert(second.levelUp)
   const third = finishRound(p, { ...deal, id: '3', first: true, bestRun: 3 }, 0)

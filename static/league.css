@@ -111,6 +111,9 @@ dialog .panel:has(.park-page) {
 .park-stats span { text-align: center; font-size: .91em; border-radius: 6px; background: #fae9bd; padding: 6px 0; }
 .park-stats b { font-size: 1.55em; font-weight: normal; display: block; }
 .park-note { font-size: .9em; color: #785638; text-align: center; line-height: 1.06; }
+.xp-help { text-align: center; font-size: .92em; line-height: 1.1; }
+.xp-help summary { cursor: pointer; color: #57408a; }
+.xp-help p { margin-top: 8px; }
 .park-report { color: #11573d; font-size: .96em; }
 .next-race {
   --fill: #a0f4ca;

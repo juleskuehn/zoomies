@@ -4,11 +4,11 @@ import { DISCARD, Hand, RESERVE, STACKS, rank } from './engine.js'
 // and visible tops; the dogs don't peek at upcoming draws or the player's hand.
 export const rivals = [
   { name: 'Maple', avatar: 4, tip: 'Loves starting new piles', reaction: 1.45, low: 2.7, high: 4.2 },
-  { name: 'Rusty', avatar: 5, tip: 'Favors cards from Fetch', reaction: 1.1, low: 2, high: 3.1 },
-  { name: 'Mocha', avatar: 1, tip: 'Empties the Dogpile first', reaction: .86, low: 1.5, high: 2.3 },
+  { name: 'Rusty', avatar: 5, tip: 'Likes to play from Fetch', reaction: 1.1, low: 2, high: 3.1 },
+  { name: 'Mocha', avatar: 1, tip: 'Plays from the Dogpile', reaction: .86, low: 1.5, high: 2.3 },
   { name: 'Pip', avatar: 0, tip: 'Speeds up on a streak', reaction: .63, low: 1.2, high: 1.85 },
   { name: 'Scout', avatar: 2, tip: 'Sprints with 3 cards left', reaction: .48, low: .9, high: 1.52 },
-  { name: 'Nora', avatar: 3, tip: 'Chains plays at top speed', reaction: .35, low: .62, high: 1.05 },
+  { name: 'Nora', avatar: 3, tip: 'Plans two moves ahead', reaction: .35, low: .62, high: 1.05 },
 ] as const
 
 type Move = [number, number]

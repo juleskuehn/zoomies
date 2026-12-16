@@ -27,7 +27,7 @@ export function dash(main, profile, finish) {
   const hud = document.createElement('div')
   hud.className = 'dash-hud'
   hud.innerHTML = `<div><b>Daily Dash</b><span>0 / 12</span><time>0.00s</time></div>
-    <small>Play up by color. First play starts the clock.</small>`
+    <small>Same color, one higher. Go when ready!</small>`
   main.querySelector('.table').append(hud)
   const clock = hud.querySelector('time'), note = hud.querySelector('small')
   const splits = []
@@ -59,7 +59,7 @@ export function dash(main, profile, finish) {
     sound('win')
     const record = best(day)
     const faster = !record || elapsed < record.at(-1)
-    let caption = record ? `Previous best: ${seconds(record.at(-1))}` : 'First finish today!'
+    let caption = record ? `Previous best: ${seconds(record.at(-1))}` : 'Your first time today!'
     if (faster) {
       try { localStorage.setItem(key, JSON.stringify({ day, splits })) }
       catch { caption = 'Time not saved' }

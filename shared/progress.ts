@@ -32,18 +32,18 @@ export const today = (date = new Date()) =>
 export const trickXP = 15
 const tricks = [
   [
-    { key: 'cards', text: 'Play 25 center cards', goal: 25, icon: 'paw' },
+    { key: 'cards', text: 'Play 25 cards in the center', goal: 25, icon: 'paw' },
     { key: 'openings', text: 'Start 4 piles', goal: 4, icon: 'plus' },
-    { key: 'fetch', text: 'Play 8 Fetch cards to center', goal: 8, icon: 'turn' },
+    { key: 'fetch', text: 'Play 8 cards from Fetch', goal: 8, icon: 'turn' },
   ],
   [
-    { key: 'bestRun', text: 'Hit a 3-card streak', goal: 3, icon: 'bolt' },
+    { key: 'bestRun', text: 'Get a 3-card streak', goal: 3, icon: 'bolt' },
     { key: 'score', text: 'Score 10 in one round', goal: 10, icon: 'bone' },
-    { key: 'cards', text: 'Play 15 in one round', goal: 15, icon: 'bolt' },
+    { key: 'cards', text: 'Play 15 cards in one round', goal: 15, icon: 'bolt' },
   ],
   [
     { key: 'first', text: 'Empty your Dogpile first', goal: 1, icon: 'crown' },
-    { key: 'tens', text: 'Close 2 piles with 10s', goal: 2, icon: 'lock' },
+    { key: 'tens', text: 'Play two 10s', goal: 2, icon: 'lock' },
   ],
 ] as const
 export function daily(day: number) {

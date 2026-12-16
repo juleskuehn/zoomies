@@ -55,7 +55,7 @@ export function roundReward(room, me) {
   }, today())
   try {
     localStorage.setItem(key, JSON.stringify(p))
-  } catch { return '<small class="park-note">Storage full · Progress not saved</small>' }
+  } catch { return '<small class="park-note">Couldn’t save progress</small>' }
   const { level, title } = standing(item.total)
   const note = headline(item, room.rival, title)
   return button('league', `${badge(level)}<span>${esc(note)}</span><b>+${item.xp} XP</b>${icon('back')}`, 'plain park-reward')
@@ -64,11 +64,12 @@ export function roundReward(room, me) {
 function report(item, room, me) {
   if (!item) return ''
   const player = room.players.find((q) => q.id === me)
-  const parts = [`${player.played} from cards`, `${Math.max(0, player.roundPoints)} from score`]
-  if (room.winner === me) parts.push('5 first out')
-  if (item.completed.length) parts.push(`${trickXP * item.completed.length} tricks`)
+  const parts = [`Cards +${player.played}`]
+  if (player.roundPoints > 0) parts.push(`Score +${player.roundPoints}`)
+  if (room.winner === me) parts.push('First out +5')
+  if (item.completed.length) parts.push(`Quests +${trickXP * item.completed.length}`)
   return `<section class="park-report"><h3>This round <span>+${item.xp} XP</span></h3>
-    ${parts.join(' + ')}
+    ${parts.join(' · ')}
     ${item.medal ? `<div>${icon('crown')} ${rivals[room.rival].name} medal earned!</div>` : ''}
     ${item.levelUp ? `<div>${icon('paw')} ${rivals[standing(item.total).level - 1].name} unlocked!</div>` : ''}
     ${item.records.length ? `<div>${item.records.map(esc).join(' · ')}</div>` : ''}</section>`
@@ -90,8 +91,8 @@ function rosterPage(p, level, room) {
   }).join('')
   const full = p.medals.length === rivals.length
   return `<section class="roster"><h3>Rival races <span>${p.medals.length}/${rivals.length} medals</span></h3>
-    <p>${full ? 'You beat every rival!' : 'Empty your Dogpile first to win a medal.'}</p>${rows}</section>
-    ${canStart(room) ? '' : '<p class="park-note">Start a race from the main menu.</p>'}`
+    <p>${full ? 'You beat every rival!' : 'Empty your Dogpile first for a medal.'}</p>${rows}</section>
+    ${canStart(room) ? '' : '<p class="park-note">Race rivals from the main menu.</p>'}`
 }
 
 function suggestedRace(p, level) {
@@ -99,7 +100,7 @@ function suggestedRace(p, level) {
   const missing = rivals.findIndex((_, i) => i < level && !p.medals.includes(i))
   const index = missing === -1 ? level - 1 : missing
   const { avatar, name } = rivals[index]
-  const tip = missing === -1 ? 'Play again for XP' : 'Empty your Dogpile first for a medal'
+  const tip = missing === -1 ? 'Race again for XP' : 'Finish first for a medal'
   return button(`race:${index}`, `${dog(avatar)}<span>Race ${name}<small>${tip}</small></span>${icon('back')}`, 'next-race')
 }
 
@@ -131,10 +132,14 @@ export function leaguePage(room, me, roster) {
       <section><h3>Daily quests <span>${done ? 'All done!' : `+${trickXP} XP each`}</span></h3>${rows}</section>
       ${canStart(room) ? suggestedRace(p, rank.level) : ''}
       ${!room ? dashLink() : ''}
-      <section><h3>Personal bests</h3>
+      <section><h3>Your stats</h3>
         <div class="park-stats">${[['Score', p.bestScore ?? '–'], ['Streak', p.bestRun], ['First out', p.firsts], ['Rounds', p.rounds]]
           .map(([key, n]) => `<span><b>${n}</b>${key}</span>`).join('')}</div>
       </section>
-      <p class="park-note">1 XP per center card, plus your score if positive. Go out first for 5 extra. Solo and online rounds count. Saved on this device.</p>`}
+      <p class="park-note">Solo and online rounds count. Saved on this device.</p>
+      <details class="xp-help"><summary>How XP works</summary>
+        <p>Earn 1 XP per card you play in the center. A positive score earns that much extra. Empty your Dogpile first for another 5 XP.</p>
+        <p>XP unlocks rivals. It never changes your score. Daily Dash and practice don’t count.</p>
+      </details>`}
     </div>`
 }

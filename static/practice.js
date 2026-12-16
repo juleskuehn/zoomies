@@ -4,12 +4,12 @@ import { button, sound, dog } from './ui.js'
 // A short, local deal. Use the real board and its legality checks; accept
 // only the next move in the lesson so the player can always finish it.
 const lessons = [
-  'Start a pile. Tap your red 1, then an empty spot in the center.',
-  'Same color, one higher. Drag or tap the red 2 onto the red 1.',
-  'Stacks count down, alternating bones and paws. Move blue 5 onto yellow 6.',
-  'Your Dogpile refills empty Stacks. Swipe left or tap Fetch to flip three cards.',
-  'Play the red 3 on the red 2. Each card in the center earns a point.',
-  'Play the red 4 to go out. Each card left in your Dogpile costs 2 points!',
+  'Tap the red 1, then an empty spot in the center.',
+  'Same color, one higher. Drag the red 2 onto the red 1.',
+  'Move blue 5 onto yellow 6. Count down and switch symbols.',
+  'Your Dogpile filled the empty Stack. Tap Fetch to flip 3 cards.',
+  'Play red 3 on red 2. Each card in the center earns 1 point.',
+  'Play the red 4 to empty your Dogpile and end the round!',
 ]
 
 export function practice(main, { avatar, effects }) {
@@ -35,7 +35,7 @@ export function practice(main, { avatar, effects }) {
     const done = step === lessons.length
     guide.classList.toggle('done', done)
     guide.innerHTML = done
-      ? `${dog(avatar)}<h2>You did it!</h2>Four points and first out. ${button('home', 'Back to menu', 'primary')}`
+      ? `${dog(avatar)}<h2>You did it!</h2>You scored 4 points. ${button('home', 'Back to menu', 'primary')}`
       : `<strong>Practice · ${step + 1} / ${lessons.length}</strong>${lessons[step]}`
     for (let i = 0; i < 5; i++) {
       slot(i).disabled = i !== sources[step] && !(step === 2 && i === 1)

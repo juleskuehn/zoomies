@@ -55,7 +55,7 @@ def play(url):
             expect(b.locator(".player .my-name")).to_have_text("Marshmallow")
             expect(a.locator('[data-op="lobby"]')).to_have_count(int(n == 5))
             if n == 5:
-                expect(a.locator('.tally')).to_have_text('Adding up the final scores…')
+                expect(a.locator('.tally')).to_have_text('Adding up scores…')
                 expect(a.locator('[data-op="lobby"]')).to_be_hidden()
                 expect(a.locator('[data-op="start"]')).to_be_hidden()
             a.wait_for_function('!document.querySelector("main").inert')

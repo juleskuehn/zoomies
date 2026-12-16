@@ -105,7 +105,7 @@ with sync_playwright() as pw:
     expect(offline.locator('[data-op="leaveNow"]')).to_have_text('Main menu')
     offline.wait_for_function('!document.querySelector("main").inert')
     tap(offline, 'league')
-    expect(offline.locator('.park-report')).to_contain_text('5 first out')
+    expect(offline.locator('.park-report')).to_contain_text('First out +5')
     earned = offline.evaluate("localStorage['zoomies.park.v1']")
     # Restoring a result should present its receipt without awarding XP twice.
     assert offline.reload().from_service_worker

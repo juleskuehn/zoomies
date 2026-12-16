@@ -42,7 +42,7 @@ function send(op, args = {}) {
     }
   } else {
     board?.reset()
-    toast(navigator.onLine ? 'Connecting… Please try again in a moment.' : 'Offline · Play solo and practice are available.')
+    toast(navigator.onLine ? 'Connecting… Try again shortly.' : 'Offline · Play solo or practice instead.')
   }
 }
 function clearStartTimer() {
@@ -111,7 +111,7 @@ function connect() {
     board?.reset()
     if (e.code === 4001) {
       delete sessionStorage.token
-      toast('Open in another tab')
+      toast('Your game is open in another tab.')
       return
     }
     if (room?.solo && room.phase === 'play') openScreen('paused')
@@ -132,7 +132,7 @@ function receive(m) {
       delete sessionStorage.roomCode
       if (expired) {
         openScreen('home')
-        if (!invite) toast('That game is no longer available. Host a game or join another one.', 6000)
+        if (!invite) toast('That game is no longer available.', 6000)
       }
       if (invite) {
         joinGame(invite)
@@ -254,7 +254,7 @@ function openScreen(next) {
   if (screen === 'browse') {
     main.innerHTML = `<section class="panel"><h2>Join a game</h2>
     <form id="join"><input aria-label="Game code" autocapitalize="characters" placeholder="Game code" maxlength="5" required autocomplete="off"><button class="primary">Join</button></form>
-    <div class="scan-tip">Or scan the host’s QR code with your camera.</div>
+    <div class="scan-tip">Or scan the host’s QR code.</div>
     <h3 class="open-games">Open games</h3><div id="list"></div></section>`
     renderList()
   }
@@ -326,7 +326,7 @@ function resultActions() {
       ? btn('start', 'Play again', 'primary wide') : ''
     if (room.rival != null) return btn('start', 'Rematch', 'primary wide') + btn('roster', 'Choose rival', 'plain wide')
     const exit = local ? btn('leaveNow', 'Main menu', 'plain wide') : btn('lobby', 'Game setup', 'plain wide')
-    const tally = room.result.podium ? '<div class="waiting tally" role="status">Adding up the final scores…</div>' : ''
+    const tally = room.result.podium ? '<div class="waiting tally" role="status">Adding up scores…</div>' : ''
     return tally + replay + exit
   }
   const host = room.players.find((p) => p.id === room.owner)
@@ -364,38 +364,41 @@ dialog.addEventListener('close', () => {
 })
 function help() {
   if (screen === 'dash') return popup(`<h2>Daily Dash</h2>
-    <p>Clear all 12 cards. Play onto the matching color, counting up by one. Tap a card and its pile, or drag.</p>
-    <p>Timing starts on your first play and keeps running until you finish. Replay to race your best time on today’s deal.</p>
+    <p>Clear all 12 cards. Match the color and count up by one.</p>
+    <p>Your first move starts the clock. Replay to beat your best time today.</p>
     ${btn('close', 'Got it', 'primary wide')}`)
   popup(`<h2>How to play</h2>
     <div class="guide" tabindex="0" role="region" aria-label="Game rules">
       ${!room && screen !== 'practice' ? btn('practice', 'Try a practice hand', 'primary wide') : ''}
-      <p><strong>Everyone plays at once!</strong> Anyone can start a pile in the center with a 1. Add to anyone’s pile by counting up to 10 in the same color.</p>
+      <p><strong>Everyone plays at once!</strong> Race to empty your <strong>Dogpile</strong> on the left.</p>
+      <p>Start a center pile with a 1. Play on anyone’s pile. Match the color and count up to 10.</p>
       <div class="example" aria-hidden="true">${face(0)} → ${face(1)} → ${face(2)} … ${face(9)}</div>
-      <h3>Score points and empty your Dogpile</h3>
-      <p>Play as many cards as you can. The round ends as soon as someone empties their <strong>Dogpile</strong>, the pile on the far left.</p>
-      <div class="guide-score">
-        <b>+1</b> for each card you play in the center
-        <b>−2</b> for each card left in your Dogpile
-      </div>
-      <p>Play one round or a Dog Bowl of three or five rounds. Most total points wins the Dog Bowl.</p>
-      <h3>Race effects</h3>
-      <p>Play to the center again within 1.65 seconds to build a streak. The faster rivals play to the center, the brighter their orange glow. It cools over 10 seconds. Rival Dogpile counts turn yellow at 3, bounce at 2 and show a checkered flag at 1. Switch off Race effects in Settings for a quieter board.</p>
-      <h3>Making moves</h3>
+      <h3>Your cards</h3>
       <div class="guide-hand" aria-hidden="true">
         <div>${face(0)}Dogpile</div>
         <div><div class="example">${face(24)}${face(15)}${face(29)}</div>Stacks</div>
         <div><div class="mini-stock back">${icon('turn')}</div>Fetch</div>
       </div>
-      <p>Play the top card from your Dogpile or any of your three Stacks. Drag it, or tap it and then tap where it goes.</p>
-      <p>Stuck? Swipe left or tap <strong>Fetch</strong> to flip three cards. You can play the top card.</p>
-      <h3>Rearranging Stacks</h3>
-      <p>On your Stacks, count <strong>down</strong> by one and alternate bones and paws.</p>
+      <p>Drag any top card, or tap it and then tap where it goes.</p>
+      <p>Stuck? Tap <strong>Fetch</strong> or swipe left to flip three cards. Play the top one.</p>
+      <h3>Moving cards between Stacks</h3>
+      <p>Count <strong>down</strong> by one. Switch between bones and paws.</p>
       <div class="example" aria-hidden="true">${face(7)} → ${face(16)} → ${face(25)}</div>
-      <p>Empty Stacks refill from your Dogpile. Turn off <strong>Auto-fill stacks</strong> in Settings to leave them open. Tap an empty Stack or move a Dogpile card there to refill it.</p>
+      <p>Empty Stacks refill from your Dogpile. If you turn off auto-fill in Settings, tap an empty Stack to fill it.</p>
+      <h3>Scoring</h3>
+      <p>The round ends when someone empties their Dogpile.</p>
+      <div class="guide-score">
+        <b>+1</b> per card you play in the center
+        <b>−2</b> per card left in your Dogpile
+      </div>
+      <p>First out and top score can both win. In a 3- or 5-round Dog Bowl, the highest total wins.</p>
+      <details class="race-guide"><summary>Streaks and rival badges</summary>
+        <p>Play several cards quickly in the center to start a streak. An orange glow means a rival is playing fast.</p>
+        <p>Yellow means 3 or fewer cards left in their Dogpile. A flag means just 1! Turn off Race effects in Settings to hide these cues.</p>
+      </details>
       <details class="install"><summary>Add to home screen</summary>
-        <p><strong>iPhone:</strong> In Safari, tap Share, then choose Add to Home Screen.</p>
-        <p><strong>Android:</strong> In Chrome, tap the three-dot menu, then choose Add to Home screen or Install app.</p>
+        <p><strong>iPhone:</strong> In Safari, tap Share, then Add to Home Screen.</p>
+        <p><strong>Android:</strong> In Chrome, open the three-dot menu. Tap Add to Home screen or Install app.</p>
       </details>
     </div>`)
 }
@@ -409,8 +412,8 @@ function edit(invitation) {
   popup(`<h2>${title}</h2><form id="edit" data-code="${invitation?.code || ''}"><div class="dogs">${[0, 1, 2, 3, 4, 5].map((n) => btn('dog:' + n, dog(n), 'plain ' + (avatar === n ? 'active' : ''), ['Shiba Inu', 'Great Dane', 'German Shepherd', 'Nora (Samoyed)', 'King Charles Spaniel', 'Bloodhound'][n])).join('')}</div>
     <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">
     <div class="preferences">
-      <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Glow on playable cards after 3 seconds</small></span></label>
-      <label><input name="effects" type="checkbox" ${profile.effects !== false ? 'checked' : ''}><span>Race effects<small>Streaks, sparkles and rival badges</small></span></label>
+      <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Highlight playable cards after 3 seconds</small></span></label>
+      <label><input name="effects" type="checkbox" ${profile.effects !== false ? 'checked' : ''}><span>Race effects<small>Show streaks, sparkles and rival badges</small></span></label>
       <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill stacks<small>Fill empty stacks from your Dogpile</small></span></label>
     </div>
     <button class="primary wide">${invitation ? 'Join game' : 'Save'}</button></form>`)
@@ -458,7 +461,7 @@ function leaveGame() {
   if (local && screen === 'result' && room.round === room.rounds) return send('leave')
   if (screen === 'lobby' && room.owner === me) {
     if (room.solo) return send('leave')
-    return popup(`<h2>Cancel game?</h2><p class="cancel-note">Everyone waiting will return to the main menu.</p>
+    return popup(`<h2>Cancel game?</h2><p class="cancel-note">Everyone will return to the menu.</p>
       ${btn('cancelGame', 'Cancel game', 'primary wide')}${btn('close', 'Keep waiting', 'plain wide')}`)
   }
   popup(`<h2>${local ? 'Quit game?' : 'Leave game?'}</h2>${btn('leaveNow', local ? 'Quit' : 'Leave', 'wide primary')}`)
@@ -477,7 +480,7 @@ document.addEventListener('click', (e) => {
   let [op, v] = b.dataset.op.split(':')
   sound('click')
   if ((op === 'create' || op === 'browse') && !navigator.onLine) {
-    toast('Offline · Play solo and practice are available.')
+    toast('Offline · Play solo or practice instead.')
     return
   }
   switch (op) {
@@ -594,7 +597,7 @@ document.addEventListener('submit', (e) => {
   const value = e.target.querySelector('input').value.trim()
   if (e.target.id === 'edit') {
     const code = e.target.dataset.code
-    if (code && !ready) return toast('Connecting… Please try again in a moment.')
+    if (code && !ready) return toast('Connecting… Try again shortly.')
     const { hints, effects, autoFill } = e.target.elements
     profile = { avatar, name: value || profile.name, hints: hints.checked, effects: effects.checked, autoFill: autoFill.checked }
     localStorage.profile = JSON.stringify(profile)

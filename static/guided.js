@@ -74,8 +74,8 @@ export function guided(main, profile) {
   function explain(intro = false) {
     const { src, dst, text } = suggest(player.hand, room.lanes)
     waiting = true
-    ask.lastElementChild.textContent = 'Resume'
-    bubble.textContent = intro ? 'I’ve paused the race. Play the green 1 in the center to start!' : text
+    ask.lastElementChild.textContent = intro ? 'Start' : 'Resume'
+    bubble.textContent = intro ? 'Let’s race! Play the green 1 in the middle.' : text
     bubble.hidden = false
     main.querySelector(src == null ? '.wood' : `[data-src="${src}"]`).classList.add('coach')
     if (dst != null && (dst < STACKS || room.lanes[dst - STACKS])) {

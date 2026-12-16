@@ -77,7 +77,8 @@ def learn(browser, url, auto, width, height):
     check_prompt()
     ask = p.locator('.ask')
     bubble = p.locator('.bubble')
-    expect(ask).to_contain_text('Resume')
+    expect(ask).to_contain_text('Start')
+    expect(bubble).to_contain_text('Play the green 1 in the middle.')
     # Move while paused, choosing a different legal move from Bean's.
     src(0)
     src(1)

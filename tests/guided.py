@@ -50,7 +50,25 @@ def learn(browser, url, auto, width, height):
     check_prompt()
     expect(p.locator('.reserve .count-badge')).to_have_text('1')
     expect(p.locator('.bubble')).to_contain_text('one card left in your Dogpile')
-    fetch()
+    # Inspect the first flip in both lessons while the face is in flight.
+    # Clearing a coach target must never reveal a white pile underneath.
+    def first_flip():
+        p.evaluate("""() => {
+            const pile = document.querySelector('.discard')
+            window.flipStyles = null
+            const observer = new MutationObserver(() => {
+                const face = pile.querySelector('.face')
+                if (!face) return
+                observer.disconnect()
+                window.flipStyles = [getComputedStyle(pile,'::before').content,
+                    getComputedStyle(face).outlineStyle]
+            })
+            observer.observe(pile, { childList: true })
+        }""")
+        fetch()
+        assert p.evaluate('window.flipStyles') == ['none', 'none']
+
+    first_flip()
     expect(p.locator('.discard')).to_have_attribute('aria-label', 'Yellow 9')
     # Bean says the 9 can't go anywhere. Check all visible destinations,
     # including the Stacks, independently of which buttons are disabled.
@@ -102,7 +120,7 @@ def learn(browser, url, auto, width, height):
     ask.tap()
     expect(bubble).to_contain_text('Fetch')
     check_prompt()
-    fetch()
+    first_flip()
     fetch()
     ask.tap()
     expect(bubble).to_contain_text('blue 1')

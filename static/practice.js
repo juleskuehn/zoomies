@@ -46,7 +46,7 @@ export function practice(main, profile) {
       const i = +slot.dataset.src
       slot.disabled = i !== source && i !== target
       slot.classList.toggle('coach', i === source)
-      slot.classList.toggle('landing', i === target)
+      slot.classList.toggle('coach-target', i === target)
     }
     wood.disabled = source !== null
     wood.classList.toggle('coach', source === null)

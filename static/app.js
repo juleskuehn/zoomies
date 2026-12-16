@@ -294,7 +294,7 @@ function openScreen(next, variant = false) {
       const { src, dst, text, count } = beanTip
       beanTip = null
       main.querySelector(src == null ? '.wood' : `[data-src="${src}"]`)?.classList.add('coach')
-      if (dst != null && (dst < count || room.lanes[dst - count])) main.querySelector(`[data-dst="${dst}"]`)?.classList.add('landing')
+      if (dst != null && (dst < count || room.lanes[dst - count])) main.querySelector(`[data-dst="${dst}"]`)?.classList.add('coach-target')
       dialog.innerHTML = `<section class="bean-pause">${speech(text)}${btn('resume', 'Resume', 'primary')}</section>`
       dialog.showModal()
       return

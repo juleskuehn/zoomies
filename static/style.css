@@ -1770,7 +1770,7 @@ body.play:has(.table.duel) {
   width: 11px; height: 11px; background: inherit; transform: rotate(45deg);
   border-left: 3px solid; border-bottom: 3px solid;
 }
-.play .landing { outline: 2px dashed #fff9df; outline-offset: 2px; }
+.play .coach-target { outline: 2px dashed #fff9df; outline-offset: 2px; }
 @media (orientation: landscape) and (max-height: 540px) {
   .lesson:not(.done) .bean, .coaching .bean { width: min(8vw, 14dvh); }
   .bubble { padding: 4px 7px; }

@@ -69,7 +69,7 @@ export function guided(main, profile) {
     idle = skipped = 0
     ask.lastElementChild.textContent = 'Ask Bean'
     bubble.hidden = true
-    main.querySelectorAll('.coach, .landing').forEach(el => el.classList.remove('coach', 'landing'))
+    main.querySelectorAll('.coach, .coach-target').forEach(el => el.classList.remove('coach', 'coach-target'))
   }
   function explain(intro = false) {
     const { src, dst, text } = suggest(player.hand, room.lanes)
@@ -79,7 +79,7 @@ export function guided(main, profile) {
     bubble.hidden = false
     main.querySelector(src == null ? '.wood' : `[data-src="${src}"]`).classList.add('coach')
     if (dst != null && (dst < STACKS || room.lanes[dst - STACKS])) {
-      main.querySelector(`[data-dst="${dst}"]`).classList.add('landing')
+      main.querySelector(`[data-dst="${dst}"]`).classList.add('coach-target')
     }
   }
   ask.onclick = () => {

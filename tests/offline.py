@@ -87,10 +87,11 @@ with sync_playwright() as pw:
     # Keep each deal short using only the test page's cached module instance.
     # The human plays a 1 before the bot's first reaction.
     offline.set_default_timeout(6000)
-    offline.evaluate("""async () => {
+    quick_deal = """async () => {
       const { Hand } = await import('/static/shared/engine.js')
       Hand.deal = () => new Hand([0], [[5], [7], [9]], [])
-    }""")
+    }"""
+    offline.evaluate(quick_deal)
     tap(offline, 'quick')
     tap(offline, 'difficulty:0')
     tap(offline, 'deal')
@@ -114,6 +115,7 @@ with sync_playwright() as pw:
     offline.mouse.click(2, 220)
     expect(offline.locator('.welcome')).to_be_visible()
     tap(offline, 'quick')
+    offline.evaluate(quick_deal)
     tap(offline, 'soloRounds:2')
     tap(offline, 'deal')
     for n in range(1, 6):

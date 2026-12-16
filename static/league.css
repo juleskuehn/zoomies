@@ -112,3 +112,26 @@ dialog .panel:has(.park-page) {
 .park-stats b { font-size: 1.55em; font-weight: normal; display: block; }
 .park-note { font-size: .9em; color: #785638; text-align: center; line-height: 1.06; }
 .park-report { color: #11573d; font-size: .96em; }
+.park-page .levels .icon { width: .82em; }
+.roster p { color: #795639; margin-bottom: 6px; }
+.roster-row {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 59px;
+  padding-block: 7px;
+}
+.roster-row + .roster-row { border-top: 2px dashed #ead6af; }
+.roster-row .dog { width: clamp(34px, 10vw, 48px); }
+.roster-row small { display: block; font-size: .87em; color: #785638; }
+.roster-row .icon, .park-report .icon { width: .8em; vertical-align: middle; }
+.roster-row .crown, .park-report .crown { color: #e49117; }
+.roster-row.locked .dog { filter: grayscale(1); opacity: .72; }
+.roster-row.locked > span { color: #72549d; font-size: .9em; }
+.roster-row button.quick {
+  min-height: 40px;
+  padding: 2px 10px 6px;
+  font-size: 1em;
+  box-shadow: 0 2px var(--ink), inset 0 3px #ffffff60, inset 0 -4px var(--shade);
+}

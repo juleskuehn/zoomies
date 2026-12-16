@@ -19,6 +19,7 @@ export type Round = {
   cards: number
   score: number
   first: boolean
+  rival?: number
   bestRun: number
   openings: number
   tens: number
@@ -54,6 +55,7 @@ type Receipt = {
   xp: number
   total: number
   levelUp: boolean
+  medal: boolean
   records: string[]
   completed: string[]
 }
@@ -61,6 +63,7 @@ export type Progress = {
   xp: number
   rounds: number
   firsts: number
+  medals: number[]
   bestRun: number
   bestScore: number | null
   day: number
@@ -68,7 +71,7 @@ export type Progress = {
   recent: Receipt[]
 }
 export function emptyProgress(): Progress {
-  return { xp: 0, rounds: 0, firsts: 0, bestRun: 0, bestScore: null, day: -1, counts: [], recent: [] }
+  return { xp: 0, rounds: 0, firsts: 0, medals: [], bestRun: 0, bestScore: null, day: -1, counts: [], recent: [] }
 }
 export function goals(p: Progress, day: number) {
   return daily(day).map((goal, i) => ({ ...goal, count: p.day === day ? p.counts[i] : 0 }))
@@ -84,6 +87,8 @@ export function finishRound(p: Progress, round: Round, day: number) {
   if (p.bestScore !== null && round.score > p.bestScore) records.push(`Best score: ${round.score}`)
   p.bestScore = Math.max(p.bestScore ?? round.score, round.score)
   p.bestRun = Math.max(p.bestRun, round.bestRun)
+  const medal = round.first && round.rival != null && !p.medals.includes(round.rival)
+  if (medal) p.medals.push(round.rival!)
   p.rounds++
   if (round.first) p.firsts++
   p.counts = goals(p, day).map(({ key, count, goal, text }, i) => {
@@ -97,7 +102,7 @@ export function finishRound(p: Progress, round: Round, day: number) {
   const xp = round.cards + Math.max(0, round.score) + (round.first ? 5 : 0) + trickXP * completed.length
   const levelUp = standing(p.xp).level < standing(p.xp + xp).level
   p.xp += xp
-  const receipt = { id: round.id, xp, total: p.xp, records, completed, levelUp }
+  const receipt = { id: round.id, xp, total: p.xp, records, completed, levelUp, medal }
   p.recent = [receipt, ...p.recent.slice(0, 31)]
   return receipt
 }

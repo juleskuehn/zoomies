@@ -44,7 +44,7 @@ export function renderScores(panel, room, me, playerRow) {
       title = winners.length > 1 ? (single ? 'Winners!' : 'Round winners!') : `${esc(winner.name)} wins!`
       if (winners.some((p) => p.id === me)) title = 'You win!'
     }
-    const caption = [single ? '' : `Round ${room.round} of ${room.rounds}`, room.result.photo ? 'Photo finish!' : '']
+    const caption = [room.rival != null ? 'Park League' : single ? '' : `Round ${room.round} of ${room.rounds}`, room.result.photo ? 'Photo finish!' : '']
       .filter(Boolean).join(' · ')
     panel.innerHTML = `<div class="finish${winner ? ' celebration' : ''}">
       ${caption}<h2>${title}</h2></div>

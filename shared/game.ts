@@ -1,3 +1,4 @@
+import { rivals, pace, priority } from './rivals.js'
 import { Hand, DISCARD, STACKS, emptyLanes, isDestination, isSource, nearestFree, rank, targets } from './engine.js'
 
 // All deadlines use monotonic seconds. Feedback never delays an accepted drop.
@@ -141,6 +142,7 @@ interface RoomOptions {
 }
 
 export class Room {
+  rival?: number
   readonly code: string
   public: boolean
   players: Player[] = []
@@ -183,6 +185,15 @@ export class Room {
   static quick(owner: Player, settings: Command, options: RoomOptions = {}) {
     const bots = inRange(settings.bots, 1, 3) ? settings.bots : 3
     return new Room(owner, { ...options, public: false, bots, level: settings.level, rounds: settings.rounds })
+  }
+
+  static challenge(owner: Player, index: number, options: RoomOptions = {}) {
+    const rival = rivals[index]
+    const room = new Room(owner, { ...options, public: false, rounds: 1 })
+    room.rival = index
+    room.add(new Player(rival.name, rival.avatar, true), false)
+    room.begin()
+    return room
   }
 
   get solo() {
@@ -277,6 +288,7 @@ export class Room {
     const clock = this.pausedAt ?? this.clock()
     return {
       code,
+      rival: this.rival,
       public: this.public,
       owner: this.owner.id,
       level,
@@ -300,6 +312,10 @@ export class Room {
     }
   }
 
+  private pace(p: Player) {
+    return this.rival == null ? LEVELS[this.level] : pace(this.rival, p.hand.reserve.length, p.run)
+  }
+
   begin() {
     if (this.players.length < 2)
       return this.owner.send({ error: 'Add a bot or invite a friend to start a round.' })
@@ -320,7 +336,7 @@ export class Room {
       p.run = 0
       p.hand = Hand.deal(this.random)
       p.intent = p.plan = p.drag = null
-      p.due = this.start + (0.1 + 0.55 * this.random()) * LEVELS[this.level].reaction
+      p.due = this.start + (0.1 + 0.55 * this.random()) * this.pace(p).reaction
     }
     this.sync()
     this.changed?.(this)
@@ -464,13 +480,14 @@ export class Room {
 
   botStep(p: Player) {
     // Observe, wait, execute that exact plan. No retargeting on the execution tick.
-    const { reaction, low, high, randomMove } = LEVELS[this.level]
+    const { reaction, randomMove } = this.pace(p)
     if (p.plan) {
       const plan = p.plan
       p.plan = null
       if (plan === 'draw') this.draw(p)
       else this.move(p, plan.src, plan.dst, plan.card, plan.version)
-      p.due = this.clock() + low + this.random() * (high - low) - reaction
+      const next = this.pace(p)
+      p.due = this.clock() + next.low + this.random() * (next.high - next.low) - next.reaction
       return
     }
     const moves = [...p.hand.options(this.lanes)]
@@ -479,7 +496,8 @@ export class Room {
       p.plan = 'draw'
       return
     }
-    let [src, dst] = this.random() < randomMove ? this.pick(moves) : moves[0]
+    const preferred = this.rival == null ? null : priority(this.rival, p.hand, moves)
+    let [src, dst] = preferred ?? (this.random() < randomMove ? this.pick(moves) : moves[0])
     const card = p.hand.top(src)!
     if (dst >= STACKS && rank(card) === 1) dst = this.pick(targets(card, this.lanes))
     p.plan = { src, dst, card, version: dst >= STACKS ? this.lanes[dst - STACKS] : -1 }

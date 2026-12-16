@@ -1,7 +1,7 @@
 import { roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, face, esc, sound, unlock, menuMusic } from './ui.js'
-import { leagueButton, leaguePage, roundReward } from './league.js'
+import { leagueButton, leaguePage, roundReward, canRace } from './league.js'
 import { Board } from './board.js'
 import { practice } from './practice.js'
 import { renderScores, pawFive } from './results.js'
@@ -319,6 +319,7 @@ function resultActions() {
     if (!final) return btn('start', 'Next round', 'primary wide')
     const replay = room.players.length > 1
       ? btn('start', 'Play again', 'primary wide') : ''
+    if (room.rival != null) return btn('start', 'Rematch', 'primary wide') + btn('roster', 'Choose rival', 'plain wide')
     const exit = local ? btn('leaveNow', 'Main menu', 'plain wide') : btn('lobby', 'Game setup', 'plain wide')
     const tally = room.result.podium ? '<div class="waiting tally" role="status">Adding up the final scores…</div>' : ''
     return tally + replay + exit
@@ -474,7 +475,14 @@ document.addEventListener('click', (e) => {
       openScreen(op)
       break
     case 'league':
-      popup(leaguePage(room, me))
+    case 'roster':
+      popup(leaguePage(room, me, op === 'roster'))
+      break
+    case 'race':
+      if (canRace(+v, room)) {
+        dialog.close()
+        startLocal(LocalGame.challenge(profile, +v))
+      }
       break
     case 'quick':
       quickPlay(b)

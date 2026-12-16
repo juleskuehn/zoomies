@@ -45,3 +45,13 @@ test('a negative score does not set negative progress, card targets cannot leak 
   assert.equal(standing(p.xp).level, 6)
   assert.equal(standing(p.xp).percent, 100)
 })
+
+test('medals require first out in a dedicated race, not a high score or an ordinary solo win', () => {
+  const p = emptyProgress()
+  finishRound(p, { ...deal, first: true }, 0)
+  finishRound(p, { ...deal, id: '2', rival: 0, score: 35 }, 0)
+  assert.deepEqual(p.medals, [])
+  assert(finishRound(p, { ...deal, id: '3', first: true, rival: 0 }, 0).medal)
+  assert(!finishRound(p, { ...deal, id: '4', first: true, rival: 0 }, 0).medal)
+  assert.deepEqual(p.medals, [0])
+})

@@ -1,0 +1,68 @@
+"""Complete a Park League race from a new profile in both browser engines."""
+
+import os
+from playwright.sync_api import expect, sync_playwright
+from browser_server import game_server
+
+
+def tap(page, op):
+    page.locator(f'[data-op="{op}"]').tap()
+
+
+def race(browser, url, width, height):
+    page = browser.new_page(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.set_default_timeout(6000)
+    page.goto(url)
+    tap(page, 'league')
+    expect(page.locator('.trick')).to_have_count(3)
+    page.locator('dialog [data-op=roster]').tap()
+    expect(page.locator('.roster-row.locked')).to_have_count(5)
+    expect(page.locator('.roster-row button')).to_have_count(1)
+    tap(page, 'race:0')
+    expect(page.locator('.rival-tag')).to_contain_text('Maple')
+    tap(page, 'pause')
+    # Keep this test hand short; set the winner one play from going out and
+    # within 7 XP of level two. The race identity must survive a reload.
+    page.evaluate('''async () => {
+      const { emptyProgress } = await import('/static/shared/progress.js')
+      const p = emptyProgress()
+      p.xp = 43
+      localStorage['zoomies.park.v1'] = JSON.stringify(p)
+      const r = JSON.parse(sessionStorage['zoomies.quick.v1'])
+      r.players[0].hand.reserve = [0]
+      r.players[1].due += 30
+      r.start = r.pausedAt - 1
+      sessionStorage['zoomies.quick.v1'] = JSON.stringify(r)
+    }''')
+    page.reload()
+    tap(page, 'resume')
+    expect(page.locator('.rival-tag')).to_contain_text('Maple')
+    page.locator('.reserve').tap()
+    page.locator('.lane').first.tap()
+    expect(page.locator('.park-reward')).to_contain_text('Maple medal!')
+    tap(page, 'league')
+    expect(page.locator('.park-report')).to_contain_text('Rusty unlocked!')
+    page.locator('dialog [data-op=roster]').tap()
+    expect(page.locator('.roster-row button')).to_have_count(2)
+    expect(page.locator('.roster-row .crown')).to_have_count(1)
+    tap(page, 'close')
+    tap(page, 'start')
+    expect(page.locator('.rival-tag')).to_contain_text('Maple')
+    tap(page, 'leave')
+    tap(page, 'leaveNow')
+    tap(page, 'league')
+    page.locator('dialog [data-op=roster]').tap()
+    tap(page, 'race:1')
+    expect(page.locator('.rival-tag')).to_contain_text('Rusty')
+    assert not errors, errors
+    page.close()
+
+
+with game_server() as url, sync_playwright() as pw:
+    with pw.chromium.launch(executable_path=os.environ.get('CHROMIUM', '/usr/bin/chromium')) as chrome:
+        race(chrome, url, 390, 844)
+    with pw.webkit.launch() as webkit:
+        race(webkit, url, 320, 568)
+    print('Park League: race, pause, medal, level up, rematch and new rival passed')

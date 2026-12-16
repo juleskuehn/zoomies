@@ -10,6 +10,7 @@ function snapshot(room: Room) {
   const { phase, level, round, winner, result, lanes, start, stall } = room
   return {
     phase,
+    rival: room.rival,
     level,
     round,
     rounds: room.rounds,
@@ -64,6 +65,13 @@ export class LocalGame {
     const owner = new Player(name, avatar)
     owner.receive = () => {} // seated before the first deal
     return new LocalGame(Room.quick(owner, settings))
+  }
+
+  static challenge(user: Command, index: number) {
+    const { name, avatar } = profile(user)
+    const owner = new Player(name, avatar)
+    owner.receive = () => {}
+    return new LocalGame(Room.challenge(owner, index))
   }
 
   static load() {

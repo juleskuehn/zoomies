@@ -140,8 +140,9 @@ def learn(browser, url, auto, width, height):
         expect(p.locator('dialog [data-op=learn]')).to_have_count(0)
         tap('close')
         tap('help')
-        tap('guided')
-        expect(p.locator('.rival')).to_have_count(2)
+        expect(p.locator('.study button')).to_have_text(['Start tutorial'])
+        p.get_by_role('button', name='Start tutorial').tap()
+        expect(p.locator('.lesson .bubble')).to_be_visible()
         assert not errors, errors
         p.close()
         return
@@ -174,7 +175,8 @@ def learn(browser, url, auto, width, height):
     tap('resume')
     src(3)
     lane(5)
-    expect(p.locator('.bean-finish')).to_contain_text('Ready to try Easy?')
+    expect(p.locator('.park-reward + .result-actions .bean-finish')).to_contain_text('Ready to try Easy?')
+    expect(p.locator('.bean-finish + [data-op=quick]')).to_have_text('Play again')
     assert p.evaluate("JSON.parse(localStorage['zoomies.park.v1']).rounds === 1")
     tap('quick')
     expect(p.locator('dialog .levels .active')).to_have_text(['2', 'Chill', '1'])

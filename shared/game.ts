@@ -9,11 +9,12 @@ const LEVELS = [
   { reaction: 1.8, low: 3, high: 5, randomMove: 0.55 },
   { reaction: 1, low: 1.8, high: 3, randomMove: 0.18 },
   { reaction: 0.5, low: 0.9, high: 1.6, randomMove: 0.03 },
-  { reaction: 4, low: 7, high: 11, randomMove: 0.55 },
+  { reaction: 3, low: 4, high: 8, randomMove: 0.55 },
 ]
 // Solo only. Keep Easy's contested reaction time, but shorten idle gaps.
 const SOLO_EASY = { ...LEVELS[0], low: 2.65, high: 3.85 }
-const CATCH_UP = { reaction: 1, low: 1.35, high: 1.9, randomMove: 0 }
+const MEDIUM = 1
+const RAMP_SECONDS = 7
 export const roundOptions = [1, 3, 5] as const
 type RoundCount = (typeof roundOptions)[number]
 const validRounds = (n: unknown): n is RoundCount => roundOptions.some((count) => n === count)
@@ -156,7 +157,7 @@ interface RoomOptions {
 export class Room {
   // Only the local solo adapter opts in. Never inferred from the number of
   // humans (a hosted game can also be down to one human).
-  catchUp?: { flips: number; active: boolean }
+  catchUp?: { flips: number; ramp?: { since: number; last: number } }
   rival?: number
   pair?: number
   readonly code: string
@@ -202,7 +203,7 @@ export class Room {
   static quick(owner: Player, settings: Command, options: RoomOptions = {}) {
     const bots = inRange(settings.bots, 1, 3) ? settings.bots : 3
     const room = new Room(owner, { ...options, public: false, bots, level: settings.level, rounds: settings.rounds })
-    if (options.adaptive && (room.level === RELAXED || room.level === 0)) room.catchUp = { flips: 0, active: false }
+    if (options.adaptive && (room.level === RELAXED || room.level === 0)) room.catchUp = { flips: 0 }
     return room
   }
 
@@ -343,7 +344,6 @@ export class Room {
   private pace(p: Player) {
     const rival = this.rivalFor(p)
     if (rival != null) return pace(rival, p.hand.reserve.length, p.run)
-    if (this.catchUp?.active) return CATCH_UP
     return this.catchUp && this.level === 0 ? SOLO_EASY : LEVELS[this.level]
   }
 
@@ -353,34 +353,45 @@ export class Room {
     const hand = this.owner.hand
     if (action === 'play') state.flips = 0
     if (action === 'flip') state.flips++
-    // One full cycle protects every useful move. After a second cycle the
-    // player may be deliberately passing up optional stacking. Still protect
-    // shared plays even on Fetch cards that are no longer face up.
+    // Check the entire rotation before easing up, even if the player has
+    // flipped only three times. An optional Stack still gets two full passes.
     const cycle = hand.fetchCycle
     const sharedOnly = cycle > 0 && state.flips >= 2 * cycle
-    const fast = state.flips >= cycle && !hand.reachable(this.lanes, sharedOnly)
-    // Speed can't help when every reachable hand is blocked. Bring forward
-    // the existing recovery only after a complete search, never just because
-    // the human skipped a Stack play. Flips alone cannot change the search.
-    if (fast && (!state.active || action === 'bot') && this.stall != null &&
+    const blocked = state.flips >= Math.min(3, cycle) && !hand.reachable(this.lanes, sharedOnly)
+    // Shorten a proven deadlock only after a complete pass, never just
+    // because the player skipped a Stack or started the speed ramp.
+    if (blocked && state.flips >= cycle && this.stall != null &&
+        (action === 'bot' || state.flips === cycle || !state.ramp) &&
         this.players.every(p => !p.hand.reachable(this.lanes))) {
       this.stall = Math.min(this.stall, this.clock() + 5)
     }
-    if (fast === state.active) return
-    state.active = fast
+    if (blocked === !!state.ramp) return
     const t = this.clock()
-    if (!fast) state.flips = 0
+    if (blocked) {
+      // Relative to the deal so pausing and restoring also freeze the ramp.
+      state.ramp = { since: t - this.start, last: t - this.start }
+      return
+    }
+    this.catchUp = { flips: 0 }
     for (const bot of this.players) {
       if (!bot.bot) continue
-      if (fast) {
-        // Shorten a long outstanding wait, preserving an imminent move.
-        bot.due = Math.min(bot.due, t + (bot.plan ? CATCH_UP.reaction : 0) + .4 * this.random())
-      } else {
-        // No fast plan, even one due this very tick, may take the opening.
-        // Each bot must observe again and wait its full normal reaction time.
-        bot.intent = bot.drag = bot.plan = null
-        bot.due = t + .4 * this.random()
-      }
+      // Even a second bot due this tick must observe the new opening again.
+      bot.intent = bot.drag = bot.plan = null
+      bot.due = t + .4 * this.random()
+    }
+  }
+
+  private easeBotWaits(t: number) {
+    const ramp = this.catchUp?.ramp
+    if (!ramp) return
+    // Run down existing waits a little faster each tick. Don't snap all the
+    // bots to a common deadline or shorten an already visible card flight.
+    const elapsed = t - this.start
+    const progress = Math.min(1, (elapsed - ramp.since) / RAMP_SECONDS)
+    const extra = (elapsed - ramp.last) * progress * (this.level === RELAXED ? 1 : .45)
+    ramp.last = elapsed
+    for (const bot of this.players) {
+      if (bot.bot && !bot.drag) bot.due -= extra
     }
   }
 
@@ -395,7 +406,7 @@ export class Room {
     this.fives.clear()
     this.finishes.clear()
     this.round++
-    if (this.catchUp) this.catchUp = { flips: 0, active: false }
+    if (this.catchUp) this.catchUp = { flips: 0 }
     this.phase = 'play'
     this.start = this.clock() + 3
     this.shuffling = false
@@ -571,7 +582,7 @@ export class Room {
       // A private flip is not a contested play. Look at the next card
       // promptly, then apply the full reaction time if there is a move.
       if (this.catchUp && plan === 'draw') {
-        p.due = this.clock() + (this.catchUp.active ? .06 : .12 + this.random() * .18)
+        p.due = this.clock() + .12 + this.random() * .18
         return
       }
       const next = this.pace(p)
@@ -583,8 +594,11 @@ export class Room {
     if (!moves.length) {
       p.plan = 'draw'
       if (this.catchUp) {
-        const delay = this.catchUp.active ? .18 : this.level === RELAXED ? 1.4 : .85
+        const delay = this.level === RELAXED ? 1.4 : .85
         p.due = this.clock() + delay
+      } else if (this.level === MEDIUM && this.rivalFor(p) == null) {
+        // Give each Fetch top a little more time on screen, not contested plays.
+        p.due += .2
       }
       return
     }
@@ -600,6 +614,7 @@ export class Room {
   tick() {
     const t = this.clock()
     if (this.phase !== 'play' || this.pausedAt !== null || t < this.start) return
+    this.easeBotWaits(t)
     for (const p of this.players) {
       if (!p.bot && p.intent && t - p.intent.started > 3) {
         p.intent = null
@@ -648,7 +663,7 @@ export class Room {
     // players all wait together. Cancel plans based on old Fetch tops.
     this.start = t + SHUFFLE_SECONDS
     this.shuffling = true
-    if (this.catchUp) this.catchUp = { flips: 0, active: false }
+    if (this.catchUp) this.catchUp = { flips: 0 }
     this.stall = this.start + STALL_SECONDS
     this.finishes.clear()
     for (const p of this.players) {

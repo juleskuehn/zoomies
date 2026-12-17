@@ -57,9 +57,17 @@ with game_server() as url, sync_playwright() as pw:
     code = host.locator('.code').inner_text().strip()
     link = f'{url}?room={code}'
     expect(host.locator('.levels .active')).to_have_text(['3'])
-    expect(host.get_by_role('checkbox', name='Show in Open games')).to_be_checked()
-    expect(host.locator('.room-head input')).to_have_count(0)
-    expect(host.locator('.settings .privacy')).to_be_visible()
+    expect(host.get_by_role('checkbox', name='List in “Open games”')).to_be_checked()
+    expect(host.locator('.room-head .links > *')).to_have_text(['Share link', code])
+    expect(host.locator('.settings .privacy')).to_have_count(0)
+    expect(host.get_by_role('button', name='Copy game code ' + code)).to_have_count(1)
+    scan = host.locator('.scan').bounding_box()
+    share = host.locator('[data-op="share"]').bounding_box()
+    copy = host.locator('.code').bounding_box()
+    listing = host.locator('.privacy').bounding_box()
+    assert scan['y'] == share['y'] and scan['x'] == listing['x']
+    assert share['x'] == copy['x'] and share['width'] == copy['width']
+    assert listing['y'] >= max(scan['y'] + scan['height'], copy['y'] + copy['height'])
     host.wait_for_function("document.querySelector('.scan img')?.naturalWidth > 0")
     tap(host, 'code')
     assert host.evaluate('window.copied') == code

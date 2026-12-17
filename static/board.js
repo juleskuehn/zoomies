@@ -214,14 +214,19 @@ export class Board {
         sound('draw')
       }
       this.start = performance.now() + room.delay
+      let lastCount
       const update = () => {
         const left = Math.ceil((this.start - performance.now()) / 1000)
         if (left <= 0) {
           clearInterval(this.timer)
           overlay.remove()
-          sound('start')
+          if (room.shuffling) sound('start')
+          else if (lastCount) sound('whistle')
           return
         }
+        if (left === lastCount) return
+        lastCount = left
+        if (!room.shuffling) sound('beep')
         paint(overlay, room.shuffling
           ? `<div>Shuffling everyone’s Fetch pile…<b>${left}</b></div>`
           : `<b>${left}</b>`)

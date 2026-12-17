@@ -95,7 +95,7 @@ test('aim is bound to one specific pile', () => {
   assert.deepEqual([a.hand.played, b.hand.played, a.hand.reserve, a.hand.top(0)], [1, 1, [2], 4])
 })
 
-for (const [level, wait] of [1.8, 1, 0.5, 4].entries())
+for (const [level, wait] of [1.8, 1, 0.5, 3].entries())
   test(`fresh reaction on level ${level}`, () => {
     let t = 100
     const bot = new Player('Bot', 0, true)

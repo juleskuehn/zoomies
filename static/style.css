@@ -106,7 +106,7 @@ input:focus-visible {
   }
   .levels button:enabled:not(.active):hover { background: #fff4; }
   button.plain:enabled:not(.active, [aria-pressed], .scan):hover {
-    background: #edcf9d;
+    background: var(--plain-hover, #edcf9d);
   }
 }
 button:not(.slot, .lane, .plain, .reaction):enabled:active {
@@ -593,8 +593,9 @@ dialog .mini {
 .preferences label { display: flex; gap: 12px; min-height: 48px; align-items: center; cursor: pointer; }
 .preferences input { width: 21px; height: 21px; flex: none; accent-color: #502fa0; box-shadow: none; cursor: pointer; }
 .preferences small { display: block; font-size: clamp(16px, 4.6vw, 19px); color: #785638; }
-@media (max-height: 660px) {
-  dialog .panel:has(#edit) { padding-block: 12px; gap: 9px; }
+@media (max-height: 710px) {
+  dialog .panel:has(#edit) { padding: 12px; gap: 9px; }
+  #edit { gap: 9px; }
 }
 .dogs {
   flex-wrap: wrap;
@@ -608,11 +609,18 @@ dialog .mini {
   font-size: clamp(18px, 5vw, 21px);
 }
 .dogs img { width: min(15vw, 7dvh, 60px); }
+@media (max-height: 620px) {
+  dialog .panel:has(#edit) h2 { font-size: 34px; }
+  #edit { gap: 6px; }
+  #edit .wide { min-height: 44px; padding-block: 2px 6px; margin-bottom: 3px; }
+  .dogs button.plain { padding-block: 1px; }
+  .preferences label { min-height: 44px; gap: 8px; font-size: 22px; }
+  .preferences small { font-size: 16px; }
+}
 /* Keep the objective in the first row, not just in the title. */
 dialog .panel:has(.guide) { width: min(94vw, 450px); }
 .guide { text-align: center; font-size: clamp(20px, 5.6vw, 23px); line-height: 1.06; }
 .panel .guide h2 {
-  font-size: clamp(30px, 8.6vw, 40px);
   text-wrap: balance;
   margin: 0 26px 5px;
 }
@@ -636,7 +644,6 @@ dialog .panel:has(.guide) { width: min(94vw, 450px); }
 }
 @media (orientation: landscape) and (max-height: 460px) {
   dialog .panel:has(.guide) { width: min(94vw, 740px); padding: 10px 16px 14px; }
-  .panel .guide h2 { font-size: 34px; }
   .guide { font-size: 20px; }
   .guide .study { margin-top: 9px; }
   .guide dl { margin-top: 8px; padding-top: 4px; row-gap: 8px; border: none; }
@@ -644,7 +651,7 @@ dialog .panel:has(.guide) { width: min(94vw, 450px); }
 @media (orientation: landscape) and (max-height: 355px) {
   .guide { font-size: 18px; line-height: 1; }
   .guide .study { margin-top: 4px; }
-  .guide .study button { min-height: 42px; font-size: 21px; }
+  .guide .study button { min-height: 42px; padding-block: 2px 6px; font-size: 26px; }
 }
 #toast:not(:empty) {
   position: fixed;
@@ -1616,9 +1623,9 @@ button.reaction {
 }
 .room-head {
   display: grid;
-  align-items: center;
+  align-items: start;
   grid-template-columns: min(41%, 18dvh) minmax(0, 1fr);
-  gap: 12px;
+  gap: 4px 12px;
 }
 .room-head .scan {
   padding: 0;
@@ -1629,30 +1636,27 @@ button.reaction {
 .scan .qr { width: 100%; }
 .links {
   display: grid;
-  justify-items: center;
-  text-align: center;
+  align-self: stretch;
+  grid-template-rows: repeat(2, minmax(44px, 1fr));
+  gap: 10px;
 }
-.code-label {
-  color: #785638;
-  font-size: clamp(18px, 5vw, 23px);
-}
-.links .code {
-  padding: 0 4px 3px;
-  min-height: 40px;
-  font-size: clamp(29px, 8vw, 36px);
-  letter-spacing: .06em;
-  gap: .23em;
-}
-.code .icon { width: .53em; height: .53em; color: #72549d; }
-.links button:not(.code) {
+.links button {
   --fill: #e7dafa;
   --shade: #bd9bdf;
-  width: min(100%, 168px);
-  font-size: clamp(22px, 6vw, 26px);
-  padding: 6px 4px 10px;
-  margin: 4px 0;
+  justify-content: flex-start;
+  gap: 10px;
+  padding: 4px clamp(8px, 3vw, 16px) 8px;
+  font-size: clamp(22px, 6.5vw, 28px);
+}
+.links .icon { width: 19px; height: 19px; color: #57408a; }
+.links .code {
+  border: 2px dashed #b49acb;
+  padding-block: 2px;
+  font-size: clamp(28px, 8vw, 36px);
+  letter-spacing: .06em;
 }
 .privacy {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
   gap: 9px;
@@ -1684,8 +1688,6 @@ button.reaction {
   .setup .settings { gap: 4px; }
   .setup .wide { min-height: 44px; padding-block: 2px 6px; }
   .setup .empty { font-size: 22px; padding-block: 5px; }
-  .links .code { min-height: 34px; }
-  .links button:not(.code) { padding-block: 4px 8px; margin: 2px 0 4px; }
   .privacy { min-height: 31px; }
 }
 .scan-tip { font-size: 21px; color: #785638; text-align: center; }
@@ -1835,6 +1837,7 @@ button.plain.ask {
   padding: 0;
   line-height: 1;
 }
+.lesson.done .plain, button.plain.ask { --plain-hover: #103f40; }
 .lesson.done .plain { color: var(--paper); font-size: 20px; padding: 4px 10px; }
 @media (orientation: landscape) and (max-height: 540px) {
   .coaching-table .arena { top: 46px; }
@@ -1854,16 +1857,14 @@ button.plain.ask {
 .solo-title:has(button) { justify-content: flex-start; }
 .solo-title button { font-size: 22px; color: #57408a; }
 .panel .solo-title:has(button) h2 { font-size: 35px; }
-.study { gap: 7px; padding-bottom: 6px; }
-.study button { padding-inline: 8px; min-height: 54px; font-size: clamp(20px, 5.6vw, 25px); }
+.study { padding-bottom: 6px; }
+.study button { width: 100%; min-height: 54px; font-size: 31px; }
 @media (max-width: 440px) and (orientation: portrait) {
   .learn-links { flex-direction: column; gap: 11px; }
   .learn-links .learn { width: 100%; }
 }
 @media (max-width: 380px) {
   .solo-title:has(button) { flex-direction: column; gap: 0; }
-  .study button { font-size: 18px; }
-  .study .bean { width: 24px; }
 }
 @media (max-height: 620px) and (orientation: portrait) {
   .home:has(.learn) h1 { width: min(85vw, 48dvh); }
@@ -1876,8 +1877,16 @@ button.plain.ask {
 }
 
 /* The first scored Chill hand keeps all normal board positions. */
-header button.plain.companion { font-size: 19px; padding: 0; min-height: 38px; gap: 5px; color: var(--yellow); }
-.companion .bean, .bean-finish .bean { width: 34px; }
+.play header:has(> .companion) { top: max(min(1.8dvh, 8px), env(safe-area-inset-top)); }
+.companion {
+  font-size: 24px;
+  padding: 0 10px 4px 5px;
+  min-height: 46px;
+  gap: 6px;
+  white-space: nowrap;
+}
+.companion .bean { width: 38px; }
+.bean-finish .bean { width: 34px; }
 .bean-finish { display: flex; gap: 9px; align-items: center; justify-content: center; font-size: 21px; color: #57408a; }
 body:has(dialog[open] .bean-pause) header { visibility: hidden; }
 dialog:has(.bean-pause) { margin-top: max(8px, env(safe-area-inset-top)); }
@@ -1902,14 +1911,20 @@ dialog:has(.bean-pause)::backdrop { background: #15142c45; }
 @media (max-width: 540px) {
   /* With a rival across the table, tuck Bean beside their cards, not
      over their remaining-card badge. */
-  nav button.plain.companion { position: absolute; right: 0; top: 45px; width: 42px; }
+  nav .companion { position: absolute; right: 0; top: 48px; width: 48px; padding-inline: 0; }
   nav .companion span { display: none; }
   .bean-pause { font-size: 17px; }
   .bean-pause .bubble { padding: 5px 7px; }
   body:has(dialog[open] .bean-pause) .arena { top: calc(138px + env(safe-area-inset-top)); }
   body:has(dialog[open] .bean-pause) .rival.top { visibility: hidden; }
 }
-@media (max-width: 360px) {
-  header button.plain.companion { flex-direction: column; gap: 0; font-size: 16px; }
-  header .companion .bean { width: 28px; }
+@media (max-width: 374px) {
+  header:has(.companion) nav { gap: 5px; }
+  header:has(.companion) .mini { width: min(11.25vw, 42px); }
+  .companion { font-size: 21px; padding-inline: 3px 6px; gap: 3px; }
+  .companion .bean { width: 32px; }
+}
+@media (orientation: landscape) and (max-height: 540px) {
+  .companion { min-height: 36px; font-size: 22px; }
+  .companion .bean { width: 28px; }
 }

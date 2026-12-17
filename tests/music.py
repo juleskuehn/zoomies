@@ -11,6 +11,20 @@ def check(browser, url):
     page.set_default_timeout(4500)
     # Count only the tracker samples, not taps or the paper noise for card plays.
     page.add_init_script('''
+      window.cues = [];
+      const oscillator = AudioContext.prototype.createOscillator;
+      AudioContext.prototype.createOscillator = function () {
+        const osc = oscillator.call(this);
+        const pitch = osc.frequency;
+        for (const method of ['setValueAtTime', 'exponentialRampToValueAtTime']) {
+          const original = pitch[method].bind(pitch);
+          pitch[method] = (hz, time) => {
+            if (hz !== 490) cues.push([method, hz, time]); // Ignore button clicks.
+            return original(hz, time);
+          };
+        }
+        return osc;
+      };
       window.notes = 0; window.buffers = new Set();
       const connect = AudioNode.prototype.connect;
       AudioNode.prototype.connect = function (dest, ...args) {
@@ -73,10 +87,16 @@ def check(browser, url):
     silent()
     page.locator('.countdown').wait_for(state='detached')
     playing()
+    cues = page.evaluate('cues')
+    assert [hz for _, hz, _ in cues] == [659, 659, 659, 392, 1568, 392], cues
+    assert cues[-2][0] == cues[-1][0] == 'exponentialRampToValueAtTime'
+    assert .11 < cues[-2][2] - cues[-3][2] < .13
+    assert .37 < cues[-1][2] - cues[-2][2] < .39
     tap('pause')
     silent()
     tap('resume')
     playing()
+    assert page.evaluate('cues') == cues  # no new starting signal mid-race
     tap('sound')
     silent()
     tap('sound')

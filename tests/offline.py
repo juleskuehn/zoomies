@@ -71,15 +71,19 @@ with sync_playwright() as pw:
     assert offline.goto(url).from_service_worker
     expect(offline.locator('#offline')).to_be_visible()
     # Bean and both lessons are part of the cached app, not a live room.
-    for lesson in ('practice', 'guided'):
-        tap(offline, 'help')
-        offline.locator(f'dialog [data-op={lesson}]').tap()
-        expect(offline.locator('.bubble')).to_be_visible()
-        offline.wait_for_function("document.querySelector('.bean').naturalWidth > 0")
-        if lesson == 'guided':
-            expect(offline.locator('.rival')).to_have_count(2)
-        tap(offline, 'home')
-        assert not saved(offline)
+    tap(offline, 'help')
+    offline.get_by_role('button', name='Start tutorial').tap()
+    offline.wait_for_function("document.querySelector('.bean').naturalWidth > 0")
+    # Finish the practice hand to unlock the guided race without a connection.
+    for selector in ['[data-src="3"]', '.lane', '[data-src="3"]', '.lane',
+                     '[data-src="0"]', '[data-src="1"]', '.wood', '.wood',
+                     '.discard', '.lane', '[data-src="3"]', '.lane']:
+        offline.locator(selector).first.tap()
+    tap(offline, 'guided')
+    expect(offline.locator('.bubble')).to_be_visible()
+    expect(offline.locator('.rival')).to_have_count(2)
+    tap(offline, 'home')
+    assert not saved(offline)
     tap(offline, 'create')
     expect(offline.locator('#toast')).to_contain_text('Play solo')
     tap(offline, 'quick')

@@ -17,6 +17,8 @@ const main = document.querySelector('main'),
 let profile = JSON.parse(localStorage.profile || 'null') || {
   name: localStorage.suggestedName ||= suggestName(), avatar: dogs.Nora.avatar,
 }
+// Ignore the retired Race effects preference and use the board default.
+delete profile.effects
 let me,
   room,
   rooms = [],
@@ -247,7 +249,7 @@ function choices(label, op, list, active, disabled = false) {
 const mini = (op, key, title) => btn(op, icon(key), 'mini', title)
 function header() {
   const companion = screen === 'play' && withBean()
-    ? btn('askBean', coach + '<span>Ask Bean</span>', 'plain companion', 'Ask Bean') : ''
+    ? btn('askBean', coach + '<span>Ask Bean</span>', 'companion', 'Ask Bean') : ''
   bar.innerHTML =
     (screen === 'home'
       ? btn(
@@ -332,10 +334,12 @@ function openScreen(next, variant = false) {
       <div class="room-head" role="group" aria-label="Invite players">
         ${btn('invite', qr(), 'plain scan', 'Enlarge QR code')}
         <div class="links">
-          <div class="code-label">Game code</div>
-          ${btn('code', room.code + icon('copy'), 'plain code', 'Copy game code ' + room.code)}
           ${shareButton()}
+          ${btn('code', icon('copy') + room.code, 'plain code', 'Copy game code ' + room.code)}
         </div>
+        ${host ? `<label class="privacy">
+          <input type="checkbox" data-op="privacy" ${room.public ? 'checked' : ''}>List in “Open games”
+        </label>` : ''}
       </div>
       <div class="seats">${room.players.map((p) => {
         const greet = !p.bot && p.online && p.id !== me
@@ -348,9 +352,6 @@ function openScreen(next, variant = false) {
       <div class="settings">
         ${bots ? choices('Speed', 'level', levels, room.level, !host) : ''}
         ${choices('Rounds', 'rounds', roundOptions, roundOptions.indexOf(room.rounds), !host)}
-        ${host ? `<label class="privacy">
-          <input type="checkbox" data-op="privacy" ${room.public ? 'checked' : ''}>Show in Open games
-        </label>` : ''}
       </div>
       ${host ? btn('start', 'Start game', 'primary wide').replace('<button', canStart ? '<button' : '<button disabled') : `<div class="waiting">Waiting for ${esc(owner.name)} to start…</div>`}
     </section>`
@@ -358,7 +359,7 @@ function openScreen(next, variant = false) {
   if (screen === 'result') {
     if (!main.querySelector('.scoreboard') || main.dataset.receipt !== String(room.result.id)) {
       main.dataset.receipt = room.result.id
-      main.innerHTML = `<section class="panel results"><div class="scoreboard"></div>${beanFinish()}${roundReward(room, me)}<div class="result-actions"></div></section>`
+      main.innerHTML = `<section class="panel results"><div class="scoreboard"></div>${roundReward(room, me)}<div class="result-actions"></div></section>`
     }
     renderScores(main.querySelector('.scoreboard'), room, me, playerRow)
     // Don't replace a button under a finger when another guest signals Ready.
@@ -403,7 +404,7 @@ function resultActions() {
     if (room.rival != null) return btn('start', 'Rematch', 'primary wide') + btn('roster', 'Choose rival', 'plain wide')
     const exit = local ? btn('leaveNow', 'Main menu', 'plain wide') : btn('lobby', 'Game setup', 'plain wide')
     const tally = room.result.podium ? '<div class="waiting tally" role="status">Adding up scores…</div>' : ''
-    return tally + replay + exit
+    return tally + beanFinish() + replay + exit
   }
   const host = room.players.find((p) => p.id === room.owner)
   const ready = room.players.find((p) => p.id === me).ready
@@ -453,7 +454,7 @@ function help() {
   const learn = !room && screen !== 'practice' && screen !== 'guided'
   popup(`<div class="guide">
     <h2>How to play</h2>
-    ${learn ? `<div class="study">${btn('practice', coach + 'Practice hand', 'primary')}${btn('guided', 'Guided race')}</div>` : ''}
+    ${learn ? `<div class="study">${btn('practice', coach + 'Start tutorial', 'primary', 'Start tutorial')}</div>` : ''}
     <dl>
       <dt>Goal</dt><dd>Be the first to empty your Dogpile! Everyone plays at once.</dd>
       <dt>Shared piles</dt><dd>Start a pile in the middle with a 1. Anyone can build it up to 10, one number at a time, matching the color.</dd>
@@ -476,9 +477,8 @@ function edit(invitation) {
     <input name="nickname" aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">
     <div class="preferences">
       <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Highlight playable cards after 3 seconds</small></span></label>
-      <label><input name="effects" type="checkbox" ${profile.effects !== false ? 'checked' : ''}><span>Race effects<small>Show streaks, sparkles and rival badges</small></span></label>
       <label><input name="roundMusic" type="checkbox" ${profile.roundMusic !== false ? 'checked' : ''}><span>Round music<small>Speeds up as the Dogpiles shrink</small></span></label>
-      <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill Stacks<small>Move a Dogpile card into each empty spot</small></span></label>
+      <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill Stacks<small>Fill empty spots from the Dogpile</small></span></label>
     </div>
     <button class="primary wide">${invitation ? 'Join game' : 'Save'}</button></form>
     ${invitation ? '' : `<details class="install"><summary>Add to home screen</summary>
@@ -492,15 +492,16 @@ function qr() {
   return `<img class="qr" alt="Scan to join game ${room.code}" src="/invite/${room.code}.svg?secure=${secure}">`
 }
 function shareButton() {
-  return navigator.share ? btn('share', icon('share') + 'Share link') : btn('copy', icon('copy') + 'Copy link')
+  return btn('share', icon('share') + 'Share link')
 }
 function inviteFriends() {
   popup(`<h2>Scan to join</h2>${qr()}
     <div class="invite-code">${room.code}</div>
-    ${shareButton()}${navigator.share ? btn('copy', icon('copy') + 'Copy link', 'plain') : ''}`)
+    ${navigator.share ? shareButton() : ''}${btn('copy', icon('copy') + 'Copy link', navigator.share ? 'plain' : '')}`)
 }
 async function share() {
   const url = inviteLink()
+  if (!navigator.share) return copy(url, 'Link')
   try {
     await navigator.share({ title: 'Zoomies', text: 'Join my Zoomies game!', url })
   } catch (e) {
@@ -735,11 +736,11 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'edit') {
     const code = e.target.dataset.code
     if (code && !ready) return toast('Connecting… Try again shortly.')
-    const { nickname, hints, effects, autoFill, roundMusic } = e.target.elements
+    const { nickname, hints, autoFill, roundMusic } = e.target.elements
     // An invitation may replace a duplicate suggestion with a new one.
     if (code && value === nickname.defaultValue) localStorage.suggestedName = value
     else if (value !== localStorage.suggestedName) delete localStorage.suggestedName
-    profile = { avatar, name: value || profile.name, hints: hints.checked, effects: effects.checked, roundMusic: roundMusic.checked, autoFill: autoFill.checked }
+    profile = { avatar, name: value || profile.name, hints: hints.checked, roundMusic: roundMusic.checked, autoFill: autoFill.checked }
     localStorage.profile = JSON.stringify(profile)
     if (ready) send('profile', profile)
     dialog.close()

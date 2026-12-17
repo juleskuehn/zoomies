@@ -112,18 +112,31 @@ export function sound(name) {
     race: [880, 1109, 1319],
     miss: [370, 220],
     start: [392, 523],
+    beep: [659],
+    whistle: [392],
     copy: [790],
   }[name]
   notes.forEach((hz, i) => {
     const osc = ctx.createOscillator(),
       gain = ctx.createGain(),
       t = ctx.currentTime + i * (name === 'win' ? 0.1 : 0.05)
-    const length = name === 'click' ? 0.075 : 0.18
+    const length = name === 'click' ? 0.075 : name === 'whistle' ? 0.56 : 0.18
     osc.type = name === 'miss' ? 'triangle' : 'sine'
     osc.frequency.setValueAtTime(hz, t)
     if (name === 'miss') osc.frequency.exponentialRampToValueAtTime(88, t + 0.1)
     gain.gain.setValueAtTime(0.0001, t)
-    gain.gain.exponentialRampToValueAtTime(name === 'race' ? 0.065 : 0.085, t + 0.009)
+    if (name === 'whistle') {
+      // One breath: scoop up quickly, then slide back down before fading.
+      osc.frequency.exponentialRampToValueAtTime(1568, t + .12)
+      osc.frequency.exponentialRampToValueAtTime(392, t + .5)
+      gain.gain.linearRampToValueAtTime(.055, t + .025)
+      gain.gain.linearRampToValueAtTime(.035, t + .12)
+      gain.gain.linearRampToValueAtTime(.03, t + .49)
+    } else {
+      const volume = name === 'beep' ? .055 : name === 'race' ? .065 : .085
+      gain.gain.exponentialRampToValueAtTime(volume, t + .009)
+      if (name === 'beep') gain.gain.setValueAtTime(volume, t + .07)
+    }
     gain.gain.exponentialRampToValueAtTime(0.0001, t + length)
     osc.connect(gain).connect(ctx.destination)
     osc.start(t)

@@ -473,7 +473,7 @@ function edit(invitation) {
     btn('dog:' + id, dog(id) + name, avatar === id ? 'plain active' : 'plain', `${name} (${breed})`),
   ).join('')
   popup(`<h2>${title}</h2><form id="edit" data-code="${invitation?.code || ''}"><div class="dogs">${choices}</div>
-    <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">
+    <input name="nickname" aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">
     <div class="preferences">
       <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Highlight playable cards after 3 seconds</small></span></label>
       <label><input name="effects" type="checkbox" ${profile.effects !== false ? 'checked' : ''}><span>Race effects<small>Show streaks, sparkles and rival badges</small></span></label>
@@ -691,11 +691,19 @@ document.addEventListener('click', (e) => {
     case 'copy':
       copy(inviteLink(), 'Link')
       break
-    case 'dog':
+    case 'dog': {
+      const { nickname } = b.form.elements
+      const name = nickname.value.trim()
+      const suggested = b.form.dataset.code ? nickname.defaultValue : localStorage.suggestedName
+      const previous = portraits.find(dog => dog.avatar === avatar)
+      if (!name || name === suggested || name === previous?.name) {
+        nickname.value = portraits.find(dog => dog.avatar === +v).name
+      }
       avatar = +v
       dialog.querySelector('.active').classList.remove('active')
       b.classList.add('active')
       break
+    }
     case 'leave':
       leaveGame()
       break
@@ -727,7 +735,10 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'edit') {
     const code = e.target.dataset.code
     if (code && !ready) return toast('Connecting… Try again shortly.')
-    const { hints, effects, autoFill, roundMusic } = e.target.elements
+    const { nickname, hints, effects, autoFill, roundMusic } = e.target.elements
+    // An invitation may replace a duplicate suggestion with a new one.
+    if (code && value === nickname.defaultValue) localStorage.suggestedName = value
+    else if (value !== localStorage.suggestedName) delete localStorage.suggestedName
     profile = { avatar, name: value || profile.name, hints: hints.checked, effects: effects.checked, roundMusic: roundMusic.checked, autoFill: autoFill.checked }
     localStorage.profile = JSON.stringify(profile)
     if (ready) send('profile', profile)

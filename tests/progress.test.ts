@@ -18,6 +18,12 @@ test('XP counts cards, positive score and first out, never takes points away', (
   assert.equal(p.rounds, 2)
 })
 
+test('all nine friends host a quest every three days', () => {
+  const p = emptyProgress()
+  const hosts = [8, 9, 10].flatMap(day => goals(p, day).map(q => q.host))
+  assert.deepEqual(hosts.sort(), ['Daisy', 'Helen', 'Howie', 'Kylo', 'Maddox', 'Nora', 'Otis', 'Penny', 'Zepple'])
+})
+
 test('daily tricks accumulate, require real single-round streaks, pay once and reset at local midnight', () => {
   const p = emptyProgress()
   finishRound(p, deal, 0)
@@ -112,7 +118,7 @@ test('all 15 pairs can be beaten in one day, then replayed', () => {
 })
 
 test('old weekly best carries over to the correct pair without replacing newer results', () => {
-  const weekly = { week: 3011, best: 15, won: true } // Maple and Rusty
+  const weekly = { week: 3011, best: 15, won: true } // Penny and Daisy
   const p = restoreProgress({ xp: 70, weekly })
   assert.equal(p.xp, 70)
   assert.deepEqual(p.pairResults[0], { best: 15, won: true })

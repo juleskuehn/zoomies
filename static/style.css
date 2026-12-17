@@ -292,21 +292,6 @@ h1 img {
   width: 100%;
   height: auto;
 }
-h1 img + img {
-  position: absolute;
-  inset: 0;
-  animation: blink 4.8s steps(1) infinite;
-}
-@keyframes blink {
-  0%,
-  97.3%,
-  100% {
-    opacity: 0;
-  }
-  97.4% {
-    opacity: 1;
-  }
-}
 .menu {
   display: grid;
   width: min(77vw, 346px, 50dvh);
@@ -610,16 +595,19 @@ dialog .mini {
 .preferences small { display: block; font-size: clamp(16px, 4.6vw, 19px); color: #785638; }
 @media (max-height: 660px) {
   dialog .panel:has(#edit) { padding-block: 12px; gap: 9px; }
-  #edit .dogs img { width: min(15vw, 9dvh); }
 }
 .dogs {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
 }
-.dogs img {
-  width: min(17vw, 71px);
+.dogs button.plain {
+  width: calc(25% - 3px);
+  padding: 4px 0;
+  flex-direction: column;
+  gap: 1px;
+  font-size: clamp(18px, 5vw, 21px);
 }
+.dogs img { width: min(15vw, 7dvh, 60px); }
 /* Keep the objective in the first row, not just in the title. */
 dialog .panel:has(.guide) { width: min(94vw, 450px); }
 .guide { text-align: center; font-size: clamp(20px, 5.6vw, 23px); line-height: 1.06; }
@@ -1407,9 +1395,6 @@ body.play {
   * {
     animation: none !important;
   }
-  h1 img + img {
-    display: none;
-  }
 }
 
 /* The final round still celebrates its own winners before the Dog Bowl. */
@@ -1501,7 +1486,7 @@ body.play {
   top: calc(-100% * var(--breed));
   left: 0;
   width: 600%;
-  height: 600%;
+  height: auto; /* Intrinsic sheet ratio: six columns and one row per dog. */
   pointer-events: none;
   animation: curious 5.4s steps(1) var(--offset) infinite;
 }

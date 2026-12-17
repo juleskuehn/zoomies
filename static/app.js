@@ -1,3 +1,4 @@
+import { dogs, portraits } from './shared/dogs.js'
 import { RELAXED, roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
 import { button as btn, icon, dog, esc, sound, unlock, soundtrack } from './ui.js'
@@ -14,7 +15,7 @@ const main = document.querySelector('main'),
   dialog = document.querySelector('dialog')
 // Keep the suggestion across visits without skipping the first guest's profile prompt.
 let profile = JSON.parse(localStorage.profile || 'null') || {
-  name: localStorage.suggestedName ||= suggestName(), avatar: 0,
+  name: localStorage.suggestedName ||= suggestName(), avatar: dogs.Nora.avatar,
 }
 let me,
   room,
@@ -308,7 +309,10 @@ function openScreen(next, variant = false) {
   }
   if (screen === 'home')
     main.innerHTML = `<section class="welcome${changed ? ' slide-in' : ''}">
-      <h1 aria-label="Zoomies"><img alt="Zoomies" draggable="false" src="/static/art/logo.png"><img alt="" draggable="false" src="/static/art/logo-blink.png"></h1>
+      <h1 aria-label="Zoomies"><picture>
+        <source media="(prefers-reduced-motion: no-preference)" srcset="/static/art/logo-animated.png">
+        <img alt="Zoomies" draggable="false" src="/static/art/logo.png">
+      </picture></h1>
       <div class="menu">${btn('create', icon('plus') + 'Host a game', 'primary')}${btn('browse', icon('people') + 'Join a game')}${btn('quick', icon('paw') + 'Play solo', 'quick')}</div>
       ${newcomer() ? `<div class="learn-links">${btn('learn', coach + 'Learn to play', 'learn')}${leagueButton()}</div>` : leagueButton()}
     </section>`
@@ -465,7 +469,10 @@ function edit(invitation) {
   const player = invitation || profile
   avatar = player.avatar
   const title = invitation ? `Join ${esc(invitation.host)}’s game` : 'Settings'
-  popup(`<h2>${title}</h2><form id="edit" data-code="${invitation?.code || ''}"><div class="dogs">${[0, 1, 2, 3, 4, 5].map((n) => btn('dog:' + n, dog(n), 'plain ' + (avatar === n ? 'active' : ''), ['Shiba Inu', 'Great Dane', 'German Shepherd', 'Nora (Samoyed)', 'King Charles Spaniel', 'Bloodhound'][n])).join('')}</div>
+  const choices = portraits.map(({ name, breed, avatar: id }) =>
+    btn('dog:' + id, dog(id) + name, avatar === id ? 'plain active' : 'plain', `${name} (${breed})`),
+  ).join('')
+  popup(`<h2>${title}</h2><form id="edit" data-code="${invitation?.code || ''}"><div class="dogs">${choices}</div>
     <input aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">
     <div class="preferences">
       <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Highlight playable cards after 3 seconds</small></span></label>

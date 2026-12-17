@@ -24,7 +24,7 @@ with game_server() as url, sync_playwright() as pw:
     host.goto(url)
     host.wait_for_function('sessionStorage.token')
     expect(host.locator('.menu button')).to_have_text(['Host a game', 'Join a game', 'Play solo'])
-    bots = {'Pip', 'Mocha', 'Scout', 'Nora', 'Maple', 'Rusty'}
+    bots = {'Nora', 'Otis', 'Penny', 'Helen', 'Howie', 'Daisy', 'Kylo', 'Maddox', 'Zepple', 'Yuki', 'Hank', 'Sunny'}
     name = host.locator('.profile span').inner_text()
     assert name and name not in bots
     host.reload()
@@ -51,11 +51,17 @@ with game_server() as url, sync_playwright() as pw:
     expect(guest.locator('dialog h2')).to_have_text(f'Join {name}’s game')
     assert guest.locator('#edit input[required]').input_value() not in bots | {name}
     expect(guest.locator('#edit input[required]')).not_to_have_value('')
-    expect(guest.locator('[data-op="dog:0"]')).not_to_have_class('plain active')
+    expect(guest.locator('[data-op="dog:3"]')).not_to_have_class('plain active')
     expect(host.locator('.player')).to_have_count(1)
+    expect(guest.locator('.dogs button')).to_have_count(12)
+    expect(guest.locator('.dogs button').nth(5)).to_have_text('Daisy')
+    expect(guest.locator('.dogs button').nth(6)).to_have_text('Kylo')
+    expect(guest.locator('.dogs button').nth(7)).to_have_text('Maddox')
+    tap(guest, 'dog:11')
     guest.locator('#edit input[required]').fill('Muffin')
     guest.locator('#edit button.primary').tap()
     expect(host.locator('.player')).to_have_count(2)
+    expect(host.locator('.player').filter(has_text='Muffin').locator('.dog')).to_have_attribute('src', '/static/art/dog11.png')
     expect(guest.locator('.my-name')).to_have_text('Muffin')
     expect(guest.locator('.privacy')).to_have_count(0)
     host.emulate_media(reduced_motion='reduce')

@@ -103,15 +103,17 @@ dialog .panel:has(.park-page) {
 .park-page .rank-card h3 span { color: var(--yellow); }
 .trick {
   display: grid;
-  grid-template-columns: 1em 1fr auto;
+  grid-template-columns: 2.5em 1fr auto;
   align-items: center;
-  gap: 10px;
-  padding-block: 7px;
+  gap: 9px;
+  padding-block: 6px;
 }
-.trick .icon { color: #72549d; }
+.quest-host { display: grid; justify-items: center; font-size: .91em; color: #684393; }
+.quest-host .dog { width: 2.15em; }
+.trick .icon { margin-right: .24em; }
 .trick .xp-track { background: #ead6af; }
 .trick .xp-track > span { background: #9968cb; }
-.trick.done, .trick.done .icon { color: #17643e; }
+.trick.done, .trick.done .quest-host { color: #17643e; }
 .trick.done .xp-track > span { background: #49aa65; }
 .park-stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
 .park-stats span { text-align: center; font-size: .91em; border-radius: 6px; background: #fae9bd; padding: 6px 0; }
@@ -284,7 +286,7 @@ button.plain.tricks-link { min-height: 44px; font-size: 1em; color: #502fa0; bac
   .park-page { grid-template-columns: 1fr 1.16fr; gap: 22px; }
   .park-progress { grid-template-columns: 1.16fr 1fr; }
   .park-stats { grid-template-columns: 1fr 1fr; }
-  .trick { padding-block: 10px; }
+  .trick { padding-block: 5px; }
   .park-roster .park-column { position: sticky; top: 0; }
   .park-progress .skill { padding-block: 3px; }
   .park-progress .skill span { width: 1.6em; }
@@ -297,6 +299,7 @@ button.plain.tricks-link { min-height: 44px; font-size: 1em; color: #502fa0; bac
   .park-head h2 { font-size: 30px; }
   .park-nav button { font-size: 20px; }
   .park-page { gap: 16px; font-size: 18px; }
+  .trick { padding-block: 3px; }
   .rank-card { padding: 8px; gap: 8px; }
   .park-column { gap: 10px; }
   .pair-card { padding: 7px; }

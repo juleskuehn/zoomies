@@ -1,3 +1,4 @@
+import { portraits } from './dogs.js'
 import { rivals, pace, priority, pairs } from './rivals.js'
 import { Hand, DUEL_STACKS, STACKS, emptyLanes, isDestination, isSource, nearestFree, rank, targets } from './engine.js'
 
@@ -37,7 +38,7 @@ export function suggestName(players: Player[] = []) {
 }
 export function profile(msg: Command) {
   const name = typeof msg.name === 'string' ? [...msg.name.trim()].slice(0, 12).join('') : ''
-  return { name: name || suggestName(), avatar: inRange(msg.avatar, 0, 5) ? msg.avatar : 0 }
+  return { name: name || suggestName(), avatar: inRange(msg.avatar, 0, portraits.length - 1) ? msg.avatar : 0 }
 }
 
 type Reach = { src: number; card: number; started: number; dst: number | null }
@@ -247,15 +248,14 @@ export class Room {
     return items[Math.floor(this.random() * items.length)]
   }
 
-  private availableAvatar() {
-    return this.pick([0, 1, 2, 3, 4, 5].filter((i) => !this.players.some((p) => p.avatar === i)))
+  private availableDog() {
+    return this.pick(portraits.filter(({ avatar }) => !this.players.some((p) => p.avatar === avatar)))
   }
 
   addBot(notify = true) {
     if (this.players.length >= 4) return
-    const names = ['Pip', 'Mocha', 'Scout', 'Nora', 'Maple', 'Rusty']
-    const avatar = this.availableAvatar()
-    this.add(new Player(names[avatar], avatar, true), notify)
+    const { name, avatar } = this.availableDog()
+    this.add(new Player(name, avatar, true), notify)
   }
 
   private canJoin(p: Player) {
@@ -268,7 +268,7 @@ export class Room {
     // A first visit doesn't reserve a seat. Check availability again on Join.
     if (this.canJoin(p)) {
       const name = this.players.some((q) => q.name === p.name) ? suggestName(this.players) : p.name
-      p.send({ invitation: { code: this.code, host: this.owner.name, name, avatar: this.availableAvatar() } })
+      p.send({ invitation: { code: this.code, host: this.owner.name, name, avatar: this.availableDog().avatar } })
     }
   }
 

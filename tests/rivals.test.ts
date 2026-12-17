@@ -25,7 +25,7 @@ test('each unlock offers a progressively faster, private one-round duel with a r
   }
 })
 
-test('Maple opens, Rusty fetches, Mocha goes out, Pip and Scout sprint, Nora sees the setup', () => {
+test('Penny opens, Daisy fetches, Otis goes out, Kylo and Howie sprint, Nora sees the setup', () => {
   const hand = new Hand([5], [[0], [12], [13]], [], [8])
   const moves: [number, number][] = [[3, 3], [0, 4], [4, 5], [1, 6]]
   assert.equal(priority(0, hand, moves)?.[0], 0)

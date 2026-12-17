@@ -14,7 +14,7 @@ A living backlog for future sessions. **Build one experiment per commit.** Move 
 
 Everything in the [playtest log](#playtest-log) is implemented, **not** validated with players. Don't introduce the features first. Let one player start fresh and put the other on a profile with 50+ XP. Use landscape and the same reachable host on both phones (not `localhost`).
 
-1. **A solo round, then Maple.** When did they notice someone was about to go out? Compare one rematch with Round music off. If they miss card cues, reduce the lead before adding more flourishes.
+1. **A solo round, then Penny.** When did they notice someone was about to go out? Compare one rematch with Round music off. If they miss card cues, reduce the lead before adding more flourishes.
 2. **An untimed Stack puzzle, then another duel.** Did they go out using a Stack? If the lesson worked but they couldn't find it unprompted, link to it from the first duel result rather than adding more tutorial text.
 3. **A three-hand Dog Bowl.** Invite the other phone. Watch how they pass the time in the lobby. Between hands ask who is winning, by how much and why. If both players ask for a replay of the finish, prioritize the short replay below.
 4. **Send a Dash and put one phone away.** Can the recipient play and send back a faster time without live coaching? Check that both devices agree on the winner. Try yesterday's link as well.
@@ -38,7 +38,7 @@ Everything in the [playtest log](#playtest-log) is implemented, **not** validate
 
 ## Feedback loop
 
-Let a new player pick their own route from the home screen, a few Maple rematches, a full online Bowl and a shared Dash on two devices. Ask what they noticed without pointing it out first. Record confusion and repeat plays here, not personal data. Before release run `npm test`, the relevant Playwright scripts in the README and a cached solo launch. Bump the shell on client changes.
+Let a new player pick their own route from the home screen, a few Penny rematches, a full online Bowl and a shared Dash on two devices. Ask what they noticed without pointing it out first. Record confusion and repeat plays here, not personal data. Before release run `npm test`, the relevant Playwright scripts in the README and a cached solo launch. Bump the shell on client changes.
 
 ## Playtest log
 
@@ -73,7 +73,7 @@ When a friend joins, tap the paw by their name. A greeting travels between the d
 
 ### Stack puzzles — ready for beginners
 
-From Park League → Progress, choose **Stack puzzles**. No clock, center or XP. Learn to go out by stacking, then by refilling, then by choosing the right order on five Stacks. The last puzzle deliberately lets you make a legal move that leaves you stuck. Is Undo enough to see why the 8 should move before the 7? Try auto-fill both ways, then a real race against Maple. Watch whether the lesson transfers without more explanation.
+From Park League → Progress, choose **Stack puzzles**. No clock, center or XP. Learn to go out by stacking, then by refilling, then by choosing the right order on five Stacks. The last puzzle deliberately lets you make a legal move that leaves you stuck. Is Undo enough to see why the 8 should move before the 7? Try auto-fill both ways, then a real race against Penny. Watch whether the lesson transfers without more explanation.
 
 ### Pair races — play at your own pace
 

@@ -1,3 +1,4 @@
+import { dogs } from './shared/dogs.js'
 import { emptyProgress, finishRound, goals, daily, standing, today, restoreProgress, nextPair, trickXP, patches, tiers } from './shared/progress.js'
 import { dashLink } from './dash.js'
 import { rivals, pairs } from './shared/rivals.js'
@@ -187,12 +188,13 @@ function todayPage(p, rank, room, me, day) {
   const item = p.recent.find(r => r.id === room?.result?.id)
   const quests = goals(p, day)
   const done = quests.every(q => q.count === q.goal)
-  const rows = quests.map(({ text, icon: shape, count, goal }, i) => {
+  const rows = quests.map(({ text, host, count, goal }, i) => {
     const from = item?.day === day && item.after[i] === count ? item.before[i] : count
     const complete = count === goal
     const counter = complete && from < goal ? `+${trickXP} XP` : `${count}/${goal}`
-    return `<div class="trick${complete ? ' done' : ''}">${icon(complete ? 'check' : shape)}
-      <span>${text}${bar(count / goal * 100, from / goal * 100)}</span><span>${counter}</span></div>`
+    return `<div class="trick${complete ? ' done' : ''}">
+      <span class="quest-host">${dog(dogs[host].avatar)}${host}</span>
+      <span>${text}${bar(count / goal * 100, from / goal * 100)}</span><span>${complete ? icon('check') : ''}${counter}</span></div>`
   }).join('')
   return `<div class="park-column">
       <div class="rank-card">${badge(rank.level)}<div>

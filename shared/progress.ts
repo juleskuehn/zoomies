@@ -1,3 +1,4 @@
+import type { dogs } from './dogs.js'
 import { legacyPair, pairs } from './rivals.js'
 
 // Local, non-competitive progress. No XP ever enters a Room or affects a deal.
@@ -36,22 +37,31 @@ export const today = (date = new Date()) =>
 export const trickXP = 15
 const tricks = [
   [
-    { key: 'cards', text: 'Play 25 cards in the center', goal: 25, icon: 'paw' },
-    { key: 'openings', text: 'Start 4 center piles', goal: 4, icon: 'plus' },
-    { key: 'fetch', text: 'Play 8 Fetch cards in the center', goal: 8, icon: 'turn' },
+    { key: 'cards', text: 'Play 25 cards in the center', goal: 25 },
+    { key: 'openings', text: 'Start 4 center piles', goal: 4 },
+    { key: 'fetch', text: 'Play 8 Fetch cards in the center', goal: 8 },
   ],
   [
-    { key: 'bestRun', text: 'Get a 3-card streak', goal: 3, icon: 'bolt' },
-    { key: 'score', text: 'Score 10 points in one round', goal: 10, icon: 'bone' },
-    { key: 'cards', text: 'Play 15 cards in one round', goal: 15, icon: 'bolt' },
+    { key: 'bestRun', text: 'Get a 3-card streak', goal: 3 },
+    { key: 'score', text: 'Score 10 points in one round', goal: 10 },
+    { key: 'cards', text: 'Play 15 cards in one round', goal: 15 },
   ],
   [
-    { key: 'first', text: 'Empty your Dogpile first', goal: 1, icon: 'crown' },
-    { key: 'tens', text: 'Play two 10s', goal: 2, icon: 'lock' },
+    { key: 'first', text: 'Empty your Dogpile first', goal: 1 },
+    { key: 'tens', text: 'Play two 10s', goal: 2 },
   ],
 ] as const
+// Rotate the nine friends independently of the eight goals and saved counts.
+const questHosts = [
+  ['Helen', 'Kylo', 'Otis'],
+  ['Penny', 'Maddox', 'Nora'],
+  ['Daisy', 'Howie', 'Zepple'],
+] as const satisfies readonly (readonly (keyof typeof dogs)[])[]
+
 export function daily(day: number) {
-  return [tricks[0][day % 3], tricks[1][Math.floor(day / 3) % 3], tricks[2][day % 2]]
+  const hosts = questHosts[day % questHosts.length]
+  const goals = [tricks[0][day % 3], tricks[1][Math.floor(day / 3) % 3], tricks[2][day % 2]]
+  return goals.map((goal, i) => ({ ...goal, host: hosts[i] }))
 }
 
 type Receipt = {

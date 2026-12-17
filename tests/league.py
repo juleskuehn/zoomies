@@ -28,7 +28,7 @@ def race(browser, url, width, height):
     page.goto(url)
     tap(page, 'league')
     expect(page.locator('.trick')).to_have_count(3)
-    expect(page.locator('.next-race')).to_contain_text('Race Maple')
+    expect(page.locator('.next-race')).to_contain_text('Race Penny')
     # WebKit rounds the viewport intersection to fractional pixels.
     expect(page.locator('.dash-link')).to_be_in_viewport(ratio=.99)
     expect(page.locator('.skill')).to_have_count(0)
@@ -38,7 +38,7 @@ def race(browser, url, width, height):
     expect(page.locator('.roster-row.locked')).to_have_count(5)
     expect(page.locator('.roster .roster-row button')).to_have_count(1)
     tap(page, 'race:0')
-    expect(page.locator('.rival-tag')).to_contain_text('Maple')
+    expect(page.locator('.rival-tag')).to_contain_text('Penny')
     expect(page.locator(".stacks .slot")).to_have_count(5)
     tap(page, 'pause')
     # Keep this test hand short; set the winner one play from going out and
@@ -57,13 +57,13 @@ def race(browser, url, width, height):
     }''')
     page.reload()
     tap(page, 'resume')
-    expect(page.locator('.rival-tag')).to_contain_text('Maple')
+    expect(page.locator('.rival-tag')).to_contain_text('Penny')
     expect(page.locator(".stacks .slot")).to_have_count(5)
     page.locator('.reserve').tap()
     page.locator('.lane').first.tap()
-    expect(page.locator('.park-reward')).to_contain_text('Maple medal!')
+    expect(page.locator('.park-reward')).to_contain_text('Penny medal!')
     tap(page, 'league')
-    expect(page.locator('.park-report')).to_contain_text('Rusty unlocked!')
+    expect(page.locator('.park-report')).to_contain_text('Daisy unlocked!')
     expect(page.locator('.park-report')).to_contain_text('Bronze Starter patch!')
     tap(page, 'progress')
     expect(page.locator('.trick')).to_have_count(0)
@@ -77,14 +77,14 @@ def race(browser, url, width, height):
     expect(page.locator('.roster-row .crown')).to_have_count(1)
     tap(page, 'close')
     tap(page, 'start')
-    expect(page.locator('.rival-tag')).to_contain_text('Maple')
+    expect(page.locator('.rival-tag')).to_contain_text('Penny')
     expect(page.locator(".stacks .slot")).to_have_count(5)
     tap(page, 'leave')
     tap(page, 'leaveNow')
     tap(page, 'league')
-    expect(page.locator('.next-race')).to_contain_text('Race Rusty')
+    expect(page.locator('.next-race')).to_contain_text('Race Daisy')
     page.locator('.next-race').tap()
-    expect(page.locator('.rival-tag')).to_contain_text('Rusty')
+    expect(page.locator('.rival-tag')).to_contain_text('Daisy')
     tap(page, 'leave')
     tap(page, 'leaveNow')
     page.set_viewport_size({'width': height, 'height': width})
@@ -95,11 +95,11 @@ def race(browser, url, width, height):
     tap(page, 'roster')
     card = page.locator('.pair-card')
     expect(card).to_contain_text('0/15 won')
-    expect(card).to_contain_text('Maple & Rusty')
+    expect(card).to_contain_text('Penny & Daisy')
     tap(page, 'browsePair:-1')
-    expect(card).to_contain_text('Scout & Nora')
+    expect(card).to_contain_text('Howie & Nora')
     tap(page, 'browsePair:1')
-    expect(card).to_contain_text('Maple & Rusty')
+    expect(card).to_contain_text('Penny & Daisy')
     check_pair_alignment(card)
     expect(card.locator('.quick')).to_be_in_viewport(ratio=.99)
     assert page.locator('.park-page').evaluate('el => el.scrollWidth <= el.clientWidth')
@@ -129,15 +129,15 @@ def race(browser, url, width, height):
     tap(page, 'close')
     tap(page, 'pair:1')
     expect(page.locator('.rival-tag')).to_have_count(2)
-    expect(page.locator('.rival-tag').nth(0)).to_contain_text('Maple')
-    expect(page.locator('.rival-tag').nth(1)).to_contain_text('Mocha')
+    expect(page.locator('.rival-tag').nth(0)).to_contain_text('Penny')
+    expect(page.locator('.rival-tag').nth(1)).to_contain_text('Otis')
     # A game paused before the removal of Weekly Double should resume as
     # the same pair, including the bots' individual identities and speeds.
     tap(page, 'pause')
     page.evaluate('''() => {
       const r = JSON.parse(sessionStorage['zoomies.quick.v1'])
       delete r.pair
-      r.week = 3004 // Maple and Mocha in the old rotation
+      r.week = 3004 // Penny and Otis in the old rotation
       r.players[1].hand.reserve = [0]
       r.players[1].plan = null
       r.players[1].due = r.pausedAt
@@ -148,11 +148,11 @@ def race(browser, url, width, height):
     page.reload()
     tap(page, 'resume')
     assert page.evaluate("JSON.parse(sessionStorage['zoomies.quick.v1']).pair") == 1
-    expect(page.locator('.finish')).to_contain_text('Maple finished first!')
+    expect(page.locator('.finish')).to_contain_text('Penny finished first!')
     expect(page.locator('.result-actions .primary')).to_have_text('Rematch')
     tap(page, 'pair:2')
-    expect(page.locator('.rival-tag').nth(0)).to_contain_text('Rusty')
-    expect(page.locator('.rival-tag').nth(1)).to_contain_text('Mocha')
+    expect(page.locator('.rival-tag').nth(0)).to_contain_text('Daisy')
+    expect(page.locator('.rival-tag').nth(1)).to_contain_text('Otis')
     assert not errors, errors
     page.close()
 

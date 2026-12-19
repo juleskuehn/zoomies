@@ -90,6 +90,9 @@ def play(url):
             if n == 5:
                 expect(b.locator(".podium .my-name")).to_have_text("Marshmallow")
                 for p in (a, b):
+                    expect(p.locator('.podium .seat-tag.bot')).to_have_count(2)
+                    expect(p.locator(".podium .seat-dog .dog").first).to_be_visible()
+                    expect(p.locator('.podium .seat-tag.you')).to_have_count(1)
                     expect(p.locator(".rank-1 .podium-name")).to_have_text(
                         "Marshmallow"
                     )

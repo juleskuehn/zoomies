@@ -57,6 +57,29 @@ button.plain.park-reward {
   @keyframes fill-xp { from { transform: scaleX(var(--from)); } }
   @keyframes patch-drop { from { transform: translateY(-12px) rotate(-20deg); opacity: 0; } 75% { transform: translateY(3px); } }
 }
+/* Keep the scores and the next race together on short phones. Dog Bowl
+   tallies and multiplayer Ready controls keep their single-column layout. */
+@media (orientation: landscape) and (min-width: 540px) and (max-height: 540px) {
+  .result:has(.league-result) header { top: max(8px, env(safe-area-inset-top)); }
+  .result:has(.league-result) .mini { width: 44px; height: 44px; }
+  .result main:has(.league-result) { padding-block: 62px 16px; }
+  .league-result {
+    width: min(94vw, 704px);
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    grid-template-rows: auto auto;
+  }
+  .league-result .scoreboard { grid-row: span 2; align-self: center; gap: 4px; }
+  .league-result button.park-reward { align-self: end; font-size: 19px; }
+  .league-result .result-actions { align-self: start; }
+  .league-result .player { gap: 5px; font-size: 22px; }
+  .league-result .finish { font-size: 19px; }
+  .league-result .finish h2 { font-size: 32px; }
+  .league-result .seats { gap: 3px; }
+}
+@media (orientation: landscape) and (max-height: 345px) {
+  .league-result .score-label { display: none; }
+}
+
 dialog .panel:has(.park-page) {
   width: min(94vw, 434px);
   max-height: calc(96dvh - 14px);
@@ -123,18 +146,9 @@ dialog .panel:has(.park-page) {
 .xp-help summary { cursor: pointer; color: #57408a; }
 .xp-help p { margin-top: 8px; }
 .park-report { color: #11573d; font-size: .96em; }
-.next-race {
-  --fill: #a0f4ca;
-  --shade: #49c695;
-  justify-content: flex-start;
-  gap: 10px;
-  font-size: 1.2em;
-  text-align: left;
-  padding: 6px 10px 10px;
-}
-.next-race .dog { width: 1.68em; }
-.next-race .back { rotate: 180deg; margin-left: auto; }
-.pair-card { background: #dcf4e8; border-radius: 8px; padding: 10px; }
+.pair-unlock { color: #175347; }
+.pair-unlock .icon { width: .8em; vertical-align: middle; }
+.pair-card, .pair-unlock { background: #dcf4e8; border-radius: 8px; padding: 10px; }
 .pair-controls {
   display: grid;
   grid-template-columns: 44px minmax(0, 1fr) 44px;
@@ -175,7 +189,7 @@ dialog .panel:has(.park-page) {
   box-shadow: 0 2px var(--ink), inset 0 3px #ffffff60, inset 0 -4px var(--shade);
 }
 
-/* Daily Dash borrows board inputs but only needs four center piles. */
+/* Daily Dash shows four center piles, or eight from Trail scout. */
 button.plain.dash-link {
   display: flex;
   min-height: 44px;
@@ -184,7 +198,7 @@ button.plain.dash-link {
   font-size: 1.1em;
   padding: 6px 12px;
 }
-.dash-link small { margin-left: auto; }
+.dash-link small { margin-left: auto; text-align: right; }
 .dash-link .back { rotate: 180deg; width: .68em; }
 .dash-link .bolt { color: #b15416; }
 body.play.dash { --cw: min(25vw, 15dvh, 112px); }
@@ -202,17 +216,6 @@ body.play.dash.hard { --cw: min(17vw, 14dvh, 105px); }
 .dash.hard .lanes { grid-template-columns: repeat(4, 1fr); }
 .dash.hard .lane { --pw: min(22cqw, 32cqh, 130px); }
 .dash.hard .lane:nth-child(n+5):nth-child(-n+8) { display: flex; }
-.dash-modes { background: var(--ink); border-radius: 8px; padding: 2px; }
-.dash-modes button {
-  font-size: clamp(18px, 5.6vw, 23px);
-  color: var(--paper);
-  aspect-ratio: auto;
-  padding: 0 .42em;
-  border-radius: 6px;
-  min-height: 34px;
-}
-.dash-modes button:disabled { opacity: 1; color: var(--ink); background: var(--yellow); }
-
 .dash-hud {
   position: absolute;
   top: calc(68px + env(safe-area-inset-top));

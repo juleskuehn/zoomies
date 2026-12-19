@@ -250,7 +250,10 @@ export class Room {
   }
 
   private availableDog() {
-    return this.pick(portraits.filter(({ avatar }) => !this.players.some((p) => p.avatar === avatar)))
+    // Saved nicknames can still match a character even with a different portrait.
+    return this.pick(portraits.filter(({ avatar, name }) => !this.players.some((p) =>
+      p.avatar === avatar || p.name.toLowerCase() === name.toLowerCase(),
+    )))
   }
 
   addBot(notify = true) {

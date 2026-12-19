@@ -1,6 +1,6 @@
 import { dogs } from './shared/dogs.js'
-import { emptyProgress, finishRound, goals, daily, standing, today, restoreProgress, nextPair, trickXP, patches, tiers } from './shared/progress.js'
-import { dashLink } from './dash.js'
+import { ranks, emptyProgress, finishRound, goals, daily, standing, today, restoreProgress, nextPair, trickXP, patches, tiers } from './shared/progress.js'
+import { dashLink, dailyHard } from './dash.js'
 import { rivals, pairs } from './shared/rivals.js'
 import { button, icon, dog, esc } from './ui.js'
 
@@ -23,6 +23,10 @@ export function newcomer() {
 
 const badge = (level) => `<span class="patch" aria-label="Level ${level}">${level}</span>`
 const bar = (percent, from = percent) => `<span class="xp-track"><span style="width:${percent}%;--from:${percent ? from / percent : 1}"></span></span>`
+export function startDash() {
+  return dailyHard(today(), standing(load().xp).level, true)
+}
+
 export function leagueButton() {
   const p = load(), rank = standing(p.xp)
   return button('league', `${badge(rank.level)}<span>Park League${bar(rank.percent)}</span>
@@ -136,20 +140,13 @@ function rosterPage(p, level, room) {
   }).join('')
   const full = p.medals.length === rivals.length
   return `<div class="park-column">
+      ${level >= 2 ? pairCard(p, room?.pair ?? nextPair(p), room) : ''}
       <section class="roster"><h3>Duels <span>${p.medals.length}/${rivals.length} medals</span></h3>
         <p>${full ? 'You beat every rival!' : 'Empty your Dogpile first to win a medal.'}</p></section>
-      ${level >= 2 ? pairCard(p, room?.pair ?? nextPair(p), room) : ''}
+      ${level < 2 ? `<p class="pair-unlock">${icon('lock')} Pair races at ${ranks[1].xp} XP · ${ranks[1].xp - p.xp} to go</p>` : ''}
       ${canStart(room) ? '' : '<p class="park-note">Start a race from the main menu.</p>'}
     </div>
     <section class="roster">${rows}</section>`
-}
-
-function suggestedRace(p, level) {
-  // Only recommend already unlocked dogs. After a sweep, offer a rematch.
-  const missing = rivals.findIndex((_, i) => i < level && !p.medals.includes(i))
-  const index = missing === -1 ? level - 1 : missing
-  const { avatar, name } = rivals[index]
-  return button(`race:${index}`, `${dog(avatar)}Race ${name}${icon('back')}`, 'next-race')
 }
 
 function patchShelf(skills, total) {
@@ -202,14 +199,15 @@ function todayPage(p, rank, room, me, day) {
         ${rank.next ? `${rank.next.xp - p.xp} XP to unlock ${rivals[rank.level].name}` : 'All rivals unlocked'}</div>
       </div>
       ${report(item, room, me)}
-      ${!room ? suggestedRace(p, rank.level) + dashLink() : ''}
+      ${!room ? dashLink(day, rank.level) : ''}
     </div>
     <section class="quests"><h3>Daily quests <span>${done ? 'All done!' : `+${trickXP} XP each`}</span></h3>${rows}</section>`
 }
 
 export function leaguePage(room, me, page) {
   const p = load(), rank = standing(p.xp), day = today()
-  const tabs = [['league', 'Today'], ['roster', 'Rivals'], ['progress', 'Progress']]
+  if (page === 'league') page = room ? 'today' : 'roster'
+  const tabs = [['roster', 'Rivals'], ['today', 'Today'], ['progress', 'Progress']]
   const content = page === 'roster' ? rosterPage(p, rank.level, room) :
     page === 'progress' ? progressPage(p, room) : todayPage(p, rank, room, me, day)
   return `<div class="park-head"><h2>Park League</h2>

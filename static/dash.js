@@ -1,7 +1,7 @@
 import { Board } from './board.js'
 import { button, icon, sound } from './ui.js'
 import { today } from './shared/progress.js'
-import { dashDeal, challengeHash, parseChallenge, dashTime, dashSeconds as seconds } from './shared/dash.js'
+import { dashDeal, dashTime, dashSeconds as seconds } from './shared/dash.js'
 import { RUN_MS } from './shared/game.js'
 
 const key = hard => hard ? 'zoomies.dash.hard.v1' : 'zoomies.dash.v1'
@@ -11,12 +11,29 @@ function best(day, hard) {
     if (save?.rules === 2 && save.day === day && save.splits?.length === 12 && save.splits.every(Number.isFinite)) return save.splits
   } catch { /* An unreadable time isn't a reason to block the dash. */ }
 }
-export function dashLink() {
-  const normal = best(today(), false), hard = best(today(), true)
-  const splits = normal || hard
-  const label = normal ? 'Best: ' : 'Hard: '
-
-  return button('dash', `${icon('bolt')} Daily Dash <small>${splits ? label + seconds(splits.at(-1)) : '12 cards'}</small>${icon('back')}`, 'plain dash-link')
+// Freeze the layout on first entry, not while browsing Today. Leveling up
+// later in the day must not change the deal or hide a personal best.
+const layoutKey = 'zoomies.dash.layout'
+const goal = hard => hard ? 11000 : 10000
+export function dailyHard(day, level, lock = false) {
+  const hard = level >= 3
+  try {
+    const saved = JSON.parse(localStorage.getItem(layoutKey))
+    if (saved?.day === day && typeof saved.hard === 'boolean') return saved.hard
+  } catch { /* Replace an unreadable layout on entry. */ }
+  if (lock) {
+    try { localStorage.setItem(layoutKey, JSON.stringify({ day, hard })) }
+    catch { /* The deal still works without storage. */ }
+  }
+  return hard
+}
+export function dashLink(day, level) {
+  const hard = dailyHard(day, level), splits = best(day, hard)
+  const target = goal(hard)
+  const beaten = splits && dashTime(splits.at(-1)) < target
+  const status = beaten ? `${icon('check')} Goal beaten` : `Beat ${seconds(target)}`
+  const label = splits ? `${status}<br>Best: ${seconds(splits.at(-1))}` : status
+  return button('dash', `${icon('bolt')} Daily Dash <small>${label}</small>${icon('back')}`, 'plain dash-link')
 }
 
 // Isolated time trial: no server, XP, score or regular solo save. Compare
@@ -28,16 +45,10 @@ export function dash(main, profile, finish, hard, friend) {
   const board = new Board(main, play, 'dash', { ...profile, centerOnly: true, count: hand.count })
   const hud = document.createElement('div')
   hud.className = 'dash-hud'
-  const modes = ['Normal', 'Hard'].map((name, i) => {
-    const selected = Boolean(i) === hard
-    return `<button data-op="dash:${name.toLowerCase()}" aria-pressed="${selected}" ${selected ? 'disabled' : ''}>${name}</button>`
-  }).join('')
-  const target = friend ? `Beat ${seconds(ghost.at(-1))} · First move starts the clock` :
-    ghost ? 'Best: ' + seconds(ghost.at(-1)) : 'Same color, one higher. Go when ready!'
-  const label = hard ? 'Hard' : 'Normal'
-  hud.innerHTML = `<div><div class="dash-modes" role="group" aria-label="Difficulty">${friend ? `<b>Friend · ${label}</b>` : modes}</div><span>0 / 12</span><time>0.00s</time></div>
-    <small>${target}</small>`
-  if (friend) hud.querySelector('.dash-modes').className = 'friend'
+  const target = friend ? dashTime(ghost.at(-1)) : goal(hard)
+  const hint = ghost && !friend ? 'Best: ' + seconds(ghost.at(-1)) : 'Same color, one higher. Go when ready!'
+  hud.innerHTML = `<div><b>Beat ${seconds(target)}</b><span>0 / 12</span><time>0.00s</time></div>
+    <small>${hint}</small>`
   main.querySelector('.table').append(hud)
   const clock = hud.querySelector('time'), note = hud.querySelector('small')
   const splits = []
@@ -50,14 +61,8 @@ export function dash(main, profile, finish, hard, friend) {
     if (dst < hand.count || !hand.move(src, dst, lanes)) return board.reset()
     const now = performance.now()
     if (!splits.length) {
-      if (!friend) hud.querySelector('.dash-modes').outerHTML = `<b>${hard ? 'Hard' : 'Daily Dash'}</b>`
       start = now
-      const pace = hud.querySelector('.friend b')
-      timer = setInterval(() => {
-        const time = performance.now() - start
-        clock.textContent = seconds(time)
-        if (pace) pace.textContent = `Friend ${ghost.filter(ms => ms <= time).length}/12`
-      }, 50)
+      timer = setInterval(() => { clock.textContent = seconds(performance.now() - start) }, 50)
     }
     const elapsed = now - start
     const diff = ghost ? dashTime(elapsed) - dashTime(ghost[splits.length]) : 0
@@ -75,28 +80,22 @@ export function dash(main, profile, finish, hard, friend) {
     sound('win')
     const record = best(day, hard)
     const faster = !record || dashTime(elapsed) < dashTime(record.at(-1))
-    let caption = record ? `Previous best: ${seconds(record.at(-1))}` : 'Your first time today!'
+    let caption = friend ? 'Friend’s time trial' : record ? `Previous best: ${seconds(record.at(-1))}` : 'Your first time today!'
     if (faster && day === today()) {
-      try { localStorage.setItem(key(hard), JSON.stringify({ rules: 2, day, splits })) }
-      catch { caption = 'Time not saved' }
+      try {
+        localStorage.setItem(key(hard), JSON.stringify({ rules: 2, day, splits }))
+        if (record) caption = 'New best!'
+      } catch { caption = 'Time not saved' }
     }
     // Let the final pointerup/click and card flight finish before the replay
     // button appears underneath the finger. The clock is already stopped.
-    let title = record && faster ? 'New best!' : 'Dash complete!'
-    if (friend) {
-      title = diff < 0 ? 'You won!' : diff === 0 ? 'A tie!' : 'So close!'
-      caption = `Friend: ${seconds(ghost.at(-1))}` + (diff ? ` · ${seconds(Math.abs(diff))} ${diff < 0 ? 'ahead' : 'behind'}` : '')
-    }
-    const hash = challengeHash({ day, hard, splits })
-    const share = parseChallenge(hash) ? button('challenge', icon('share') + (friend ? 'Send my time' : 'Challenge a friend'), 'plain wide') : ''
+    const margin = target - dashTime(elapsed)
+    const title = margin > 0 ? 'Goal beaten!' : margin === 0 ? 'Right on time!' : 'Dash complete!'
+    const resultText = margin === 0 ? 'Tied the goal' : `${seconds(Math.abs(margin))} ${margin > 0 ? 'under' : 'over'}`
     const result = `<h2>${title}</h2>
-      <div class="dash-result">${seconds(elapsed)}<small>${caption}</small></div>
-      ${button(hard ? 'dash:hard' : 'dash', 'Race again', 'primary wide')}${share}${button('home', 'Main menu', 'plain wide')}`
-    const pending = setTimeout(() => {
-      finish(result)
-      const invite = document.querySelector('dialog [data-op=challenge]')
-      if (invite) invite.dataset.challenge = hash
-    }, 350)
+      <div class="dash-result">${seconds(elapsed)}<small>${resultText} · Goal ${seconds(target)}</small><small>${caption}</small></div>
+      ${button('dash', 'Race again', 'primary wide')}${button('home', 'Main menu', 'plain wide')}`
+    const pending = setTimeout(() => finish(result), 350)
     board.ctrl.signal.addEventListener('abort', () => clearTimeout(pending))
   }
   return board

@@ -21,7 +21,6 @@ const shapes = {
   bone: 'M9 1h3v1h1v1h2v1h1v3h-1v1h-4v1h-1v1H9v1H8v4H7v1H4v-1H3v-2H1v-1H0V9h1V8h4V7h1V6h1V5h1V2h1z',
   crown: 'M0 3h2v2h2v2h1V5h1V3h1V1h2v2h1v2h1v2h1V5h2V3h2v5h-1v4H1V8H0zM1 13h14v2H1z',
   lock: 'M4 1h8v2h1v4h2v8H1V7h2V3h1zM6 3v1H5v3h6V4h-1V3zM7 9v4h2V9z',
-  bot: 'M7 0h2v4h5v2h2v6h-2v2H2v-2H0V6h2V4h5zM4 7v3h2V7zM10 7v3h2V7z',
   check: 'M0 7h3v2h2v1h1V8h2V6h2V4h2V2h3v3h-1v2h-2v2h-2v2H8v2H6v1H4v-2H2v-2H0z',
   ticket: 'M0 3h16v4h-2v2h2v4H0V9h2V7H0zM5 5v6h6V5z',
   turn: 'M5 1h7v1h2v2h1v2h1v4h-3V6h-1V5h-2V4H5v2L0 3l5-3zM11 15H4v-1H2v-2H1v-2H0V7h3v3h1v1h2v1h5v-2l5 3-5 3z',
@@ -29,6 +28,11 @@ const shapes = {
 export const icon = (key) =>
   `<svg class="icon ${key}" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${shapes[key]}"></path></svg>`
 export const dog = (id) => `<img class="dog" draggable="false" alt="" src="/static/art/dog${id}.png">`
+// Attach the role to the portrait, not the (possibly repeated or truncated) name.
+export function seatDog(player, me, portrait = dog(player.avatar)) {
+  const label = player.id === me ? 'You' : player.bot ? 'Bot' : ''
+  return label ? `<span class="seat-dog">${portrait}<small class="seat-tag ${label.toLowerCase()}">${label}</small></span>` : portrait
+}
 export const esc = (text) =>
   String(text)
     .replaceAll('&', '&amp;')
@@ -40,7 +44,7 @@ export const button = (op, label, cls = '', title = '') =>
 export const signedPoints = (points) => points > 0 ? `+${points}` : String(points)
 export const symbol = (c) => icon(color(c) % 2 ? 'paw' : 'bone')
 export const colors = ['Red', 'Yellow', 'Blue', 'Green']
-export const face = (c) => `<div class="face c${color(c)}"><b>${rank(c)}</b>${symbol(c)}</div>`
+export const face = (c) => `<div class="face c${color(c)}"><b${rank(c) === 6 ? ' class="six"' : ''}>${rank(c)}</b>${symbol(c)}</div>`
 export const cardName = (c) => `${colors[color(c)]} ${rank(c)}`
 let ctx
 function ensureAudio() {
@@ -144,5 +148,5 @@ export function sound(name) {
   })
 }
 export function buzz(pattern) {
-  if (!localStorage.mute) navigator.vibrate?.(pattern)
+  if (!localStorage.noVibration) navigator.vibrate?.(pattern)
 }

@@ -22,6 +22,10 @@ with sync_playwright() as pw:
       const lanes=[31,11,6,31,13,20,25,21,33,36,29,8,31,2,3,31];
       const hand={stacks:[[36,25,14,3],[15],[35]],reserve:31,left:10,wood:24,discard:4,used:1};
       board.update({players,lanes,delay:0},hand);
+      for (const b of document.querySelectorAll('.face b')) {
+        const clipped = getComputedStyle(b).clipPath !== 'none';
+        if(clipped !== (b.textContent === '6'))throw Error('rank clip: '+b.textContent);
+      }
       if(document.querySelector('.discard.deep'))throw Error('single discard has stack depth');
       hand.used=3;
       board.update({players,lanes,delay:0},hand);

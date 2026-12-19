@@ -202,7 +202,7 @@ header button {
   flex: none;
 }
 .profile span,
-.row span,
+.row span:not(.seat-dog),
 .rival span {
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -369,9 +369,27 @@ h1 img {
 .row .crown {
   color: #ef9e1b;
 }
-.row .bot {
-  color: #777081;
+/* Keep seat labels legible even when a long nickname is ellipsized. */
+.seat-dog {
+  display: inline-flex;
+  position: relative;
+  flex: none;
+  margin-bottom: 7px;
 }
+.seat-dog .seat-tag {
+  position: absolute;
+  left: 50%;
+  bottom: -7px;
+  transform: translateX(-50%);
+  pointer-events: none;
+  background: #50455e;
+  color: white;
+  padding: 0 5px 1px;
+  font: 15px/.92 Jersey, monospace;
+  text-transform: uppercase;
+  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
+}
+.seat-tag.you { background: #502fa0; color: #ffed9b; }
 .result main[inert] .result-actions, .result header[inert] {
   opacity: 0.55;
 }
@@ -582,40 +600,43 @@ dialog {
 dialog::backdrop {
   background: #16152b90;
 }
-dialog .panel:has(#edit) h2 { overflow-wrap: anywhere; }
+.edit-title { padding-inline: 32px; overflow-wrap: anywhere; }
+.edit-title .install summary { padding-block: 9px; }
 dialog .mini {
   position: absolute;
   right: 14px;
   top: 14px;
 }
-#edit { display: grid; gap: clamp(9px, 2dvh, 17px); }
-.preferences { display: grid; gap: 4px; }
-.preferences label { display: flex; gap: 12px; min-height: 48px; align-items: center; cursor: pointer; }
+#edit { display: grid; gap: clamp(8px, 1.7dvh, 16px); }
+.preferences { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.preferences label { display: flex; gap: 10px; min-height: 44px; align-items: center; cursor: pointer; }
+.preferences label:has(small) { grid-column: 1 / -1; }
 .preferences input { width: 21px; height: 21px; flex: none; accent-color: #502fa0; box-shadow: none; cursor: pointer; }
-.preferences small { display: block; font-size: clamp(16px, 4.6vw, 19px); color: #785638; }
-@media (max-height: 710px) {
-  dialog .panel:has(#edit) { padding: 12px; gap: 9px; }
-  #edit { gap: 9px; }
-}
+.preferences small { display: block; font-size: clamp(16px, 4.6vw, 18px); color: #785638; }
 .dogs {
-  flex-wrap: wrap;
-  justify-content: center;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-rows: minmax(44px, 1fr);
 }
-.dogs button.plain {
-  width: calc(25% - 3px);
-  padding: 4px 0;
-  flex-direction: column;
-  gap: 1px;
-  font-size: clamp(18px, 5vw, 21px);
-}
-.dogs img { width: min(15vw, 7dvh, 60px); }
-@media (max-height: 620px) {
-  dialog .panel:has(#edit) h2 { font-size: 34px; }
+.dogs button.plain { padding: 2px; }
+.dogs img { width: min(16vw, 8dvh, 66px); }
+@media (max-height: 710px) {
+  dialog .panel:has(#edit) { padding: 12px; gap: 8px; }
+  .panel .edit-title h2 { font-size: 34px; }
   #edit { gap: 6px; }
   #edit .wide { min-height: 44px; padding-block: 2px 6px; margin-bottom: 3px; }
-  .dogs button.plain { padding-block: 1px; }
-  .preferences label { min-height: 44px; gap: 8px; font-size: 22px; }
+  .preferences label { gap: 8px; font-size: 22px; }
   .preferences small { font-size: 16px; }
+}
+@media (orientation: landscape) and (min-width: 540px) {
+  dialog .panel:has(#edit) { width: min(94vw, 740px); }
+  .edit-title { display: flex; align-items: center; justify-content: center; column-gap: 24px; flex-wrap: wrap; }
+  .install[open] { flex-basis: 100%; }
+  #edit { grid-template-columns: 1fr 1fr; column-gap: clamp(10px, 2vw, 20px); }
+  #edit .dogs { grid-row: span 3; }
+  .dogs img { width: min(9vw, 15dvh, 68px); }
+  #edit input[name=nickname] { padding-block: 6px; }
+  .preferences { gap: 0; }
 }
 /* Keep the objective in the first row, not just in the title. */
 dialog .panel:has(.guide) { width: min(94vw, 450px); }
@@ -1237,6 +1258,11 @@ body.play {
   font-size: 1.16em;
   text-shadow: 0 0.04em var(--dark);
 }
+/* Cut one grid step off the tip of Jersey 10's 6. Keep real text, the
+   original advance and the unmodified font for counts and Stack peeks. */
+.face b.six {
+  clip-path: polygon(0 0, 100% 0, 100% 32%, 55% 32%, 55% 44%, 100% 44%, 100% 100%, 0 100%);
+}
 .face .icon {
   width: 0.52em;
   height: 0.52em;
@@ -1434,7 +1460,7 @@ body.play {
   border-radius: 7px;
 }
 .stat-row .stat-player { flex-direction: row; justify-content: start; gap: 4px; font-size: 22px; }
-.stat-player > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stat-player > span:not(.seat-dog) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .stat-player .dog { width: clamp(32px, 10vw, 42px); }
 .stat-row small { font-size: 16px; }
 .stat-row .leader { background: var(--yellow); }
@@ -1451,6 +1477,7 @@ body.play {
 .rank-3 { --rise: 1; --paint: #ffa673; }
 .podium-dog { position: relative; line-height: 0; }
 .podium-dog .ready-check { position: absolute; right: 0; top: 0; background: var(--paper); border-radius: 50%; }
+.podium .seat-dog { width: 100%; justify-content: center; vertical-align: bottom; }
 .podium .dog { width: min(100%, 96px); }
 .podium-name { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-size: clamp(20px, 6vw, 26px); }
 .medals { min-height: 1.2em; display: flex; justify-content: center; align-items: center; gap: 2px; font-size: 19px; }
@@ -1679,7 +1706,6 @@ button.reaction {
 .setup .dog { width: clamp(35px, 5.6dvh, 48px); }
 .setup .greet { color: #ae284d; width: 44px; flex-shrink: 0; }
 .setup .greet .paw { width: 23px; height: 23px; }
-.setup .player > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .setup .empty { padding: 6px; margin-top: 5px; }
 .setup .waiting { overflow-wrap: anywhere; }
 @media (max-height: 670px) {

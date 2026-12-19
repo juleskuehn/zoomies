@@ -462,6 +462,14 @@ test('paw fives are scoped to sender, recipient and round', () => {
   assert.equal(r.fives.size, 1)
 })
 
+test('ordinary bots avoid both occupied portraits and player nicknames', () => {
+  const r = new Room(human('nOra', 1), { random: () => 0 })
+  r.addBot()
+  assert.notEqual(r.players[1].name, 'Nora')
+  assert.notEqual(r.players[1].avatar, 1)
+  assert.equal(r.owner.name, 'nOra')
+})
+
 for (const [settings, count, level] of [
   [{}, 3, 1],
   [{ bots: 1, level: 0 }, 1, 0],

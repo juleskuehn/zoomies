@@ -1,10 +1,10 @@
 import { dogs, portraits } from './shared/dogs.js'
 import { RELAXED, roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
-import { button as btn, icon, dog, esc, sound, unlock, soundtrack } from './ui.js'
-import { newcomer, leagueButton, leaguePage, roundReward, canRace, pairRace, browsePair, nextPairButton } from './league.js'
+import { button as btn, icon, dog, seatDog, esc, sound, unlock, soundtrack } from './ui.js'
+import { newcomer, leagueButton, leaguePage, startDash, roundReward, canRace, pairRace, browsePair, nextPairButton } from './league.js'
 import { Board } from './board.js'
-import { parseChallenge, dashSeconds } from './shared/dash.js'
+import { parseChallenge } from './shared/dash.js'
 import { dash } from './dash.js'
 import { guided, companionTip } from './guided.js'
 import { coach, speech, practice, stackTricks } from './practice.js'
@@ -19,6 +19,9 @@ let profile = JSON.parse(localStorage.profile || 'null') || {
 }
 // Ignore the retired Race effects preference and use the board default.
 delete profile.effects
+// Carry an existing effects-only preference over to the all-scenes switch.
+profile.music ??= profile.roundMusic !== false
+delete profile.roundMusic
 let me,
   room,
   rooms = [],
@@ -71,9 +74,9 @@ function pauseInBackground() {
 let musicTimer, playAt
 function syncMusic() {
   clearTimeout(musicTimer)
-  if (document.hidden) return soundtrack(null)
+  if (document.hidden || !profile.music) return soundtrack(null)
   if (screen === 'home') return soundtrack('menu')
-  if (screen === 'play' && profile.roundMusic !== false) {
+  if (screen === 'play') {
     const wait = playAt - performance.now()
     if (wait <= 0) return soundtrack(Math.min(...room.players.map(p => p.left)))
     musicTimer = setTimeout(syncMusic, wait)
@@ -262,7 +265,7 @@ function header() {
           screen === 'play' && room.solo ? mini('pause', 'pause', 'Pause game') : ''
         }</nav>`) +
     (room?.players.length === 3 ? companion : '') +
-    `<nav>${room?.players.length !== 3 ? companion : ''}${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound and haptics' : 'Mute sound and haptics')}${btn('help', '?', 'mini', screen === 'result' ? 'Scoring' : 'How to play')}</nav>`
+    `<nav>${room?.players.length !== 3 ? companion : ''}${mini('sound', localStorage.mute ? 'mute' : 'sound', localStorage.mute ? 'Enable sound' : 'Mute sound')}${btn('help', '?', 'mini', screen === 'result' ? 'Scoring' : 'How to play')}</nav>`
 }
 function openScreen(next, variant = false) {
   if (next !== 'result' && main.inert) lockResults(false)
@@ -359,7 +362,8 @@ function openScreen(next, variant = false) {
   if (screen === 'result') {
     if (!main.querySelector('.scoreboard') || main.dataset.receipt !== String(room.result.id)) {
       main.dataset.receipt = room.result.id
-      main.innerHTML = `<section class="panel results"><div class="scoreboard"></div>${roundReward(room, me)}<div class="result-actions"></div></section>`
+      const race = room.pair != null || room.rival != null
+      main.innerHTML = `<section class="panel results${race ? ' league-result' : ''}"><div class="scoreboard"></div>${roundReward(room, me)}<div class="result-actions"></div></section>`
     }
     renderScores(main.querySelector('.scoreboard'), room, me, playerRow)
     // Don't replace a button under a finger when another guest signals Ready.
@@ -375,7 +379,7 @@ function playerRow(p, end, award = '', portrait = dog(p.avatar)) {
   const crown = room.phase === 'result' ? room.winner : room.owner
   const ready = room.phase === 'result' && p.ready && p.online && p.id !== room.owner
   const check = ready ? `<span class="ready-check" role="img" aria-label="Ready">${icon('check')}</span>` : ''
-  return `<div data-seat="${p.id}" class="row player ${p.online ? '' : 'offline'}">${portrait}<span>${p.id === me ? `<b class="my-name">${esc(p.name)}</b>` : esc(p.name)}${award}</span>${p.id === crown ? icon('crown') : ''}${p.bot ? icon('bot') : ''}${check}<i></i>${end}</div>`
+  return `<div data-seat="${p.id}" class="row player ${p.online ? '' : 'offline'}">${seatDog(p, me, portrait)}<span>${p.id === me ? `<b class="my-name">${esc(p.name)}</b>` : esc(p.name)}${award}</span>${p.id === crown ? icon('crown') : ''}${check}<i></i>${end}</div>`
 }
 function renderList() {
   document.querySelector('#list').innerHTML =
@@ -470,21 +474,26 @@ function edit(invitation) {
   const player = invitation || profile
   avatar = player.avatar
   const title = invitation ? `Join ${esc(invitation.host)}’s game` : 'Settings'
-  const choices = portraits.map(({ name, breed, avatar: id }) =>
-    btn('dog:' + id, dog(id) + name, avatar === id ? 'plain active' : 'plain', `${name} (${breed})`),
+  const choices = portraits.map(({ breed, avatar: id }) =>
+    `<button type="button" data-op="dog:${id}" class="plain${avatar === id ? ' active' : ''}"
+      aria-pressed="${avatar === id}" aria-label="${esc(breed)}">${dog(id)}</button>`,
   ).join('')
-  popup(`<h2>${title}</h2><form id="edit" data-code="${invitation?.code || ''}"><div class="dogs">${choices}</div>
-    <input name="nickname" aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">
-    <div class="preferences">
-      <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Highlight playable cards after 3 seconds</small></span></label>
-      <label><input name="roundMusic" type="checkbox" ${profile.roundMusic !== false ? 'checked' : ''}><span>Round music<small>Speeds up as the Dogpiles shrink</small></span></label>
-      <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill Stacks<small>Fill empty spots from the Dogpile</small></span></label>
-    </div>
-    <button class="primary wide">${invitation ? 'Join game' : 'Save'}</button></form>
-    ${invitation ? '' : `<details class="install"><summary>Add to home screen</summary>
-      <p>iPhone: In Safari, tap Share → Add to Home Screen.</p>
-      <p>Android: In Chrome, tap ⋮ → Add to Home screen or Install app.</p>
-    </details>`}`)
+  const install = invitation ? '' : `<details class="install"><summary>Add to home screen</summary>
+    <p>iPhone: In Safari, tap Share → Add to Home Screen.</p>
+    <p>Android: In Chrome, tap ⋮ → Add to Home screen or Install app.</p>
+  </details>`
+  popup(`<div class="edit-title"><h2>${title}</h2>${install}</div>
+    <form id="edit" data-code="${invitation?.code || ''}">
+      <div class="dogs" role="group" aria-label="Choose your dog">${choices}</div>
+      <input name="nickname" aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">
+      <div class="preferences">
+        <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Show playable cards after 3 seconds</small></span></label>
+        <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill Stacks<small>Fill empty spots from the Dogpile</small></span></label>
+        <label><input name="music" type="checkbox" ${profile.music ? 'checked' : ''}>Music</label>
+        ${typeof navigator.vibrate === 'function' ? `<label><input name="vibration" type="checkbox" ${localStorage.noVibration ? '' : 'checked'}>Vibration</label>` : ''}
+      </div>
+      <button class="primary wide">${invitation ? 'Join game' : 'Save'}</button>
+    </form>`)
 }
 const inviteLink = () => location.origin + '/?room=' + room.code
 function qr() {
@@ -506,28 +515,6 @@ async function share() {
     await navigator.share({ title: 'Zoomies', text: 'Join my Zoomies game!', url })
   } catch (e) {
     if (e.name !== 'AbortError') copy(url, 'Link')
-  }
-}
-async function shareTime(b) {
-  const hash = b.dataset.challenge
-  const { hard, splits } = parseChallenge(hash)
-  const url = location.origin + '/' + hash
-  const text = `Can you beat ${dashSeconds(splits.at(-1))} in Zoomies Daily Dash${hard ? ' (Hard)' : ''}?`
-  if (navigator.share) {
-    try { return await navigator.share({ title: 'Daily Dash', text, url }) }
-    catch (e) { if (e.name === 'AbortError') return }
-  }
-  // Keep Race again available, even without clipboard access on a LAN.
-  try {
-    await navigator.clipboard.writeText(url)
-    b.innerHTML = icon('check') + 'Link copied!'
-  } catch {
-    const input = document.createElement('input')
-    input.readOnly = true
-    input.value = url
-    input.setAttribute('aria-label', 'Challenge link')
-    b.replaceWith(input)
-    input.select()
   }
 }
 async function copy(value, label) {
@@ -575,11 +562,8 @@ document.addEventListener('click', (e) => {
     return
   }
   switch (op) {
-    case 'challenge':
-      shareTime(b)
-      break
     case 'dash':
-      openScreen(op, v === 'hard')
+      openScreen(op, friend?.hard ?? startDash())
       break
     case 'tricks':
       if (!room) openScreen(op, +v)
@@ -609,6 +593,7 @@ document.addEventListener('click', (e) => {
       b.closest('.skills').querySelector('p').textContent = b.dataset.tip
       break
     case 'league':
+    case 'today':
     case 'progress':
     case 'roster':
       popup(leaguePage(room, me, op))
@@ -693,16 +678,11 @@ document.addEventListener('click', (e) => {
       copy(inviteLink(), 'Link')
       break
     case 'dog': {
-      const { nickname } = b.form.elements
-      const name = nickname.value.trim()
-      const suggested = b.form.dataset.code ? nickname.defaultValue : localStorage.suggestedName
-      const previous = portraits.find(dog => dog.avatar === avatar)
-      if (!name || name === suggested || name === previous?.name) {
-        nickname.value = portraits.find(dog => dog.avatar === +v).name
-      }
       avatar = +v
-      dialog.querySelector('.active').classList.remove('active')
-      b.classList.add('active')
+      for (const option of b.parentElement.children) {
+        option.classList.toggle('active', option === b)
+        option.setAttribute('aria-pressed', option === b)
+      }
       break
     }
     case 'leave':
@@ -736,12 +716,15 @@ document.addEventListener('submit', (e) => {
   if (e.target.id === 'edit') {
     const code = e.target.dataset.code
     if (code && !ready) return toast('Connecting… Try again shortly.')
-    const { nickname, hints, autoFill, roundMusic } = e.target.elements
+    const { nickname, hints, autoFill, music, vibration } = e.target.elements
     // An invitation may replace a duplicate suggestion with a new one.
     if (code && value === nickname.defaultValue) localStorage.suggestedName = value
     else if (value !== localStorage.suggestedName) delete localStorage.suggestedName
-    profile = { avatar, name: value || profile.name, hints: hints.checked, roundMusic: roundMusic.checked, autoFill: autoFill.checked }
+    profile = { avatar, name: value || profile.name, hints: hints.checked, music: music.checked, autoFill: autoFill.checked }
+    if (vibration?.checked) delete localStorage.noVibration
+    else if (vibration) localStorage.noVibration = '1'
     localStorage.profile = JSON.stringify(profile)
+    syncMusic()
     if (ready) send('profile', profile)
     dialog.close()
     header()

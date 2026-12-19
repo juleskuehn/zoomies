@@ -1,4 +1,4 @@
-import { esc, icon, signedPoints } from './ui.js'
+import { esc, icon, seatDog, signedPoints } from './ui.js'
 
 function portrait(p, happy, me, online = p.online) {
   const send = p.id !== me && online
@@ -223,7 +223,7 @@ function showFinal(panel, room, me) {
   const dog = (p, happy) => {
     const active = room.players.find((q) => q.id === p.id)
     const check = active?.ready && active.online && p.id !== room.owner
-    return `<div class="podium-dog">${portrait(p, happy, me, !!active?.online)}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>`
+    return `<div class="podium-dog">${seatDog(p, me, portrait(p, happy, me, !!active?.online))}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>`
   }
   if (panel.querySelector('.levels .active:last-child')) {
     stage.innerHTML = highlights(standings, dog, me)

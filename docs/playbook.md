@@ -4,21 +4,25 @@ Read [the graveyard and design decisions](graveyard.md) before selecting new wor
 
 A living backlog for future sessions. **Build one experiment per commit.** Move shipped ideas into the playtest log with a way to try them, what could go wrong and a question for real players. The goal is to hear “one more?” around a table, not to maximize time spent in menus.
 
+## Current priorities — December 2026
+
+[Winter review and open ideas](winter-review.md). Ready for playtesting: the open 6, portrait-only picker, compact Settings, independent vibration, Rivals-first Park League and timed Daily Dash. Check the two target times with players before tuning them. Leave bot speed, XP thresholds and the in-round composition alone. Collect Ottawa park references now; no art change needed yet.
+
 ## Design boundaries
 
 - The hand is working well, including all five Stacks in duels. Keep the single row. Playtest on a small landscape Android as well as a large one before revisiting reach or legibility. Distinguish wrong grabs from unreadable ranks.
-- Keep center cards clear. Reuse sound, portrait space and the existing result strip. Respect mute, reduced motion and Race effects. No prizes for intentionally stalling or making bad moves.
+- Keep center cards clear. Reuse sound, portrait space and the existing result strip. Respect mute and reduced motion. No prizes for intentionally stalling or making bad moves.
 - Speed, rules and deals stay fair. Never give an XP advantage in a race. Local/offline first; private by default. No ads, expiring streaks, push nags or accounts required to play.
 
 ## Next playtest: one evening, two phones
 
 Everything in the [playtest log](#playtest-log) is implemented, **not** validated with players. Don't introduce the features first. Let one player start fresh and put the other on a profile with 50+ XP. Use landscape and the same reachable host on both phones (not `localhost`).
 
-1. **A solo round, then Penny.** When did they notice someone was about to go out? Compare one rematch with Round music off. If they miss card cues, reduce the lead before adding more flourishes.
+1. **A solo round, then Penny.** When did they notice someone was about to go out? Compare one rematch with Music off. If they miss card cues, reduce the lead before adding more flourishes.
 2. **An untimed Stack puzzle, then another duel.** Did they go out using a Stack? If the lesson worked but they couldn't find it unprompted, link to it from the first duel result rather than adding more tutorial text.
 3. **A three-hand Dog Bowl.** Invite the other phone. Watch how they pass the time in the lobby. Between hands ask who is winning, by how much and why. If both players ask for a replay of the finish, prioritize the short replay below.
-4. **Send a Dash and put one phone away.** Can the recipient play and send back a faster time without live coaching? Check that both devices agree on the winner. Try yesterday's link as well.
-5. **Hand the menu back.** Which, if any, do they voluntarily play again? Record observable choices and frustrations here, not names. If the League feels crowded, improve discovery before adding another mode.
+4. **Try a Daily Dash.** Record a first attempt and a retry, noting layout and phone orientation. Does the target encourage a second run? Can they explain when the timer starts?
+5. **Hand the menu back.** Which, if any, do they voluntarily play again? Record observable choices and frustrations here, not names. With the 50+ XP profile, can they find a pair race without prompting? Can they tell what time to beat on a fresh Daily Dash?
 
 ## Open bets
 
@@ -32,19 +36,23 @@ Everything in the [playtest log](#playtest-log) is implemented, **not** validate
 | Rematches | Let guests ask for another Dog Bowl on the podium using the existing Ready signal | Only if hosts miss the check marks |
 | Mastery | Choose one daily quest to exchange for another; no XP for a double claim | First check how often all three are realistically achievable |
 | Long rounds | Short bass-only breather after a long dry spell; restore band on next play | Can players still hear a rival about to go out? |
-| Music | Rival-specific opening riffs, between-round results cadence, separate shuffle break | Must fit the active chord and leave streak chimes audible |
+| Music | Try a short finish phrase and a quieter variation between Dog Bowl hands before considering rival riffs or shuffle music | Does it complement the win chime and stop promptly on Next round? |
 | Accessibility | Optional higher-contrast pips and numerals, adjustable effects/music balance | Test vision separately from target sizing; no automatic hand reflow |
 | Social proof | Local head-to-head history by mutual friend code | Never identify players by nickname. Defer ELO until identity, persistent storage, moderation and disconnect rules exist |
 
 ## Feedback loop
 
-Let a new player pick their own route from the home screen, a few Penny rematches, a full online Bowl and a shared Dash on two devices. Ask what they noticed without pointing it out first. Record confusion and repeat plays here, not personal data. Before release run `npm test`, the relevant Playwright scripts in the README and a cached solo launch. Bump the shell on client changes.
+Let a new player pick their own route from the home screen, a few Penny rematches, a full online Bowl and a timed Daily Dash. Ask what they noticed without pointing it out first. Record confusion and repeat plays here, not personal data. Before release run `npm test`, the relevant Playwright scripts in the README and a cached solo launch. Bump the shell on client changes.
 
 ## Playtest log
 
-### Park League — keep the first view short
+### Cards and Settings — ready for small screens
 
-From the main menu, **Today** shows the suggested race, Daily Dash and three quests. After a round, the XP breakdown replaces the play buttons. **Rivals** holds duels and pair races. **Progress** holds patches, stats, Stack puzzles and XP details. Check whether players can find a race and their next unlock without scrolling on a small landscape phone. Don’t put every new activity or counter on Today.
+Try a five-Stack duel at phone size. Count 6/8 misreads separately from wrong taps. Only the 6 on full cards changed. Pick several portraits as a guest, then race a rival with the same nickname. Can you spot your score? Find **Add to home screen** without scrolling in landscape. On a phone with vibration, try audio muted and vibration on, then Music off and effects on.
+
+### Park League — Rivals first
+
+Home opens **Rivals**. Check the pair unlock notice on a fresh profile. At 50 XP, can players find an unbeaten pair and return to a favourite? **Today** holds Daily Dash and quests. After a round, the XP strip opens Today with the breakdown instead of Dash. **Progress** holds patches, stats, Stack puzzles and XP details.
 
 ### Coach Bean — ready for a first-time player
 
@@ -57,11 +65,11 @@ Let someone who has never played choose what to do. On a fresh profile, **Learn 
 
 ### Loose Leash — ready for ears
 
-Play a solo round with sound on. Listen for the change when **any** Dogpile hits three. Toggle Round music in Settings for comparison. [Composer brief and editable loop](../music/README.md). Ask: could you tell the race was close without looking up? Are card cues still distinct after several hands on a phone speaker?
+Play a solo round with sound on. Listen for the change when **any** Dogpile hits three. Toggle Music in Settings for comparison. [Composer brief and editable loop](../music/README.md). Ask: could you tell the race was close without looking up? Are card cues still distinct after several hands on a phone speaker?
 
-### Daily Dash friend races — ready for two phones
+### Daily Dash — tune the pace
 
-Finish either Dash and tap **Challenge a friend**. Open the link on a second device, play, then **Send my time** back. Watch the friend counter between plays and compare your time at the same card. Does this make a rematch more tempting than just sending a screenshot? Try it again tomorrow. The original deal stays playable without replacing a different day's best. A shared time is a friendly claim, not proof. Don't attach XP or rankings to it.
+Try 12 cards in under 10s with 3 Stacks, then under 11s with 5 Stacks (level 3+). The clock starts on the first legal move. Are both targets attainable with practice and challenging at more than one card per second? Check that missing a goal still encourages a retry. No sharing prompt or XP.
 
 ### Skill patches — ready for long-term play
 

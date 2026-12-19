@@ -12,6 +12,8 @@ def check(browser, url):
     # Count only the tracker samples, not taps or the paper noise for card plays.
     page.add_init_script('''
       window.cues = [];
+      window.buzzes = [];
+      Object.defineProperty(navigator, 'vibrate', {value: pattern => buzzes.push(pattern)});
       const oscillator = AudioContext.prototype.createOscillator;
       AudioContext.prototype.createOscillator = function () {
         const osc = oscillator.call(this);
@@ -68,6 +70,9 @@ def check(browser, url):
     playing()
     tap('sound')
     silent()
+    buzz = "async () => (await import('/static/ui.js')).buzz(9)"
+    page.evaluate(buzz)
+    assert page.evaluate('buzzes') == [9]
     tap('sound')
     playing()
     page.wait_for_timeout(250)
@@ -105,17 +110,23 @@ def check(browser, url):
     tap('leaveNow')
     playing()
     tap('profile')
-    page.locator('[name=roundMusic]').uncheck()
+    page.locator('[name=music]').uncheck()
+    page.locator('[name=vibration]').uncheck()
     page.locator('#edit button.primary').tap()
+    silent()
     page.reload()
     page.locator('h1').tap()
-    page.wait_for_function("buffers.size === 6")
-    playing()
+    page.evaluate(buzz)
+    assert page.evaluate('buzzes') == []
+    tap('sound')
+    tap('sound')
+    silent()
     tap('quick')
     tap('deal')
     page.locator('.table').wait_for()
     page.locator('.countdown').wait_for(state='detached')
     silent()
+    assert page.evaluate('cues.length') > 0  # Countdown still plays.
     # Advance the scheduler on a controlled clock. A tempo change alters the
     # distance between rows without rewinding the tune or retuning the samples.
     page.evaluate('''async () => {

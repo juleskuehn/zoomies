@@ -1,4 +1,4 @@
-import { esc, icon, seatDog, signedPoints } from './ui.js'
+import { esc, icon, signedPoints } from './ui.js'
 
 function portrait(p, happy, me, online = p.online) {
   const send = p.id !== me && online
@@ -210,12 +210,29 @@ function showFinal(panel, room, me) {
         }
         showFinal(panel, panel.latest, me)
       }
-      // Advance once. Any interaction leaves the player in control.
-      const timer = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : setTimeout(() => {
-        if (panel.isConnected) choose(tabs[1])
-      }, 4000)
-      panel.addEventListener('pointerdown', () => clearTimeout(timer), { once: true })
-      panel.addEventListener('focusin', () => clearTimeout(timer), { once: true })
+      // Ready/reconnect updates reuse the panel. Only a local click (including
+      // keyboard activation) stops the loop, not focus or a scroll gesture.
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        let timer
+        const ctrl = new AbortController()
+        const stop = () => {
+          clearTimeout(timer)
+          ctrl.abort()
+        }
+        const cycle = (index) => {
+          timer = setTimeout(() => {
+            if (!panel.isConnected) return stop()
+            choose(tabs[1 - index])
+            cycle(1 - index)
+          }, index === 0 ? 9000 : 6000)
+        }
+        // Mobile Safari can omit click when tapping non-interactive text.
+        // A scrolling gesture cancels the pointer instead of sending pointerup.
+        for (const type of ['pointerup', 'click']) {
+          document.addEventListener(type, stop, { capture: true, signal: ctrl.signal })
+        }
+        cycle(0)
+      }
       for (const tab of tabs) tab.onclick = () => choose(tab)
     }
   }
@@ -223,7 +240,7 @@ function showFinal(panel, room, me) {
   const dog = (p, happy) => {
     const active = room.players.find((q) => q.id === p.id)
     const check = active?.ready && active.online && p.id !== room.owner
-    return `<div class="podium-dog">${seatDog(p, me, portrait(p, happy, me, !!active?.online))}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>`
+    return `<div class="podium-dog">${portrait(p, happy, me, !!active?.online)}${check ? `<span class="ready-check" aria-label="Ready">${icon('check')}</span>` : ''}</div>`
   }
   if (panel.querySelector('.levels .active:last-child')) {
     stage.innerHTML = highlights(standings, dog, me)
@@ -244,20 +261,21 @@ function showFinal(panel, room, me) {
 }
 
 function highlights(standings, dog, me) {
-  const rows = standings.map((p) => {
-    const played = p.stats.reduce((sum, round) => sum + round.played, 0)
-    const best = Math.max(...p.stats.map((round) => round.points))
-    const number = 1 + p.stats.findIndex((round) => round.points === best)
-    return { p, played, best, number }
-  })
-  const most = Math.max(...rows.map((r) => r.played))
-  const high = Math.max(...rows.map((r) => r.best))
-  return `<div class="highlights">
-    <div class="stat-row stat-head"><span>Player</span><span>Cards played</span><span>Best round</span></div>
-    ${rows.map(({ p, played, best, number }) => `<div class="stat-row">
-      <div class="stat-player">${dog(p, true)}<span class="${p.id === me ? 'my-name' : ''}">${esc(p.name)}</span></div>
-      <div class="${played === most ? 'leader' : ''}">${played}</div>
-      <div class="${best === high ? 'leader' : ''}">${signedPoints(best)} pts<small>Round ${number}</small></div>
-    </div>`).join('')}
-  </div>`
+  function prize(symbol, label, stat, format = String) {
+    const best = Math.max(...standings.map(stat))
+    if (best <= 0) return ''
+    const leaders = standings.filter(p => stat(p) === best)
+    const names = leaders.length === standings.length ? 'Everyone' : leaders.map(p =>
+      p.id === me ? '<span class="my-name">You</span>' : esc(p.name),
+    ).join(' &amp; ')
+    return `<div class="prize">${icon(symbol)}<div><small>${label}</small>${names}</div><span>${format(best)}</span></div>`
+  }
+  const awards = [
+    prize('stack', 'Most cards played', p => p.stats.reduce((sum, r) => sum + r.played, 0)),
+    prize('bone', 'Best round', p => Math.max(...p.stats.map(r => r.points)), n => `${signedPoints(n)} pts`),
+    prize('crown', 'Most first outs', p => p.crowns),
+  ].join('')
+  // Keep every dog available for paw-fives and Ready checks, even without an award.
+  return `<div class="highlights">${awards || '<p>No cards played</p>'}
+    <div class="lineup">${standings.map(p => dog(p, true)).join('')}</div></div>`
 }

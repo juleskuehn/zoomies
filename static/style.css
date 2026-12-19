@@ -202,7 +202,7 @@ header button {
   flex: none;
 }
 .profile span,
-.row span:not(.seat-dog),
+.row span,
 .rival span {
   white-space: nowrap;
   text-overflow: ellipsis;
@@ -369,27 +369,11 @@ h1 img {
 .row .crown {
   color: #ef9e1b;
 }
-/* Keep seat labels legible even when a long nickname is ellipsized. */
-.seat-dog {
-  display: inline-flex;
-  position: relative;
-  flex: none;
-  margin-bottom: 7px;
-}
-.seat-dog .seat-tag {
-  position: absolute;
-  left: 50%;
-  bottom: -7px;
-  transform: translateX(-50%);
-  pointer-events: none;
-  background: #50455e;
-  color: white;
-  padding: 0 5px 1px;
-  font: 15px/.92 Jersey, monospace;
-  text-transform: uppercase;
-  clip-path: polygon(3px 0, calc(100% - 3px) 0, 100% 3px, 100% calc(100% - 3px), calc(100% - 3px) 100%, 3px 100%, 0 calc(100% - 3px), 0 3px);
-}
-.seat-tag.you { background: #502fa0; color: #ffed9b; }
+.seat-name { min-width: 0; }
+.name-line { display: flex; gap: 5px; align-items: center; }
+.my-name { color: #502fa0; }
+.you-tag, .podium-name.my-name { background: #e8dcff; border-radius: 5px; }
+.you-tag { color: #502fa0; padding: 1px 4px 2px; font-size: 16px; }
 .result main[inert] .result-actions, .result header[inert] {
   opacity: 0.55;
 }
@@ -512,7 +496,6 @@ h1 img {
   align-items: center;
   font-size: clamp(20px, 5.7vw, 24px);
 }
-.my-name { font-weight: bold; color: #502fa0; }
 .levels,
 .dogs {
   display: flex;
@@ -1441,29 +1424,23 @@ body.play {
   align-items: center;
   min-height: 284px;
 }
-.highlights { display: grid; gap: 4px; }
-.stat-row {
+.highlights { display: grid; gap: 6px; }
+.prize {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 27% 27%;
-  gap: 5px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  text-align: center;
+  gap: 10px;
+  padding: 7px 12px;
+  background: #faeac4;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
 }
-.stat-head { color: #785638; font-size: clamp(15px, 4.35vw, 18px); padding-bottom: 4px; border-bottom: 2px dashed #e5cca1; }
-.stat-head span:first-child { text-align: left; }
-.stat-row > div {
-  min-height: 50px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  flex-direction: column;
-  border-radius: 7px;
-}
-.stat-row .stat-player { flex-direction: row; justify-content: start; gap: 4px; font-size: 22px; }
-.stat-player > span:not(.seat-dog) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.stat-player .dog { width: clamp(32px, 10vw, 42px); }
-.stat-row small { font-size: 16px; }
-.stat-row .leader { background: var(--yellow); }
+.prize small { display: block; font-size: 18px; color: #785638; }
+.prize .stack { color: #087657; }
+.prize .bone { color: #8153b6; }
+.prize .crown { color: #c27109; }
+.lineup { display: flex; justify-content: space-evenly; margin-top: 5px; }
+.lineup .dog { width: 54px; }
 .podium {
   display: flex;
   justify-content: center;
@@ -1477,7 +1454,6 @@ body.play {
 .rank-3 { --rise: 1; --paint: #ffa673; }
 .podium-dog { position: relative; line-height: 0; }
 .podium-dog .ready-check { position: absolute; right: 0; top: 0; background: var(--paper); border-radius: 50%; }
-.podium .seat-dog { width: 100%; justify-content: center; vertical-align: bottom; }
 .podium .dog { width: min(100%, 96px); }
 .podium-name { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; font-size: clamp(20px, 6vw, 26px); }
 .medals { min-height: 1.2em; display: flex; justify-content: center; align-items: center; gap: 2px; font-size: 19px; }
@@ -1499,8 +1475,8 @@ body.play {
   .result .results { padding: 10px; gap: 8px; }
   .podium .dog { max-width: 64px; }
   .stage { min-height: 222px; }
-  .stat-row > div { min-height: 40px; font-size: 21px; }
-  .highlights { gap: 2px; }
+  .prize { font-size: 22px; padding: 4px 8px; gap: 7px; }
+  .highlights { gap: 4px; }
 }
 
 /* reactions.png: each breed has rest / blink / wink / pant / laugh / grin. */
@@ -1601,6 +1577,8 @@ button.reaction {
   24%, 93% { transform: rotate(-2deg); }
   100% { transform: translateY(-8%) scale(.96); }
 }
+/* Soften the animated paws, not the suit symbols on cards. */
+.paw-five .paw, .prize-bit .paw, .finish-banner i .paw { opacity: .88; }
 .paw-five {
   position: fixed;
   inset: 0 auto auto 0;

@@ -64,8 +64,9 @@ def race(browser, url, width, height):
     page.locator('.reserve').tap()
     page.locator('.lane').first.tap()
     expect(page.locator('.park-reward')).to_contain_text('Penny medal!')
-    expect(page.locator('.seat-tag.you')).to_have_text('You')
-    expect(page.locator('.seat-tag.bot')).to_have_text('Bot')
+    expect(page.locator('.my-name + .you-tag')).to_have_text('You')
+    expect(page.locator('.my-name')).to_have_css('font-weight', '400')
+    assert page.locator('.you-tag').bounding_box()['x'] > page.locator('.my-name').bounding_box()['x']
     tap(page, 'league')
     expect(page.locator('.park-report')).to_contain_text('Daisy unlocked!')
     expect(page.locator('.park-report')).to_contain_text('Bronze Starter patch!')

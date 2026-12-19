@@ -28,11 +28,6 @@ const shapes = {
 export const icon = (key) =>
   `<svg class="icon ${key}" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="${shapes[key]}"></path></svg>`
 export const dog = (id) => `<img class="dog" draggable="false" alt="" src="/static/art/dog${id}.png">`
-// Attach the role to the portrait, not the (possibly repeated or truncated) name.
-export function seatDog(player, me, portrait = dog(player.avatar)) {
-  const label = player.id === me ? 'You' : player.bot ? 'Bot' : ''
-  return label ? `<span class="seat-dog">${portrait}<small class="seat-tag ${label.toLowerCase()}">${label}</small></span>` : portrait
-}
 export const esc = (text) =>
   String(text)
     .replaceAll('&', '&amp;')

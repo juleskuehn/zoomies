@@ -13,7 +13,7 @@ npm start
 
 Open http://localhost:8080. Set `PORT` to change the port. For two players use independent browser windows or a phone and laptop. Pick **Host a game**, then add bots or invite friends by QR code or link. Tap the QR code to enlarge it, or tap the game code to copy it. **Join a game** accepts pasted codes and lists open games. Uncheck **List in “Open games”** to hide a game from that list.
 
-**Settings** opens from the upper-left profile. New players get a suggested nickname from a list reserved for humans. Choosing a portrait here or on an invitation never renames you. **You** and **Bot** tags distinguish seats even when nicknames match. Turn off **Music** for effects only. The speaker toggles all audio without changing your Music or Vibration preferences. Vibration depends on browser/device support; iOS Safari generally does not offer the Vibration API.
+**Settings** opens from the upper-left profile. New players get a suggested nickname from a list reserved for humans. Choosing a portrait here or on an invitation never renames you. A small **You** label next to your nickname marks your row without covering the portrait. Turn off **Music** for effects only. The speaker toggles all audio without changing your Music or Vibration preferences. Vibration depends on browser/device support; iOS Safari generally does not offer the Vibration API.
 
 **Play solo** defaults to one local round against two Chill bots. It remembers the last bot count and difficulty, and defaults to one round from the main menu. **Play again** reopens setup with all three settings from the finished game. Hosts can choose the same settings, with three rounds initially selected. No game messages go to the server. Multiplayer settings are remembered separately.
 
@@ -44,7 +44,7 @@ Visit `http://<host-LAN-IP>:8080` on the phone using the same Wi-Fi. Open the ho
 
 ## Rules
 
-- Choose a single hand or a Dog Bowl of three or five rounds. The first deal closes the room to new players, but reconnects work. Only cumulative points determine the podium. Ties share a place; crown and bone counts are decorations. After the last tally, the podium switches once to **Highlights** with cards played and best round scores. Tap **Standings** or **Highlights** to choose either view. **Play again** keeps the roster and resets points and stats. **Game setup** reopens the lobby. Cancelling setup as host sends everyone waiting back to the menu.
+- Choose a single hand or a Dog Bowl of three or five rounds. The first deal closes the room to new players, but reconnects work. Only cumulative points determine the podium. Ties share a place; crown and bone counts are decorations. After the last tally, **Standings** (9 seconds) alternates with **Highlights** (6 seconds): most cards played, best round and most first outs. Tap anywhere to stop cycling on your device, or pick either tab. With reduced motion, switch tabs manually. **Play again** keeps the roster and resets points and stats. **Game setup** reopens the lobby. Cancelling setup as host sends everyone waiting back to the menu.
 - One card left for another player at the finish earns a Photo finish callout. Rapid scoring plays trigger a combo, not bonus points. On the results screen or podium, tap another dog to send a paw-five, once per recipient per round.
 
 - Everyone plays at once. The round ends when someone empties their ten-card **Dogpile** on the far left. Play a single exposed card at a time, by dragging or tapping a card then a destination.

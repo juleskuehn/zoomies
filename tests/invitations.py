@@ -123,8 +123,7 @@ with game_server() as url, sync_playwright() as pw:
     for count in [3, 4]:
         tap(host, 'bot')
         expect(host.locator('.player')).to_have_count(count)
-    expect(host.locator('.seat-tag.bot')).to_have_count(2)
-    expect(host.locator('.seat-tag.you')).to_have_count(1)
+    expect(host.locator('.name-line .you-tag')).to_have_count(1)
     speed = host.get_by_role('group', name='Speed')
     expect(speed.locator('button')).to_have_count(4)
     assert speed.evaluate('''row => {

@@ -1,7 +1,7 @@
 import { dogs, portraits } from './shared/dogs.js'
 import { RELAXED, roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
-import { button as btn, icon, dog, seatDog, esc, sound, unlock, soundtrack } from './ui.js'
+import { button as btn, icon, dog, esc, sound, unlock, soundtrack } from './ui.js'
 import { newcomer, leagueButton, leaguePage, startDash, roundReward, canRace, pairRace, browsePair, nextPairButton } from './league.js'
 import { Board } from './board.js'
 import { parseChallenge } from './shared/dash.js'
@@ -379,7 +379,8 @@ function playerRow(p, end, award = '', portrait = dog(p.avatar)) {
   const crown = room.phase === 'result' ? room.winner : room.owner
   const ready = room.phase === 'result' && p.ready && p.online && p.id !== room.owner
   const check = ready ? `<span class="ready-check" role="img" aria-label="Ready">${icon('check')}</span>` : ''
-  return `<div data-seat="${p.id}" class="row player ${p.online ? '' : 'offline'}">${seatDog(p, me, portrait)}<span>${p.id === me ? `<b class="my-name">${esc(p.name)}</b>` : esc(p.name)}${award}</span>${p.id === crown ? icon('crown') : ''}${check}<i></i>${end}</div>`
+  return `<div data-seat="${p.id}" class="row player ${p.online ? '' : 'offline'}">${portrait}
+    <div class="seat-name"><div class="name-line"><span${p.id === me ? ' class="my-name"' : ''}>${esc(p.name)}</span>${p.id === me ? '<small class="you-tag">You</small>' : ''}</div>${award}</div>${p.id === crown ? icon('crown') : ''}${check}<i></i>${end}</div>`
 }
 function renderList() {
   document.querySelector('#list').innerHTML =
@@ -550,7 +551,7 @@ document.addEventListener('click', (e) => {
   if (e.target === dialog) dialog.close()
   if (e.target === main || e.target === document.body) {
     if (screen === 'browse') openScreen('home')
-    else if (screen === 'lobby' || (!main.inert && local && screen === 'result' && room.round === room.rounds)) leaveGame()
+    else if (screen === 'lobby' || (!main.inert && local && screen === 'result' && room.round === room.rounds && !room.result.podium)) leaveGame()
     return
   }
   const b = e.target.closest('button[data-op], input[data-op]')

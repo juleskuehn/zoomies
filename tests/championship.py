@@ -90,9 +90,8 @@ def play(url):
             if n == 5:
                 expect(b.locator(".podium .my-name")).to_have_text("Marshmallow")
                 for p in (a, b):
-                    expect(p.locator('.podium .seat-tag.bot')).to_have_count(2)
-                    expect(p.locator(".podium .seat-dog .dog").first).to_be_visible()
-                    expect(p.locator('.podium .seat-tag.you')).to_have_count(1)
+                    expect(p.locator(".podium .dog").first).to_be_visible()
+                    expect(p.locator(".podium .my-name")).to_have_css('font-weight', '400')
                     expect(p.locator(".rank-1 .podium-name")).to_have_text(
                         "Marshmallow"
                     )
@@ -101,13 +100,25 @@ def play(url):
                 expect(a.locator('[data-op="lobby"]')).to_be_visible()
                 button = a.locator('[data-op="start"]')
                 position = button.bounding_box()
+                # Focus alone does not pause. After a full podium turn, a tap
+                # on the guest's award keeps it up while the host cycles back.
+                a.get_by_role('button', name='Standings').focus()
+                a.wait_for_timeout(4500)
+                expect(a.locator('.podium')).to_be_visible()
                 for p in (a, b):
                     expect(p.locator('.highlights')).to_be_visible(timeout=6000)
-                    expect(p.locator('.leader')).to_have_text(['25', '+3 ptsRound 1'])
+                    expect(p.locator('.prize small')).to_have_text(['Most cards played', 'Best round', 'Most first outs'])
+                    expect(p.locator('.prize > span')).to_have_text(['25', '+3 pts', '5'])
                     assert p.evaluate('document.documentElement.scrollWidth <= innerWidth')
+                expect(a.locator('.prize').first).to_contain_text('Marshmallow')
+                expect(b.locator('.prize').first).to_contain_text('You')
+                b.locator('.prize').first.tap()
                 assert button.bounding_box() == position
+                expect(a.locator('.rank-1 strong')).to_have_text('15 pts', timeout=7500)
+                expect(b.locator('.highlights')).to_be_visible()
+                a.get_by_role('button', name='Highlights').tap()
+                expect(a.locator('.highlights')).to_be_visible()
                 a.get_by_role('button', name='Standings').tap()
-                expect(a.locator('.rank-1 strong')).to_have_text('15 pts')
             for page in (a, b):
                 expect(page.locator(".reaction img")).to_have_count(4)
                 page.wait_for_function(

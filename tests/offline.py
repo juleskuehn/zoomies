@@ -149,7 +149,7 @@ with sync_playwright() as pw:
             expect(offline.locator('.rank-1 strong')).to_have_text('5 pts')
             assert saved(offline)['players'][0]['score'] == 5
             offline.get_by_role('button', name='Highlights').tap()
-            expect(offline.locator('.stat-row .leader').first).to_have_text('5')
+            expect(offline.locator('.prize > span').first).to_have_text('5')
             offline.wait_for_function('!document.querySelector("main").inert')
         if n < 5:
             tap(offline, 'start')

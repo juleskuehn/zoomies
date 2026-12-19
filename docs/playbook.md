@@ -6,7 +6,7 @@ A living backlog for future sessions. **Build one experiment per commit.** Move 
 
 ## Current priorities — December 2026
 
-[Winter review and open ideas](winter-review.md). Ready for playtesting: the open 6, portrait-only picker, compact Settings, independent vibration, Rivals-first Park League and timed Daily Dash. Check the two target times with players before tuning them. Leave bot speed, XP thresholds and the in-round composition alone. Collect Ottawa park references now; no art change needed yet.
+[Winter review and open ideas](winter-review.md). Next: four neighbourhood portraits once the owner provides descriptions. The 6, vibration and 11s Dash target tested well. Watch the shorter Highlights list cycle back to the podium; tap anywhere to hold a view. Leave bot speed, XP thresholds and the in-round composition alone. Collect Ottawa park references now; no art change needed yet.
 
 ## Design boundaries
 

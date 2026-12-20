@@ -55,7 +55,7 @@ Let a new player pick their own route from the home screen, a few Penny rematche
 
 ### Neighbourhood dogs
 
-Sadie, Lady, Willa and Toto join the pack in Settings, invitations and ordinary bot games. Pick Willa and Willow in turn: are they easy to distinguish? Compare the updated coats on Frankie, Hakka, Cocoa and Barkley at phone size. Blonde Monty and Pom Monty take Yuki’s and Hank’s portrait slots respectively, including for saved profiles. The six League rivals are unchanged. Try picking Frankie and Hakka by their ears at phone size, then tell Cocoa and Monty apart on the board. Does Willow look like a black-and-tan Nora? Check Lucy Loo's beard on the podium. Rotate the phone: can you reach all 24 dogs and Save without scrolling? The portrait should never replace your nickname.
+Sadie, Lady, Willa and Toto join the pack in Settings, invitations and ordinary bot games. Pick Willa and Willow in turn: are they easy to distinguish? Frankie and Hakka wear their original coats; Cocoa and Barkley keep their updated colours. Check that Frankie sits beside Blonde Monty and both groups of friends stay together in either orientation. Blonde Monty and Pom Monty take Yuki’s and Hank’s portrait slots respectively, including for saved profiles. The six League rivals are unchanged. Try picking Frankie and Hakka by their ears at phone size, then tell Cocoa and Monty apart on the board. Does Willow look like a black-and-tan Nora? Check Lucy Loo's beard on the podium. Rotate the phone: can you reach all 24 dogs and Save without scrolling? The portrait should never replace your nickname.
 
 ### Cards and Settings — ready for small screens
 

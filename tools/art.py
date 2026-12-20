@@ -1088,7 +1088,7 @@ finish(11)
 # Cleo: broad, velvety ears, a fawn hood and a charcoal mask down to the chin.
 new(60, 50)
 poly(ink, (30, 5), (21, 5), (15, 2), (8, 2), (2, 6), (0, 16), (1, 25),
-     (4, 27), (7, 26), (10, 21), (9, 29), (13, 37), (19, 43), (24, 47), (30, 47))
+     (4, 27), (7, 26), (10, 21), (9, 29), (12, 38), (15, 44), (20, 48), (30, 48))
 poly("#484355", (19, 7), (15, 4), (8, 4), (4, 7), (2, 15), (3, 24), (5, 25), (12, 15))
 poly("#786c7c", (17, 6), (9, 4), (4, 8), (3, 17), (9, 9))
 poly("#342c42", (6, 23), (10, 13), (15, 9), (10, 19))
@@ -1099,9 +1099,11 @@ poly("#897679", (30, 8), (24, 10), (19, 13), (14, 19), (14, 29), (18, 37), (30, 
 poly("#464153", (30, 11), (26, 12), (25, 18), (20, 16), (15, 20), (15, 27), (19, 35), (30, 41))
 poly("#666172", (30, 11), (27, 14), (25, 24), (23, 27), (30, 29))
 poly("#ca9a70", (16, 17), (19, 14), (23, 13), (23, 15), (19, 16))
-oval(29, 39, 9, 6, "#464153")
-oval(23, 33, 9, 9, ink)
-oval(23, 33, 7, 7, "#514d60")
+# Broad charcoal jaw, with a flat chin under the two jowls.
+poly("#464153", (13, 31), (15, 39), (17, 43), (21, 46), (30, 46), (30, 32))
+poly("#5d5666", (18, 40), (21, 44), (26, 45), (30, 45), (30, 40))
+oval(23, 33, 10, 9, ink)
+oval(23, 33, 8, 7, "#514d60")
 oval(24, 31, 7, 6, "#736978")
 box(27, 31, 3, 7, "#736978")
 for x, y in [(18, 32), (20, 35), (21, 31)]:
@@ -1140,8 +1142,7 @@ box(20, 25, 2, 1, "#ffca79")
 nose(26)
 smile(33)
 box(19, 30, 2, 3, ink)
-box(20, 32, 5, 4, ink)
-box(22, 33, 3, 1, "white")
+box(20, 32, 3, 2, ink)
 finish(13)
 
 # Frankie: tall ginger ears, a white blaze and a dark button muzzle.
@@ -1349,24 +1350,29 @@ poly("#acb9cd", (30, 19), (25, 25), (17, 26), (12, 30), (15, 32), (15, 40),
 poly("#e5eef6", (30, 22), (23, 27), (15, 30), (18, 30), (16, 37),
      (19, 35), (19, 43), (22, 42), (24, 39), (26, 45), (30, 45))
 poly("white", (30, 27), (22, 27), (18, 31), (22, 30), (21, 36), (30, 31))
-poly("#a9b6d1", (26, 16), (22, 11), (17, 11), (9, 16), (15, 15), (13, 18),
-     (19, 16), (25, 18))
-poly("#eff5ff", (25, 15), (22, 11), (18, 11), (12, 14), (18, 14), (16, 16), (21, 14))
-poly("#96a1b7", (12, 17), (19, 17), (18, 23), (13, 23))
-soft_eye(19, 20, 22, 4)
-box(18, 19, 2, 3, "white")
+# Lift the silver brows away from the fan of lashes.
+poly("#a9b6d1", (26, 14), (23, 9), (17, 9), (9, 15), (14, 14), (12, 17),
+     (19, 14), (25, 16))
+poly("#eff5ff", (25, 13), (22, 9), (18, 9), (11, 13), (17, 12), (16, 14), (21, 12))
+poly("#cad6e7", (9, 15), (17, 14), (22, 16), (19, 23), (13, 25), (11, 21))
+bright_eye(19, 20, 21, 5, "#9d5844", "#ffc579")
+box(18, 18, 3, 3, "white")
+box(22, 22, 2, 2, "white")
 box(14, 27, 5, 2, "#efacb6")
 nose(27, 6)
 smile(34)
 
 
-def lashes(y):
-    box(14, y, 4, 2, ink)
-    box(12, y - 2, 2, 3, ink)
-    box(15, y - 3, 2, 3, ink)
+def lucy_lashes(y):
+    # Taper the outer lashes to single pixels at the tips.
+    poly(ink, (9, y - 5), (11, y - 2), (16, y - 1), (18, y + 1), (13, y + 1), (10, y - 1))
+    poly(ink, (12, y - 7), (14, y - 4), (18, y - 1), (15, y), (13, y - 3))
+    poly(ink, (16, y - 6), (19, y - 2), (17, y), (16, y - 3))
 
 
-lashes(20)
+# Keep the lashes off the base so they can move with the eyelid.
+lucy_face = im.copy()
+lucy_lashes(19)
 finish(19)
 
 
@@ -1395,13 +1401,13 @@ def reactions():
         (17, 23, 5, "#635667", 36),
         (21, 25, 3, "#59556e", 41),
         (20, 23, 3, "#9b7053", 39),
-        (20, 22, 4, "#636982", 36),
+        (20, 21, 5, "#636982", 36),
     ]
     sheet = Image.new("RGBA", (360, 50 * len(features)))
     for breed, (x, y, r, fur, lip) in enumerate(features):
         resting = Image.open(f"static/art/dog{breed}.png")
         sheet.paste(resting, (0, 50 * breed))
-        face = {9: daisy_face, 16: cocoa_face}.get(breed, resting)
+        face = {9: daisy_face, 16: cocoa_face, 19: lucy_face}.get(breed, resting)
         for frame in range(1, 6):
             im = face.copy()
             d = ImageDraw.Draw(im)
@@ -1412,7 +1418,7 @@ def reactions():
             else:
                 oval(x, y, r, r + 1, fur)
             w = max(4, r)
-            if breed in (1, 2, 4, 7, 9, 12, 15, 16, 17, 19) and frame != 3:
+            if breed in (1, 2, 4, 7, 9, 12, 15, 16, 17) and frame != 3:
                 oval(x, y, r, r, fur)
             if frame == 1 or frame == 2:
                 box(x - w, y, 2 * w + 1, 2, ink)
@@ -1433,7 +1439,7 @@ def reactions():
                 box(x - w + 2, y - 3, 2 * w - 3, 3, ink)
                 box(x + w - 1, y - 1, 2, 4, ink)
             if breed == 19:
-                lashes(20)
+                lucy_lashes(21 if frame in (1, 2) else 19)
             if frame > 1 and breed not in (16, 19):
                 bx = x - w - 1 if breed != 4 else 15
                 by = y + r + 1 if breed != 4 else 29

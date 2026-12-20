@@ -14,12 +14,16 @@ export const dogs = {
   Sunny: { avatar: 11, breed: 'Toy Poodle' },
   Cleo: { avatar: 12, breed: 'Fawn dog with a black mask' },
   Willow: { avatar: 13, breed: 'Fluffy black and tan dog' },
-  Frankie: { avatar: 14, breed: 'Golden mix with upright ears' },
+  Frankie: { avatar: 14, breed: 'Tan mix with upright ears' },
   Hakka: { avatar: 15, breed: 'Brown mix with one folded ear' },
   Cocoa: { avatar: 16, breed: 'Black Pug mix' },
   Monty: { avatar: 17, breed: 'Black Poodle' },
   Barkley: { avatar: 18, breed: 'Brown and white curly dog' },
   'Lucy Loo': { avatar: 19, breed: 'Miniature Schnauzer' },
+  Sadie: { avatar: 20, breed: 'Curly brown dog with a silver muzzle' },
+  Lady: { avatar: 21, breed: 'Fluffy white dog with dark ears' },
+  Willa: { avatar: 22, breed: 'Silver and cream dog with a black mask' },
+  Toto: { avatar: 23, breed: 'Black and white Border Collie' },
 } as const
 
 export const portraits = Object.entries(dogs).map(([name, dog]) => ({ name, ...dog }))

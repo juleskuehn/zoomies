@@ -457,6 +457,10 @@ function help() {
       ${room.rounds > 1 ? '<p>The highest total wins the Dog Bowl.</p>' : ''}`)
   }
   const learn = !room && screen !== 'practice' && screen !== 'guided'
+  const install = !learn ? '' : `<details class="install"><summary>Add to home screen</summary>
+    <p>iPhone: In Safari, tap Share → Add to Home Screen.</p>
+    <p>Android: In Chrome, tap ⋮ → Add to Home screen or Install app.</p>
+  </details>`
   popup(`<div class="guide">
     <h2>How to play</h2>
     ${learn ? `<div class="study">${btn('practice', coach + 'Start tutorial', 'primary', 'Start tutorial')}</div>` : ''}
@@ -466,6 +470,7 @@ function help() {
       <dt>Fetch pile</dt><dd>Flip 3 cards at a time. Play the top card whenever you can.</dd>
       <dt>Stack piles</dt><dd>Build down by 1, alternating between bones and paws.</dd>
     </dl>
+    ${install}
   </div>`)
 }
 function joinGame(code) {
@@ -479,11 +484,7 @@ function edit(invitation) {
     `<button type="button" data-op="dog:${id}" class="plain${avatar === id ? ' active' : ''}"
       aria-pressed="${avatar === id}" aria-label="${esc(breed)}">${dog(id)}</button>`,
   ).join('')
-  const install = invitation ? '' : `<details class="install"><summary>Add to home screen</summary>
-    <p>iPhone: In Safari, tap Share → Add to Home Screen.</p>
-    <p>Android: In Chrome, tap ⋮ → Add to Home screen or Install app.</p>
-  </details>`
-  popup(`<div class="edit-title"><h2>${title}</h2>${install}</div>
+  popup(`<h2 class="edit-title">${title}</h2>
     <form id="edit" data-code="${invitation?.code || ''}">
       <div class="dogs" role="group" aria-label="Choose your dog">${choices}</div>
       <input name="nickname" aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">

@@ -72,11 +72,11 @@ with sync_playwright() as pw:
     expect(offline.locator('#offline')).to_be_visible()
     # All portraits are available before any player has opened Settings online.
     tap(offline, 'profile')
-    expect(offline.locator('.dogs img')).to_have_count(20)
+    expect(offline.locator('.dogs img')).to_have_count(24)
     offline.wait_for_function("[...document.querySelectorAll('.dogs img')].every(img => img.naturalWidth === 60)")
-    tap(offline, 'dog:12')
+    tap(offline, 'dog:22')
     offline.locator('#edit button.primary').tap()
-    expect(offline.locator('.profile .dog')).to_have_attribute('src', '/static/art/dog12.png')
+    expect(offline.locator('.profile .dog')).to_have_attribute('src', '/static/art/dog22.png')
     # Bean and both lessons are part of the cached app, not a live room.
     tap(offline, 'help')
     offline.get_by_role('button', name='Start tutorial').tap()

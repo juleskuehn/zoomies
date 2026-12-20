@@ -1,13 +1,13 @@
 // Cache the shell and all Quick play modules. Never store rooms,
 // invite requests, WebSocket traffic, or anything from another origin.
-const cacheName = 'zoomies-shell-65'
+const cacheName = 'zoomies-shell-66'
 const assets = [
   '/',
   ...['app.js', 'board.js', 'shared/engine.js', 'shared/game.js', 'shared/local.js', 'shared/rivals.js', 'shared/dogs.js', 'dash.js', 'shared/dash.js', 'ui.js', 'results.js', 'practice.js', 'guided.js', 'ghosts.js',
       'style.css', 'league.css', 'league.js', 'shared/progress.js', 'music.js', 'samples.js', 'menu-song.js', 'race-song.js', 'race-pattern.js', 'Jersey10.ttf', 'manifest.webmanifest'].map(name => `/static/${name}`),
   '/static/art/felt.svg',
   ...['park', 'park-m', 'clouds', 'clouds-m', 'coach',
-      ...Array.from({ length: 20 }, (_, i) => `dog${i}`),
+      ...Array.from({ length: 24 }, (_, i) => `dog${i}`),
       'reactions', 'logo', 'logo-animated', 'icon-apple', 'icon-192', 'icon-512', 'icon-maskable']
       .map(name => `/static/art/${name}.png`),
 ]

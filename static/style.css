@@ -101,9 +101,11 @@ input:focus-visible {
   outline-offset: 3px;
 }
 @media (hover: hover) {
-  button:enabled:not(.active, .reaction):hover {
+  /* Filtering the pixel portraits shifts their edges on fractional grid rows. */
+  button:enabled:not(.active, .reaction, .dogs button):hover {
     filter: brightness(1.055);
   }
+  .dogs button:enabled:not(.active):hover,
   .levels button:enabled:not(.active):hover { background: #fff4; }
   button.plain:enabled:not(.active, [aria-pressed], .scan):hover {
     background: var(--plain-hover, #edcf9d);
@@ -591,25 +593,22 @@ dialog .mini {
   top: 14px;
 }
 #edit { display: grid; gap: clamp(8px, 1.7dvh, 16px); }
-.preferences { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+.preferences { display: grid; grid-template-columns: 2fr 3fr; gap: 4px; font-size: 24px; }
 .preferences label { display: flex; gap: 10px; min-height: 44px; align-items: center; cursor: pointer; }
-.preferences label:has(small) { grid-column: 1 / -1; }
 .preferences input { width: 21px; height: 21px; flex: none; accent-color: #502fa0; box-shadow: none; cursor: pointer; }
-.preferences small { display: block; font-size: clamp(16px, 4.6vw, 18px); color: #785638; }
 .dogs {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   grid-auto-rows: minmax(44px, 1fr);
 }
 .dogs button.plain { padding: 2px; }
-.dogs img { width: min(16vw, 8dvh, 66px); }
-@media (max-height: 710px) {
+.dogs img { width: min(100%, 76px, 12dvh - 20px); }
+@media (max-height: 750px) {
   dialog .panel:has(#edit) { padding: 12px; gap: 8px; }
   .panel .edit-title h2 { font-size: 34px; }
   #edit { gap: 6px; }
   #edit .wide { min-height: 44px; padding-block: 2px 6px; margin-bottom: 3px; }
-  .preferences label { gap: 8px; font-size: 22px; }
-  .preferences small { font-size: 16px; }
+  .preferences label { gap: 7px; font-size: 22px; }
 }
 @media (orientation: landscape) and (min-width: 540px) {
   dialog .panel:has(#edit) { width: min(94vw, 740px); }
@@ -617,9 +616,19 @@ dialog .mini {
   .install[open] { flex-basis: 100%; }
   #edit { grid-template-columns: 1fr 1fr; column-gap: clamp(10px, 2vw, 20px); }
   #edit .dogs { grid-row: span 3; }
-  .dogs img { width: min(9vw, 15dvh, 68px); }
+  #edit > :not(.dogs) { align-self: center; }
+  .dogs img { width: min(100%, 76px, 22dvh - 29px); }
   #edit input[name=nickname] { padding-block: 6px; }
   .preferences { gap: 0; }
+  .dogs { gap: 2px; padding: 2px; }
+}
+/* Leave the dog and preference tap targets intact on short phones. */
+@media (orientation: portrait) and (max-height: 600px), (max-height: 350px) {
+  dialog .panel:has(#edit) { padding: 7px 8px; gap: 4px; }
+  #edit { gap: 4px; }
+  #edit input[name=nickname] { padding-block: 5px; }
+  .edit-title .install summary { padding-block: 5px; }
+  .preferences label { font-size: 20px; }
 }
 /* Keep the objective in the first row, not just in the title. */
 dialog .panel:has(.guide) { width: min(94vw, 450px); }
@@ -867,6 +876,7 @@ body.play {
   font-size: clamp(15px, calc(var(--size) * 0.77), 23px);
   line-height: 1;
 }
+.rival:not(.top) .rival-tag.monty { max-width: min(40cqh, 150px); }
 .rival.top .rival-tag {
   max-width: min(33vw, calc(100vw - 234px), 166px);
 }

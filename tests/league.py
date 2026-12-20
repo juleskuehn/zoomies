@@ -20,6 +20,21 @@ def check_pair_alignment(card):
     }""")
 
 
+def win_after_reload(page):
+    tap(page, 'pause')
+    page.evaluate('''() => {
+      const r = JSON.parse(sessionStorage['zoomies.quick.v1'])
+      r.players[0].hand.reserve = [0]
+      r.players.slice(1).forEach(p => p.due += 30)
+      r.start = r.pausedAt - 1
+      sessionStorage['zoomies.quick.v1'] = JSON.stringify(r)
+    }''')
+    page.reload()
+    tap(page, 'resume')
+    page.locator('.reserve').tap()
+    page.locator('.lane').first.tap()
+
+
 def race(browser, url, width, height):
     page = browser.new_page(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True)
     errors = []
@@ -109,18 +124,7 @@ def race(browser, url, width, height):
     tap(page, 'pair:0')
     expect(page.locator('.rival-tag')).to_have_count(2)
     expect(page.locator('.stacks .slot')).to_have_count(3)
-    tap(page, 'pause')
-    page.evaluate('''() => {
-      const r = JSON.parse(sessionStorage['zoomies.quick.v1'])
-      r.players[0].hand.reserve = [0]
-      r.players.slice(1).forEach(p => p.due += 30)
-      r.start = r.pausedAt - 1
-      sessionStorage['zoomies.quick.v1'] = JSON.stringify(r)
-    }''')
-    page.reload()
-    tap(page, 'resume')
-    page.locator('.reserve').tap()
-    page.locator('.lane').first.tap()
+    win_after_reload(page)
     expect(page.locator('.finish')).to_contain_text('Pair race')
     expect(page.locator('.result-actions .primary')).to_have_text('Next pair')
     expect(page.locator('.result-actions [data-op=start]')).to_have_text('Rematch')
@@ -158,6 +162,26 @@ def race(browser, url, width, height):
     tap(page, 'pair:2')
     expect(page.locator('.rival-tag').nth(0)).to_contain_text('Daisy')
     expect(page.locator('.rival-tag').nth(1)).to_contain_text('Otis')
+    tap(page, 'leave')
+    tap(page, 'leaveNow')
+    tap(page, 'league')
+    expect(page.locator('.monty-card')).to_contain_text('The Full Monty')
+    assert page.locator('.park-page').evaluate('el => el.scrollWidth <= el.clientWidth')
+    tap(page, 'monty')
+    expect(page.locator('.rival-tag')).to_have_count(3)
+    expect(page.locator('.rival-tag span')).to_have_text(['Blonde', 'Black', 'Pom'])
+    assert page.locator('.rival-tag span').evaluate_all('tags => tags.every(t => t.scrollWidth <= t.clientWidth)')
+    win_after_reload(page)
+    expect(page.locator('.finish')).to_contain_text('The Full Monty')
+    expect(page.locator('.result-actions .primary')).to_have_text('Rematch')
+    for selector in ['.scoreboard', '.park-reward', '.result-actions']:
+        expect(page.locator(selector)).to_be_in_viewport(ratio=.99)
+    tap(page, 'roster')
+    expect(page.locator('.monty-card')).to_contain_text('Won! · Best: 1')
+    expect(card).to_contain_text('1/15 won')
+    tap(page, 'close')
+    tap(page, 'start')
+    expect(page.locator('.rival-tag')).to_have_count(3)
     assert not errors, errors
     page.close()
 
@@ -167,4 +191,4 @@ with game_server() as url, sync_playwright() as pw:
         race(chrome, url, 390, 844)
     with pw.webkit.launch() as webkit:
         race(webkit, url, 320, 568)
-    print('Park League: race, pause, medal, level up, rematch, new rival and consecutive pair races passed')
+    print('Park League: race, pause, medal, level up, rematch, new rival pair races and The Full Monty passed')

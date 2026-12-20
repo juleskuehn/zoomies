@@ -24,6 +24,7 @@ export type Round = {
   first: boolean
   rival?: number
   pair?: number
+  monty?: boolean
   bestRun: number
   openings: number
   tens: number
@@ -86,6 +87,7 @@ export type Progress = {
   openings: number
   medals: number[]
   pairResults: Record<number, { best: number; won: boolean }>
+  montyResult?: { best: number; won: boolean }
   bestRun: number
   bestScore: number | null
   day: number
@@ -150,7 +152,13 @@ export function finishRound(p: Progress, round: Round, day: number) {
   if (p.bestScore !== null && round.score > p.bestScore) records.push(`Best score: ${round.score}`)
   p.bestScore = Math.max(p.bestScore ?? round.score, round.score)
   p.bestRun = Math.max(p.bestRun, round.bestRun)
-  if (round.pair != null) {
+  if (round.monty) {
+    const old = p.montyResult
+    const best = Math.max(old?.best ?? round.score, round.score)
+    p.montyResult = { best, won: round.first || !!old?.won }
+    if (round.first && !old?.won) records.unshift('You beat all three Monties!')
+    else if (old && best > old.best) records.unshift(`Best against the Monties: ${best}`)
+  } else if (round.pair != null) {
     const old = p.pairResults[round.pair]
     const won = round.first || !!old?.won
     const best = Math.max(old?.best ?? round.score, round.score)

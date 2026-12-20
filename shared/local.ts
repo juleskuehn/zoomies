@@ -1,4 +1,4 @@
-import { legacyPair } from './rivals.js'
+import { legacyPair, type Race } from './rivals.js'
 // Browser adapter. No network, separate rules or simulated socket: use the same
 // commands and isolated snapshots as a player in a server-owned room.
 import { Hand } from './engine.js'
@@ -14,6 +14,7 @@ function snapshot(room: Room) {
     catchUp: room.catchUp,
     rival: room.rival,
     pair: room.pair,
+    monty: room.monty,
     level,
     round,
     rounds: room.rounds,
@@ -75,7 +76,7 @@ export class LocalGame {
     return new LocalGame(Room.quick(owner, settings, { adaptive: true }))
   }
 
-  static challenge(user: Command, race: number | { pair: number }) {
+  static challenge(user: Command, race: Race) {
     const { name, avatar } = profile(user)
     const owner = new Player(name, avatar)
     owner.receive = () => {}

@@ -67,3 +67,23 @@ test('Pair races cover every combination, with individual bot tempos and no duel
   }
   assert.equal(visited.size, 15)
 })
+
+test('The Full Monty has three distinct visitors, with no duel or pair identity even after a rematch', () => {
+  const player = new Player('Pup', 3)
+  player.receive = () => {}
+  const room = Room.challenge(player, 'monty', { clock: () => 10, random: () => .5 })
+  assert.equal(room.rounds, 1)
+  assert.equal(room.public, false)
+  assert.deepEqual(room.players.slice(1).map(p => [p.name, p.avatar]), [
+    ['Blonde Monty', 0], ['Black Monty', 17], ['Pom Monty', 5],
+  ])
+  for (const bot of room.players.slice(1)) room.botStep(bot)
+  assert.equal(new Set(room.players.slice(1).map(p => p.due)).size, 3)
+  room.finish(player.id)
+  room.begin()
+  const view = room.view()
+  assert.equal(view.monty, true)
+  assert.equal(view.pair, undefined)
+  assert.equal(view.rival, undefined)
+  assert.equal(view.players.length, 4)
+})

@@ -1,5 +1,5 @@
 import { portraits } from './dogs.js'
-import { rivals, pace, priority, pairs } from './rivals.js'
+import { rivals, pace, priority, pairs, monties, type Race } from './rivals.js'
 import { Hand, DUEL_STACKS, STACKS, emptyLanes, isDestination, isSource, nearestFree, rank, targets } from './engine.js'
 
 // All deadlines use monotonic seconds. Feedback never delays an accepted drop.
@@ -160,6 +160,7 @@ export class Room {
   catchUp?: { flips: number; ramp?: { since: number; last: number } }
   rival?: number
   pair?: number
+  monty?: boolean
   readonly code: string
   public: boolean
   players: Player[] = []
@@ -207,12 +208,15 @@ export class Room {
     return room
   }
 
-  static challenge(owner: Player, race: number | { pair: number }, options: RoomOptions = {}) {
+  static challenge(owner: Player, race: Race, options: RoomOptions = {}) {
     const room = new Room(owner, { ...options, public: false, rounds: 1 })
-    if (typeof race === 'number') room.rival = race
+    if (race === 'monty') room.monty = true
+    else if (typeof race === 'number') room.rival = race
     else room.pair = race.pair
-    for (const index of typeof race === 'number' ? [race] : pairs[race.pair]) {
-      const rival = rivals[index]
+    const visitors = race === 'monty' ? monties
+      : typeof race === 'number' ? [rivals[race]]
+      : pairs[race.pair].map(i => rivals[i])
+    for (const rival of visitors) {
       room.add(new Player(rival.name, rival.avatar, true), false)
     }
     room.begin()
@@ -315,6 +319,7 @@ export class Room {
       code,
       rival: this.rival,
       pair: this.pair,
+      monty: this.monty,
       public: this.public,
       owner: this.owner.id,
       level,
@@ -341,6 +346,7 @@ export class Room {
 
   private rivalFor(p: Player) {
     // Local races have fixed seats, including on resume: owner, then visitors.
+    if (this.monty) return monties[this.players.indexOf(p) - 1]?.style
     return this.pair == null ? this.rival : pairs[this.pair][this.players.indexOf(p) - 1]
   }
 

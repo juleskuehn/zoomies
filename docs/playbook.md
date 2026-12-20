@@ -6,7 +6,7 @@ A living backlog for future sessions. **Build one experiment per commit.** Move 
 
 ## Current priorities — December 2026
 
-[Winter review and open ideas](winter-review.md). Next: four neighbourhood portraits once the owner provides descriptions. The 6, vibration and 11s Dash target tested well. Watch the shorter Highlights list cycle back to the podium; tap anywhere to hold a view. Leave bot speed, XP thresholds and the in-round composition alone. Collect Ottawa park references now; no art change needed yet.
+[Winter review and open ideas](winter-review.md). Try the [20-dog picker](#neighbourhood-dogs) on a small phone. [The Full Monty](winter-review.md#bonus-dogs-and-races) is ready for a race at 50 XP. The 6, vibration and 11s Dash target tested well. Watch the shorter Highlights list cycle back to the podium; tap anywhere to hold a view. Leave bot speed, XP thresholds and the in-round composition alone. Collect Ottawa park references now; no art change needed yet.
 
 ## Design boundaries
 
@@ -45,6 +45,10 @@ Everything in the [playtest log](#playtest-log) is implemented, **not** validate
 Let a new player pick their own route from the home screen, a few Penny rematches, a full online Bowl and a timed Daily Dash. Ask what they noticed without pointing it out first. Record confusion and repeat plays here, not personal data. Before release run `npm test`, the relevant Playwright scripts in the README and a cached solo launch. Bump the shell on client changes.
 
 ## Playtest log
+
+### Neighbourhood dogs
+
+Cleo, Willow, Frankie, Hakka, Cocoa, Monty, Barkley and Lucy Loo join the pack in Settings, invitations and ordinary bot games. Blonde Monty and Pom Monty take Yuki’s and Hank’s portrait slots respectively, including for saved profiles. The six League rivals are unchanged. Try picking Frankie and Hakka by their ears at phone size, then tell Cocoa and Monty apart on the board. Does Willow look like a black-and-tan Nora? Check Lucy Loo's beard on the podium. Rotate the phone: can you reach all 20 dogs and Save without scrolling? The portrait should never replace your nickname.
 
 ### Cards and Settings — ready for small screens
 

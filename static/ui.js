@@ -1,6 +1,13 @@
 import { Tracker } from './music.js'
 import { color, rank } from './shared/engine.js'
 export { color, rank }
+
+export function raceTitle(room) {
+  if (room.monty) return 'The Full Monty'
+  if (room.pair != null) return 'Pair race'
+  return room.rival != null ? 'Park League' : ''
+}
+
 const shapes = {
   stack: 'M0 1h11v2H2v9H0zM4 5h12v10H4zM6 7v6h8V7z',
   bolt: 'M7 0h7l-5 6h5L4 16l2-7H2z',

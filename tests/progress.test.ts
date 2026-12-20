@@ -126,3 +126,19 @@ test('old weekly best carries over to the correct pair without replacing newer r
   finishRound(p, { ...deal, pair: 0, score: 20 }, 5)
   assert.equal(restoreProgress({ ...p, weekly }).pairResults[0].best, 20)
 })
+
+test('Monty best score and first-out win persist separately from medals and pair records', () => {
+  const p = emptyProgress()
+  const first = { ...deal, monty: true }
+  finishRound(p, first, 0)
+  assert.deepEqual(p.montyResult, { best: 7, won: false })
+  const win = { ...first, id: 'win', score: 3, first: true }
+  const item = finishRound(p, win, 0)
+  assert.equal(item.records[0], 'You beat all three Monties!')
+  finishRound(p, win, 0)
+  finishRound(p, { ...first, id: 'retry', score: 9 }, 0)
+  assert.deepEqual(restoreProgress(p).montyResult, { best: 9, won: true })
+  assert.equal(p.rounds, 3)
+  assert.deepEqual(p.medals, [])
+  assert.deepEqual(p.pairResults, {})
+})

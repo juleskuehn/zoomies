@@ -12,6 +12,16 @@ export const rivals = [
   { name: 'Nora', avatar: dogs.Nora.avatar, tip: 'Plans two moves ahead', reaction: .35, low: .62, high: 1.05 },
 ] as const
 
+export type Race = number | { pair: number } | 'monty'
+
+// Borrow three existing play styles without adding duel or pair IDs. The
+// longer names are specific to this race; regular games still call him Monty.
+export const monties = [
+  { name: 'Blonde Monty', avatar: dogs['Blonde Monty'].avatar, style: 1 }, // Fetch
+  { name: 'Black Monty', avatar: dogs.Monty.avatar, style: 2 }, // Dogpile
+  { name: 'Pom Monty', avatar: dogs['Pom Monty'].avatar, style: 3 }, // streaks
+] as const
+
 type Move = [number, number]
 export function priority(index: number, hand: Hand, moves: Move[]) {
   const find = (check: (src: number, card: number) => boolean) =>

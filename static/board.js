@@ -65,7 +65,9 @@ function rebound(card, from, slot) {
   ).onfinish = () => ghost.remove()
 }
 const badge = (n) => `<span class="count-badge">${n}</span>`
-function rivalHand(p) {
+function rivalHand(p, monty) {
+  // In the trio everyone is a Monty. Keep the distinguishing word on narrow seats.
+  const name = monty ? p.name.split(' ')[0] : p.name
   // Dogpile, Stacks, flipped card and Fetch deck in local hand order.
   const count = p.cards.length - 2
   const cards = [count, ...Array(count).keys(), count + 1]
@@ -74,7 +76,7 @@ function rivalHand(p) {
       return `<div class="mini-slot" data-rival-src="${i}" aria-label="${c == null ? 'Empty' : cardName(c)}">${c == null ? '' : face(c)}</div>`
     })
     .join('')
-  return `<div class="rival-tag">${dog(p.avatar)}<span>${esc(p.name)}</span><strong aria-label="${p.left} left in Dogpile">${p.left}</strong></div>
+  return `<div class="rival-tag${monty ? ' monty' : ''}">${dog(p.avatar)}<span>${esc(name)}</span><strong aria-label="${p.left} left in Dogpile">${p.left}</strong></div>
     <div class="rival-cards">${cards}<div class="mini-stock back" aria-label="Fetch · ${p.wood} left">${p.wood}</div></div>`
 }
 
@@ -249,7 +251,7 @@ export class Board {
       el.classList.toggle('low', this.effects && player.left > 1 && player.left <= 3)
       el.classList.toggle('two-left', this.effects && player.left === 2)
       el.classList.toggle('gauges', this.effects)
-      paint(el.querySelector('.rival-info'), rivalHand(player))
+      paint(el.querySelector('.rival-info'), rivalHand(player, room.monty))
       if (this.effects) this.rivalCues(el, player, prior, event)
       if (event?.kind === 'draw' && event.who === player.id) {
         pulse(

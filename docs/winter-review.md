@@ -11,13 +11,22 @@
 
 ## Playtest feedback
 
-The open 6 and independent vibration work well. Five-Stack Dash at 11s feels challenging but doable. Keep that target. Rivals is improved; give it more time. Settings has space for four more portraits; prioritize those over rearranging the Music and Vibration switches.
+The open 6 and independent vibration work well. Five-Stack Dash at 11s feels challenging but doable. Keep that target. Rivals is improved; give it more time. The original request for four more portraits grew to [eight neighbourhood dogs](playbook.md#neighbourhood-dogs). The four-column picker gives portraits more room. Hints and Auto-fill Stacks now share a row above Music and Vibration. Keep installation instructions tucked inside Settings, not a Home prompt.
 
 The big Bot and You tags covered the dogs, and synthetic bold made names hard to read. Try the quieter You label and watch a complete Dog Bowl finish: 9 seconds on the podium, 6 on three highlights, then back until tapped. Does that leave enough time to enjoy the winner? Check paw visibility at the slightly reduced opacity.
 
-## Next ideas
+## Bonus dogs and races
 
-**Neighbourhood dogs.** Wait for the owner's shortlist. Similar dogs can share a look without declaring whose dog it is. Add appearances independently of the six rivals, keep sprite IDs stable in `shared/dogs.ts`, give each button a distinct accessible label and include new art in the offline shell. Try 16 portraits in the current layout before considering a separate Choose dog screen. Keep Hints, Auto-fill and Save reachable.
+**The Full Monty** is live in Rivals alongside pairs at 50 XP. Race all three at once. Blonde Monty favours Fetch, Black Monty favours the Dogpile, and Pom Monty speeds up on streaks. On the board, look for Blonde, Black and Pom. Best score and first-out win are separate from duel medals and the 15 pair records.
+
+Wishlist: keep the neighbourhood feel rather than filling a breed checklist.
+
+- **Nora & Cleo.** Nora's real-life best friend would make a fitting partner for a special pair race. Keep this separate from the existing 15 pairs so it doesn't change completion records.
+- **Other local sightings.** Border Collie and blue merle Australian Shepherd are candidates if good neighbourhood references turn up. A black Lab or Golden Retriever can wait for a local regular.
+
+For any later expansion, append sprite IDs in `shared/dogs.ts`, draw each portrait and its reaction frames in `tools/art.py`, update the offline shell and check small phones before adding another row. Keep names off the picker and give every appearance a distinct accessible label.
+
+## Next ideas
 
 **Between hands, not a new race tune.** The finish transition stops the tracker and plays a win chime; results have no score. Try a short musical answer to the chime, a quiet menu variation under the between-hand tally and a distinct final podium ending. Start once per result, not on Ready updates or tab changes. Stop on Next round, mute or backgrounding. Keep the chime as an effect with Music off. Leave the [race composition](../music/README.md) to the owner.
 

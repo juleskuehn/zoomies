@@ -1,4 +1,4 @@
-import { esc, icon, signedPoints } from './ui.js'
+import { esc, icon, signedPoints, raceTitle } from './ui.js'
 
 function portrait(p, happy, me, online = p.online) {
   const send = p.id !== me && online
@@ -75,14 +75,15 @@ export function renderScores(panel, room, me, playerRow) {
     const winner = room.players.find((p) => p.id === room.winner)
     const winners = room.players.filter((p) => p === winner || topScore(p))
     const single = room.rounds === 1
+    const race = raceTitle(room)
     let title = 'No moves left'
     if (winner) {
       title = winners.length > 1 ? (single ? 'Winners!' : 'Round winners!') : `${esc(winner.name)} wins!`
       if (winners.some((p) => p.id === me)) title = 'You win!'
       // A rival medal depends on going out, even if the other player scored more.
-      if (room.rival != null || room.pair != null) title = winner.id === me ? 'You win!' : `${esc(winner.name)} finished first!`
+      if (race) title = winner.id === me ? 'You win!' : `${esc(winner.name)} finished first!`
     }
-    const caption = [room.pair != null ? 'Pair race' : room.rival != null ? 'Park League' : single ? '' : `Round ${room.round} of ${room.rounds}`, room.result.photo ? 'Photo finish!' : '']
+    const caption = [race || (single ? '' : `Round ${room.round} of ${room.rounds}`), room.result.photo ? 'Photo finish!' : '']
       .filter(Boolean).join(' · ')
     panel.innerHTML = `<div class="finish${winner ? ' celebration' : ''}">
       ${caption}<h2>${title}</h2>${winner ? '' : 'Even a Fetch shuffle couldn’t free a card.'}</div>

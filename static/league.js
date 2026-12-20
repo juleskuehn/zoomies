@@ -1,8 +1,8 @@
 import { dogs } from './shared/dogs.js'
 import { ranks, emptyProgress, finishRound, goals, daily, standing, today, restoreProgress, nextPair, trickXP, patches, tiers } from './shared/progress.js'
 import { dashLink, dailyHard } from './dash.js'
-import { rivals, pairs } from './shared/rivals.js'
-import { button, icon, dog, esc } from './ui.js'
+import { rivals, pairs, monties } from './shared/rivals.js'
+import { button, icon, dog, esc, raceTitle } from './ui.js'
 
 const key = 'zoomies.park.v1'
 function load() {
@@ -63,7 +63,7 @@ export function roundReward(room, me) {
   if (!result.id || !highlights || !player) return '' // pre-League offline save
   const p = load()
   const item = finishRound(p, {
-    id: result.id, rival: room.rival, pair: room.pair, ...highlights, cards: player.played, score: player.roundPoints, first: room.winner === me,
+    id: result.id, rival: room.rival, pair: room.pair, monty: room.monty, ...highlights, cards: player.played, score: player.roundPoints, first: room.winner === me,
   }, today())
   try {
     localStorage.setItem(key, JSON.stringify(p))
@@ -88,13 +88,15 @@ function report(item, room, me) {
     ${item.records.length ? `<div>${item.records.map(esc).join(' · ')}</div>` : ''}</section>`
 }
 
-const canStart = (room) => !room || (room.phase === 'result' && (room.rival != null || room.pair != null))
+const canStart = (room) => !room || (room.phase === 'result' && raceTitle(room))
 export function canRace(index, room) {
   return canStart(room) && Number.isInteger(index) && index >= 0 && index < standing(load().xp).level
 }
 
-export function pairRace(pair, room) {
-  if (canStart(room) && standing(load().xp).level >= 2 && Number.isInteger(pair) && pairs[pair]) return { pair }
+export function groupRace(race, room) {
+  if (!canStart(room) || standing(load().xp).level < 2) return
+  if (race === 'monty') return race
+  if (Number.isInteger(race) && pairs[race]) return { pair: race }
 }
 
 export function nextPairButton(pair, style) {
@@ -129,6 +131,15 @@ export function browsePair(button, delta, room) {
   parent.querySelector(`[data-op="browsePair:${delta}"]`).focus({ preventScroll: true })
 }
 
+function montyCard(result, room) {
+  const status = result ? `${result.won ? 'Won! · ' : ''}Best: ${result.best}` : 'You vs. all three'
+  return `<section class="monty-card pair-footer">
+    <div>${monties.map(m => dog(m.avatar)).join('')}</div>
+    <div>The Full Monty<small>${status}</small></div>
+    ${canStart(room) ? button('monty', 'Race!', 'quick', 'Race the three Monties') : ''}
+  </section>`
+}
+
 function rosterPage(p, level, room) {
   const rows = rivals.map(({ name, avatar, tip }, i) => {
     const locked = i >= level
@@ -140,7 +151,7 @@ function rosterPage(p, level, room) {
   }).join('')
   const full = p.medals.length === rivals.length
   return `<div class="park-column">
-      ${level >= 2 ? pairCard(p, room?.pair ?? nextPair(p), room) : ''}
+      ${level >= 2 ? pairCard(p, room?.pair ?? nextPair(p), room) + montyCard(p.montyResult, room) : ''}
       <section class="roster"><h3>Duels <span>${p.medals.length}/${rivals.length} medals</span></h3>
         <p>${full ? 'You beat every rival!' : 'Empty your Dogpile first to win a medal.'}</p></section>
       ${level < 2 ? `<p class="pair-unlock">${icon('lock')} Pair races at ${ranks[1].xp} XP · ${ranks[1].xp - p.xp} to go</p>` : ''}

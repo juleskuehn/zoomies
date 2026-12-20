@@ -1,8 +1,8 @@
 import { dogs, portraits } from './shared/dogs.js'
 import { RELAXED, roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
-import { button as btn, icon, dog, esc, sound, unlock, soundtrack } from './ui.js'
-import { newcomer, leagueButton, leaguePage, startDash, roundReward, canRace, pairRace, browsePair, nextPairButton } from './league.js'
+import { button as btn, icon, dog, esc, sound, unlock, soundtrack, raceTitle } from './ui.js'
+import { newcomer, leagueButton, leaguePage, startDash, roundReward, canRace, groupRace, browsePair, nextPairButton } from './league.js'
 import { Board } from './board.js'
 import { parseChallenge } from './shared/dash.js'
 import { dash } from './dash.js'
@@ -362,7 +362,7 @@ function openScreen(next, variant = false) {
   if (screen === 'result') {
     if (!main.querySelector('.scoreboard') || main.dataset.receipt !== String(room.result.id)) {
       main.dataset.receipt = room.result.id
-      const race = room.pair != null || room.rival != null
+      const race = raceTitle(room)
       main.innerHTML = `<section class="panel results${race ? ' league-result' : ''}"><div class="scoreboard"></div>${roundReward(room, me)}<div class="result-actions"></div></section>`
     }
     renderScores(main.querySelector('.scoreboard'), room, me, playerRow)
@@ -406,7 +406,7 @@ function resultActions() {
         ? nextPairButton(room.pair, 'primary wide') + btn('start', 'Rematch', 'plain wide')
         : btn('start', 'Rematch', 'primary wide') + nextPairButton(room.pair, 'plain wide')
     }
-    if (room.rival != null) return btn('start', 'Rematch', 'primary wide') + btn('roster', 'Choose rival', 'plain wide')
+    if (raceTitle(room)) return btn('start', 'Rematch', 'primary wide') + btn('roster', 'Choose rival', 'plain wide')
     const exit = local ? btn('leaveNow', 'Main menu', 'plain wide') : btn('lobby', 'Game setup', 'plain wide')
     const tally = room.result.podium ? '<div class="waiting tally" role="status">Adding up scores…</div>' : ''
     return tally + beanFinish() + replay + exit
@@ -450,7 +450,7 @@ function help() {
     <p>Your first move starts the clock.</p>
     ${btn('close', 'Got it', 'primary wide')}`)
   if (screen === 'result') {
-    const race = room.rival != null || room.pair != null
+    const race = raceTitle(room)
     return popup(`<h2>Scoring</h2>
       <p>${race ? 'Empty your Dogpile first to win the race.' : 'Empty your Dogpile first to win the race. You can also win on points with the highest score above zero.'}</p>
       <p>+1 for each card you play in the center<br>−2 for each card left in your Dogpile</p>
@@ -488,8 +488,8 @@ function edit(invitation) {
       <div class="dogs" role="group" aria-label="Choose your dog">${choices}</div>
       <input name="nickname" aria-label="Nickname" required maxlength="12" placeholder="Nickname" value="${esc(player.name)}" autocomplete="off">
       <div class="preferences">
-        <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}><span>Hints<small>Show playable cards after 3 seconds</small></span></label>
-        <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}><span>Auto-fill Stacks<small>Fill empty spots from the Dogpile</small></span></label>
+        <label><input name="hints" type="checkbox" ${profile.hints !== false ? 'checked' : ''}>Hints</label>
+        <label><input name="autoFill" type="checkbox" ${profile.autoFill !== false ? 'checked' : ''}>Auto-fill Stacks</label>
         <label><input name="music" type="checkbox" ${profile.music ? 'checked' : ''}>Music</label>
         ${typeof navigator.vibrate === 'function' ? `<label><input name="vibration" type="checkbox" ${localStorage.noVibration ? '' : 'checked'}>Vibration</label>` : ''}
       </div>
@@ -603,8 +603,9 @@ document.addEventListener('click', (e) => {
     case 'browsePair':
       browsePair(b, +v, room)
       break
+    case 'monty':
     case 'pair': {
-      const race = pairRace(+v, room)
+      const race = groupRace(op === 'monty' ? op : +v, room)
       if (!race) return popup(leaguePage(room, me, 'roster'))
       dialog.close()
       startLocal(LocalGame.challenge(profile, race))

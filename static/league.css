@@ -164,6 +164,12 @@ dialog .panel:has(.park-page) {
 .pair-footer { display: flex; justify-content: center; align-items: center; gap: 8px; margin-top: 7px; }
 .pair-footer small { color: #175347; font-size: .87em; }
 .pair-footer .quick { margin-left: auto; min-width: 36%; }
+.monty-card.pair-footer { background: #efe3fa; border-radius: 8px; margin: 0; padding: 8px; gap: 6px; }
+.monty-card div:first-child { display: flex; }
+.monty-card .dog { width: 1.5em; }
+.monty-card .dog + .dog { margin-left: -.28em; }
+.monty-card small { display: block; color: #65448b; }
+.monty-card .quick { min-width: 0; }
 .roster p { color: #795639; }
 .roster-row.locked { min-height: 46px; }
 .roster-row.locked .dog { width: 1.55em; }
@@ -290,7 +296,9 @@ button.plain.tricks-link { min-height: 44px; font-size: 1em; color: #502fa0; bac
   .park-progress { grid-template-columns: 1.16fr 1fr; }
   .park-stats { grid-template-columns: 1fr 1fr; }
   .trick { padding-block: 5px; }
-  .park-roster .park-column { position: sticky; top: 0; }
+  @media (min-height: 480px) {
+    .park-roster .park-column { position: sticky; top: 0; }
+  }
   .park-progress .skill { padding-block: 3px; }
   .park-progress .skill span { width: 1.6em; }
   .park-progress { font-size: clamp(18px, 5.1dvh, 22px); }
@@ -305,9 +313,11 @@ button.plain.tricks-link { min-height: 44px; font-size: 1em; color: #502fa0; bac
   .trick { padding-block: 3px; }
   .rank-card { padding: 8px; gap: 8px; }
   .park-column { gap: 10px; }
-  .pair-card { padding: 7px; }
+  .pair-card { padding: 5px 7px; }
   .pair-preview .dog { width: 1.55em; }
   .pair-footer { margin-top: 4px; }
+  .park-roster .park-column { gap: 6px; }
+  .monty-card.pair-footer { padding: 4px; }
   .dash-link small { font-size: .8em; }
 }
 @media (max-height: 345px), (max-width: 360px) {

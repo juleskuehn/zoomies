@@ -4,7 +4,7 @@
 
 ## Decisions after the conversation
 
-- **Now, in order:** room standings, music between rounds and for the final result (including a sad tune for last place), then a first pass at character dialogue. Give the dogs room to talk before and after a race without adding a tap, pausing the clock or reorganizing quests. Try the Monties first!
+- **Playtest update:** [Game Night was tried and removed](playbook.md#feedback-from-the-latest-playtest); the original proposal below is historical. Keep the music, including the sad last-place tune, and expand the character dialogue. Give the dogs room to talk before and after a race without adding a tap, pausing the clock or reorganizing quests. Try the Monties first!
 - **Correction on Daily Dash:** a single server can keep today's results in memory or on temporary disk. Persistence is optional, not a prerequisite. An opt-in trial could aggregate one best per anonymous device, day, deal version and layout. Expire old samples, disclose that results are self-reported and the comparison is against participating players since the last reset, and suppress percentiles for small samples. Sleeping, restarting or redeploying can wipe the pool. Don't invent a comparison or upload offline play by default. No analytics planned for this pass.
 - **Later:** test the link between quick play and rivals, real friendships and special encounters. Keep the free game intact. “Buy Nora a treat” can wait. Replay is parked.
 

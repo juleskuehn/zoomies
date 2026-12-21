@@ -1956,20 +1956,6 @@ dialog:has(.bean-pause)::backdrop { background: #15142c45; }
   .companion .bean { width: 28px; }
 }
 
-/* Session records live in the header, not the rematch controls. */
-.night-button { height: 44px; font-size: 23px; padding: 0 10px 3px; }
-dialog .panel:has(.night) { width: min(94vw, 460px); padding: 15px; }
-.night { display: grid; gap: 12px; font-size: 21px; }
-.night table { width: 100%; border-collapse: collapse; font-size: clamp(19px, 5.6vw, 24px); }
-.night th { font-weight: normal; }
-.night td, .night th { text-align: center; padding: 5px 3px; }
-.night th:first-child { text-align: left; }
-.night thead { background: var(--yellow); white-space: nowrap; }
-.night tbody tr { border-bottom: 2px solid var(--edge); }
-.night th div { display: flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
-.night .dog { width: 34px; flex: none; }
-.night small { display: block; color: #674583; }
-
 /* A little neighbourhood banter in the existing three-count. No extra tap. */
 .countdown:has(.introductions) {
   align-content: center;

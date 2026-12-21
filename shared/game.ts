@@ -172,9 +172,6 @@ export class Room {
   result: Result | null = null
   fives = new Set<string>()
   lanes = emptyLanes()
-  private readonly night = new Map<string, {
-    id: string; name: string; avatar: number; bot: boolean; wins: number; firsts: number; best: number
-  }>()
   private finishes = new Map<string, { winner: Player; when: number }>()
   start = 0
   pausedAt: number | null = null
@@ -320,9 +317,6 @@ export class Room {
     const clock = this.pausedAt ?? this.clock()
     return {
       code,
-      // Keep history out of active-play traffic and local solo snapshots.
-      standings: code && phase !== 'play' ? [...this.night.values()].sort((a, b) =>
-        b.wins - a.wins || b.firsts - a.firsts || b.best - a.best) : undefined,
       rival: this.rival,
       pair: this.pair,
       monty: this.monty,
@@ -441,7 +435,6 @@ export class Room {
   }
 
   finish(winner: string | null) {
-    if (this.phase !== 'play') return
     this.phase = 'result'
     this.winner = winner
     const high = Math.max(...this.players.map((p) => p.hand.roundPoints))
@@ -463,23 +456,6 @@ export class Room {
       this.result.podium = [...this.players]
         .sort((a, b) => b.score - a.score)
         .map((p) => ({ ...p.seat(), crowns: p.crowns, bones: p.bones, stats: p.stats }))
-    }
-    if (this.code && this.round === this.rounds) this.recordMatch(this.result)
-  }
-
-  // Commit only on the last hand. A lobby reset discards an unfinished Bowl.
-  // Copy the counters, not Players (which retain hands and connections).
-  private recordMatch({ podium, high }: Result) {
-    for (const { id, name, avatar, bot, score, stats, crowns } of this.players) {
-      const prev = this.night.get(id)
-      const won = podium ? score === podium[0].score
-        : !!this.winner && (id === this.winner || (high > 0 && score === high))
-      this.night.set(id, {
-        id, name, avatar, bot,
-        wins: (prev?.wins ?? 0) + Number(won),
-        firsts: (prev?.firsts ?? 0) + crowns,
-        best: Math.max(prev?.best ?? -Infinity, ...stats.map(r => r.points)),
-      })
     }
   }
 

@@ -8,7 +8,7 @@ A living backlog for future sessions. **Build one experiment per commit.** Move 
 
 [Winter review and open ideas](winter-review.md). Try the [24-dog picker](#neighbourhood-dogs) on a small phone. [The Full Monty](winter-review.md#bonus-dogs-and-races) is ready for a race at 50 XP. The 6, vibration and 11s Dash target tested well. Watch the shorter Highlights list cycle back to the podium; tap anywhere to hold a view. Leave bot speed, XP thresholds and the in-round composition alone. Collect Ottawa park references now; no art change needed yet.
 
-[Unlock more of the neighbourhood](neighbourhood.md) — the full dialogue brainstorm, scene sketches, friendships, solo progression, Game Night, music and Dash percentile ideas.
+[Unlock more of the neighbourhood](neighbourhood.md) — the full dialogue brainstorm, scene sketches, friendships, solo progression, the retired Game Night experiment, music and Dash percentile ideas.
 
 ## Design boundaries
 
@@ -25,6 +25,13 @@ Everything in the [playtest log](#playtest-log) is implemented, **not** validate
 3. **A three-hand Dog Bowl.** Invite the other phone. Watch how they pass the time in the lobby. Between hands ask who is winning, by how much and why. If both players ask for a replay of the finish, prioritize the short replay below.
 4. **Try a Daily Dash.** Record a first attempt and a retry, noting layout and phone orientation. Does the target encourage a second run? Can they explain when the timer starts?
 5. **Hand the menu back.** Which, if any, do they voluntarily play again? Record observable choices and frustrations here, not names. With the 50+ XP profile, can they find a pair race without prompting? Can they tell what time to beat on a fresh Daily Dash?
+
+## Feedback from the latest playtest
+
+- **Game Night — removed.** A persistent header button, score table and rules were too much reading for too little fun. Keep the existing Dog Bowl podium. Only revisit if people actually ask “how many have we won tonight?” Smallest possible experiment: a win tally next to the winner on the existing podium, no extra screen, button or explanation.
+- **Highlights — leave alone for now.** Most cards, best round and first-outs can feel like a repeat of the podium. Before changing them, ask what anyone learned that they didn’t already know. A real surprise (a last-hand comeback, for example) might be worth more than a full list. Don’t add another page of stats.
+- **Dialogue — more, please.** The voices feel promising, not final. Let the owner play longer and write lines in `static/dialogue.js`. Give every solo hand a speaker, without slowing the deal. The last-place tune still needs a listen from the owner.
+- **XP — avoid dead ends.** A tap mid-Bowl leads to a roster with no playable races. Keep awarding progress per hand, leave the break for the next hand, and offer a link only when races can actually start.
 
 ## First neighbourhood playtest — proposals, not shipped
 
@@ -58,8 +65,6 @@ Let a new player pick their own route from the home screen, a few Penny rematche
 - **Neighbourhood voices:** race Penny, then a pair and the Monties. Rematch without leaving, try a matching portrait and a close finish. Do the voices in `static/dialogue.js` fit the real dogs? Can you still read the deal in time? Listen for lines that wear thin. Quick play has lighter chatter; Bean, multiplayer and active play stay quiet. [More ideas and the original sketches](neighbourhood.md).
 
 - **Results music:** compare a Bowl break, a joint win and a last-place finish. Can you hear the difference? Does the minor-key ending feel sympathetic or annoying? Try Ready during the fanfare.
-
-- **Game Night:** finish a hosted Bowl and a single match in the same room. Open Game Night from setup or results. Can guests distinguish wins from first-outs and this Bowl from the whole evening? Check a disconnect and a change of host.
 
 ### Neighbourhood dogs
 

@@ -4,6 +4,8 @@ Read this before turning [playbook](playbook.md) ideas into work. These are play
 
 ## Retired
 
+- **Game Night session standings.** Removed after playtesting: too much text and UI for too little fun. Don’t bring back the header button, separate table or room history by default. [Feedback and a smaller alternative](playbook.md#feedback-from-the-latest-playtest).
+
 - **Waiting a week for a different race.** The Weekly Double rotation was too slow. Let players progress at their own pace, including trying all 15 pairs in one sitting. Daily bonuses are fine; don’t make the player wait for a calendar change to advance.
 
 - **Take Turns mode.** Explicitly rejected. Zoomies is a simultaneous race. Let the coach stop the clock for explanations, not alternate moves.

@@ -10,7 +10,7 @@ import { parseChallenge } from './shared/dash.js'
 import { dash } from './dash.js'
 import { guided, companionTip } from './guided.js'
 import { coach, speech, practice, stackTricks } from './practice.js'
-import { gameNight, renderScores, pawFive, finishBanner } from './results.js'
+import { renderScores, pawFive, finishBanner } from './results.js'
 
 const main = document.querySelector('main'),
   bar = document.querySelector('header'),
@@ -262,7 +262,6 @@ function choices(label, op, list, active, disabled = false) {
 }
 const mini = (op, key, title) => btn(op, icon(key), 'mini', title)
 function header() {
-  const night = room?.standings ? btn('night', 'Game Night', 'night-button', 'Game Night') : ''
   const companion = screen === 'play' && withBean()
     ? btn('askBean', coach + '<span>Ask Bean</span>', 'companion', 'Ask Bean') : ''
   bar.innerHTML =
@@ -273,7 +272,7 @@ function header() {
           'profile',
           'Profile and settings',
         )
-      : `<nav>${mini(room ? 'leave' : 'home', 'back', room ? (local ? 'Quit game' : 'Leave game') : 'Home')}${night}${
+      : `<nav>${mini(room ? 'leave' : 'home', 'back', room ? (local ? 'Quit game' : 'Leave game') : 'Home')}${
           screen === 'play' && room.solo ? mini('pause', 'pause', 'Pause game') : ''
         }</nav>`) +
     (room?.players.length === 3 ? companion : '') +
@@ -308,7 +307,6 @@ function openScreen(next, variant = false) {
   }
   if (screen === 'practice' && changed) board = practice(main, profile)
   header()
-  if (dialog.open && dialog.querySelector('.night')) popup(gameNight(room, me))
   const host = room?.owner === me
   if (screen === 'paused') {
     if (beanTip && withBean()) {
@@ -583,9 +581,6 @@ document.addEventListener('click', (e) => {
       break
     case 'tricks':
       if (!room) openScreen(op, +v)
-      break
-    case 'night':
-      popup(gameNight(room, me))
       break
     case 'askBean':
       if (withBean() && !board.locked()) {

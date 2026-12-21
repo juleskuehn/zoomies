@@ -1969,3 +1969,86 @@ dialog .panel:has(.night) { width: min(94vw, 460px); padding: 15px; }
 .night th div { display: flex; align-items: center; gap: 5px; overflow-wrap: anywhere; }
 .night .dog { width: 34px; flex: none; }
 .night small { display: block; color: #674583; }
+
+/* A little neighbourhood banter in the existing three-count. No extra tap. */
+.countdown:has(.introductions) {
+  align-content: center;
+  gap: 1.5dvh;
+  font-size: min(19dvh, 132px);
+  background: #0b293bc2;
+}
+.introductions {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  width: min(96vw, 700px);
+  gap: 2vw;
+}
+.quip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  color: var(--ink);
+  text-shadow: none;
+  font-size: 24px;
+  pointer-events: none;
+}
+.quip .dog { width: 82px; }
+.words {
+  position: relative;
+  border: 3px solid var(--ink);
+  border-radius: 12px;
+  padding: 5px 12px 8px;
+  background: #fffdf2;
+  box-shadow: 0 3px var(--ink), inset 0 -4px #f8e3b4;
+  text-wrap: balance;
+}
+.words small { display: block; color: #674583; font-size: .8em; }
+.words::before {
+  content: '';
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background: inherit;
+  border: solid var(--ink);
+  border-width: 0 0 3px 3px;
+  left: -8px;
+  top: calc(50% - 6px);
+  transform: rotate(45deg);
+}
+.introductions .quip {
+  flex-direction: column-reverse;
+  font-size: clamp(21px, 5.8vw, 32px);
+  text-align: center;
+  width: min(100%, 340px);
+}
+.introductions .words { padding: 7px 9px 10px; }
+.introductions .words::before { top: auto; bottom: -8px; left: calc(50% - 6px); transform: rotate(-45deg); }
+.introductions .dog { width: min(88%, 40dvh, 168px); filter: drop-shadow(0 4px #11223888); }
+.introductions:has(.quip:nth-child(3)) .quip { font-size: clamp(19px, 5vw, 28px); }
+.introductions:has(.quip:nth-child(3)) .words { padding-inline: 4px; }
+@media (max-height: 685px) {
+  .results .quip { font-size: 20px; }
+  .results .quip .dog { width: 56px; }
+  .results .words { padding: 3px 7px 6px; }
+  .league-result:has(.quip) .score-label { display: none; }
+  .league-result:has(.quip) .seats { gap: 3px; }
+  .result main:has(.league-result .quip) { padding-bottom: 12px; }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 540px) {
+  /* Use the gap between the header buttons. Leave the rematch row alone. */
+  .results .quip {
+    position: fixed;
+    top: max(5px, env(safe-area-inset-top));
+    left: 50%;
+    transform: translateX(-50%);
+    width: min(55vw, 400px);
+    font-size: 19px;
+  }
+  .results .words { padding: 2px 8px 5px; }
+  .results .quip .dog { width: 52px; }
+  .introductions .dog { width: min(75%, 31dvh, 128px); }
+  .introductions .quip { font-size: min(7dvh, 27px); }
+  .introductions:has(.quip:nth-child(3)) .quip { font-size: min(6.7dvh, 25px); }
+}

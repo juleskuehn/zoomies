@@ -1,10 +1,10 @@
 import { dog, esc, icon, signedPoints, raceTitle } from './ui.js'
 
-function portrait(p, happy, me, online = p.online) {
+export function portrait(p, happy, me, online = p.online) {
   const send = p.id !== me && online
   const tag = send ? 'button' : 'span'
   const action = send ? `data-op="five:${p.id}" aria-label="Paw-five ${esc(p.name)}"` : ''
-  return `<${tag} ${action} class="dog reaction ${happy ? 'happy' : 'curious'}" data-player="${p.id}"
+  return `<${tag} ${action} class="dog reaction ${happy ? 'happy' : 'curious'}" ${me ? `data-player="${p.id}"` : ''}
     style="--breed:${p.avatar}; --offset:${p.avatar * 117}ms">
       <img src="/static/art/reactions.png" alt="" draggable="false">
     </${tag}>`

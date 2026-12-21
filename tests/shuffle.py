@@ -10,7 +10,7 @@ def check(browser, url):
     page.on('pageerror', lambda e: errors.append(str(e)))
     page.goto(url)
     page.locator('.park-link').tap()
-    page.locator('.next-race').tap()
+    page.locator('[data-op="race:0"]').tap()
     page.locator('[data-op=pause]').tap()
     page.evaluate('''() => {
       const r = JSON.parse(sessionStorage['zoomies.quick.v1'])
@@ -24,6 +24,7 @@ def check(browser, url):
     page.locator('[data-op=resume]').tap()
     countdown = page.locator('.countdown.shuffle')
     expect(countdown).to_contain_text('Shuffling')
+    expect(page.locator('.quip')).to_have_count(0)
     page.touchscreen.tap(302, 485)
     expect(page.locator('.wood span')).to_have_text('25')
     countdown.wait_for(state='detached')

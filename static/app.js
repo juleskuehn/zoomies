@@ -1,3 +1,4 @@
+import { introductions, partingWords } from './dialogue.js'
 import { resultTrack } from './results-song.js'
 import { dogs, portraits } from './shared/dogs.js'
 import { RELAXED, roundOptions, suggestName } from './shared/game.js'
@@ -234,7 +235,11 @@ function receive(m) {
     }
     if (screen !== next || next !== 'play') {
       openScreen(next)
-      if (next === 'play') board = new Board(main, send, me, { ...profile, count: m.hand.stacks.length })
+      if (next === 'play') {
+        const intro = local && !withBean() && !previous?.paused && !room.shuffling && room.delay > 2200
+          ? introductions(room) : ''
+        board = new Board(main, send, me, { ...profile, count: m.hand.stacks.length, intro })
+      }
     }
     if (next === 'play') {
       syncMusic()
@@ -371,7 +376,8 @@ function openScreen(next, variant = false) {
     if (!main.querySelector('.scoreboard') || main.dataset.receipt !== String(room.result.id)) {
       main.dataset.receipt = room.result.id
       const race = raceTitle(room)
-      main.innerHTML = `<section class="panel results${race ? ' league-result' : ''}"><div class="scoreboard"></div>${roundReward(room, me)}<div class="result-actions"></div></section>`
+      const farewell = local && !withBean() ? partingWords(room, me) : ''
+      main.innerHTML = `<section class="panel results${race ? ' league-result' : ''}">${farewell}<div class="scoreboard"></div>${roundReward(room, me)}<div class="result-actions"></div></section>`
     }
     renderScores(main.querySelector('.scoreboard'), room, me, playerRow)
     // Don't replace a button under a finger when another guest signals Ready.

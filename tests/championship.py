@@ -65,6 +65,7 @@ def play(url):
                 expect(p.locator(".finish")).to_contain_text(
                     f"Round {n} of 5 · Photo finish!"
                 )
+                expect(p.locator(".quip")).to_have_count(0)
                 expect(p.locator(".finish h2")).to_have_text("You win!")
                 expect(p.locator(".award")).to_have_text(["First out", "Top score"])
             for page in (a, b):

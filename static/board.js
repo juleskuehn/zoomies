@@ -133,7 +133,7 @@ function heatCurve(plays, now) {
 }
 
 export class Board {
-  constructor(main, send, id, { hints = true, autoFill = true, effects = true, centerOnly = false, count = 3 } = {}) {
+  constructor(main, send, id, { hints = true, autoFill = true, effects = true, centerOnly = false, count = 3, intro = '' } = {}) {
     this.count = count
     this.centerOnly = centerOnly
     this.effects = effects
@@ -155,7 +155,7 @@ export class Board {
         </div>
         <div class="stock"><button class="slot discard" data-src="${count + 1}"></button><button class="wood" aria-label="Fetch three"></button></div>
       </div>
-    </section><div class="countdown"></div>`
+    </section><div class="countdown">${intro ? `<div class="introductions">${intro}</div>` : ''}<b></b></div>`
     this.ghosts = new Ghosts(main.querySelector('.lanes'), this.id, (card) => targets(card, this.room.lanes, count), count)
     const on = (el, name, cb) => el.addEventListener(name, cb, { signal: this.ctrl.signal })
     on(main, 'pointerdown', (e) => this.down(e))
@@ -229,9 +229,9 @@ export class Board {
         if (left === lastCount) return
         lastCount = left
         if (!room.shuffling) sound('beep')
-        paint(overlay, room.shuffling
-          ? `<div>Shuffling everyone’s Fetch pile…<b>${left}</b></div>`
-          : `<b>${left}</b>`)
+        // Update just the digit so the portraits keep blinking across beats.
+        if (room.shuffling) paint(overlay, `<div>Shuffling everyone’s Fetch pile…<b>${left}</b></div>`)
+        else overlay.querySelector('b').textContent = left
       }
       this.timer = setInterval(update, 65)
       update()

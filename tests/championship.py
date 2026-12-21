@@ -139,7 +139,8 @@ def play(url):
                 expect(b.locator('.highlights .ready-check')).to_be_visible()
                 expect(a.locator('.podium .ready-check')).to_be_visible()
             for page in (a, b):
-                expect(page.locator('.park-reward')).to_contain_text('XP')
+                expect(page.locator('.park-reward')).to_have_count(0)
+                expect(page.locator('.park-note')).to_have_count(int(n == 5))
                 park = page.evaluate("JSON.parse(localStorage['zoomies.park.v1'])")
                 assert park['rounds'] == n and park['xp'] > 0
                 assert park['firsts'] == (n if page == a else 0)

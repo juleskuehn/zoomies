@@ -2,7 +2,7 @@ import { dogs } from './shared/dogs.js'
 import { ranks, emptyProgress, finishRound, goals, daily, standing, today, restoreProgress, nextPair, trickXP, patches, tiers } from './shared/progress.js'
 import { dashLink, dailyHard } from './dash.js'
 import { rivals, pairs, monties } from './shared/rivals.js'
-import { button, icon, dog, esc, raceTitle } from './ui.js'
+import { button, icon, dog, esc } from './ui.js'
 
 const key = 'zoomies.park.v1'
 function load() {
@@ -68,9 +68,14 @@ export function roundReward(room, me) {
   try {
     localStorage.setItem(key, JSON.stringify(p))
   } catch { return '<small class="park-note">Couldn’t save progress</small>' }
+  // Award each hand, but never invite a player out of an unfinished Bowl
+  // or into an unplayable roster while they're still in a hosted room.
+  if (room.round < room.rounds) return ''
+  if (room.code) return `<small class="park-note">${item.total} XP total</small>`
   const { level, title } = standing(item.total)
   const note = headline(item, room.rival, title)
-  return button('league', `${badge(level)}<span>${esc(note)}</span><b>+${item.xp} XP</b>${icon('back')}`, 'plain park-reward')
+  const amount = room.rounds > 1 ? `${item.total} XP total` : `+${item.xp} XP`
+  return button('league', `${badge(level)}<span>${esc(note)}</span><b>${amount}</b>${icon('back')}`, 'plain park-reward')
 }
 
 function report(item, room, me) {
@@ -88,7 +93,7 @@ function report(item, room, me) {
     ${item.records.length ? `<div>${item.records.map(esc).join(' · ')}</div>` : ''}</section>`
 }
 
-const canStart = (room) => !room || (room.phase === 'result' && raceTitle(room))
+const canStart = (room) => !room || (!room.code && room.phase === 'result' && room.round === room.rounds)
 export function canRace(index, room) {
   return canStart(room) && Number.isInteger(index) && index >= 0 && index < standing(load().xp).level
 }

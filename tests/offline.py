@@ -147,6 +147,7 @@ with sync_playwright() as pw:
         offline.locator('.reserve').tap()
         offline.locator('.lane').first.tap()
         expect(offline.locator('.finish h2')).to_have_text('You win!')
+        expect(offline.locator('.park-reward')).to_have_count(int(n == 5))
         state = saved(offline)
         assert state['round'] == n and state['players'][0]['score'] == n
         offline.wait_for_function('!document.querySelector("main").inert')
@@ -160,6 +161,10 @@ with sync_playwright() as pw:
             offline.wait_for_function('!document.querySelector("main").inert')
         if n < 5:
             tap(offline, 'start')
+    tap(offline, 'league')
+    tap(offline, 'roster')
+    expect(offline.locator('[data-op="race:0"]')).to_be_enabled()
+    tap(offline, 'close')
     tap(offline, 'quick')
     expect(offline.locator('dialog .levels .active')).to_have_text(['1', 'Easy', '5'])
     tap(offline, 'bots:1')

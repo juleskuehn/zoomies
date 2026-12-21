@@ -1,3 +1,4 @@
+import { results } from './results-song.js'
 import { RaceScore, raceRows } from './race-song.js'
 import { makeSamples } from './samples.js'
 import { arrangement, rows, tempo } from './menu-song.js'
@@ -17,15 +18,18 @@ export class Tracker {
   setLevel(part, level) {
     this.channels[part].gain.setTargetAtTime(level, this.ctx.currentTime, .02)
   }
-  start(left = null) {
-    const racing = left !== null
-    if (this.output && Boolean(this.race) === racing) {
-      this.race?.chase(left)
+  start(track = null) {
+    const racing = typeof track === 'number'
+    const scene = racing ? 'race' : track
+    if (this.output && this.scene === scene) {
+      this.race?.chase(track)
       return
     }
     if (this.output) this.stop(false)
-    this.race = racing ? new RaceScore(left) : null
-    this.bpm = this.race?.bpm ?? tempo
+    this.scene = scene
+    this.result = results[scene]
+    this.race = racing ? new RaceScore(track) : null
+    this.bpm = this.race?.bpm ?? this.result?.bpm ?? tempo
     if (this.fading) this.stop(false)
     const ctx = this.ctx
     this.output = ctx.createGain()
@@ -65,22 +69,27 @@ export class Tracker {
     // Don't fire a burst of late notes after a device interruption.
     if (this.next < now) this.next = now + .01
     while (this.next < now + horizon) {
-      const notes = this.race ? this.race.next(this.row, this.pass) : rows[this.row]
+      const pattern = this.race ? raceRows : this.result?.rows ?? rows
+      const notes = this.race ? this.race.next(this.row, this.pass) : pattern[this.row]
       if (this.race) this.bpm = this.race.bpm
       const step = 30 / this.bpm
       const mix = arrangement[this.pass]
       for (const note of notes) {
         const part = note.pitch == null ? 'drums' : note.voice
-        if (!this.race && part !== 'bass') {
+        if (!this.race && !this.result && part !== 'bass') {
           const range = mix[part]
           if (!range || this.row < range[0] * 8 || this.row >= range[1] * 8) continue
         }
         this.play(note, this.channels[part], this.next, step / 240)
       }
       this.next += step
-      if (++this.row === (this.race ? raceRows : rows).length) {
+      if (++this.row === pattern.length) {
         this.row = 0
-        this.pass = (this.pass + 1) % (this.race ? 4 : arrangement.length)
+        if (this.result) {
+          // Keep the requested scene: Ready and seat changes must not replay the sting.
+          this.result = results.between
+          this.bpm = this.result.bpm
+        } else this.pass = (this.pass + 1) % (this.race ? 4 : arrangement.length)
       }
     }
   }

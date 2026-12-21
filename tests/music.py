@@ -179,8 +179,43 @@ def check(browser, url):
       const peak = audio.reduce((p,s)=>Math.max(p,Math.abs(s)),0);
       if (!(peak > .002 && peak < .15)) throw Error('output level '+peak);
     }''')
+    # A final sting should settle into the break loop without restarting on Ready.
+    page.evaluate('''async () => {
+      const {Tracker} = await import('/static/music.js');
+      const {resultTrack, results} = await import('/static/results-song.js');
+      const players = [1, 3, -4, -4].map((score,id) => ({id, score, roundPoints:score}));
+      const room = {round:1, rounds:1, winner:0, result:{high:3}, players};
+      const check = expected => {
+        const actual = players.map(p => resultTrack(room, p.id)).join();
+        if (actual !== expected) throw Error(actual);
+      };
+      check('victory,victory,last,last');
+      room.rival = 0;
+      check('victory,between,last,last');
+      room.rounds = 3;
+      check('between,between,between,between');
+      room.round = 3;
+      room.result.podium = [players[1], players[0], players[2], players[3]];
+      check('between,victory,last,last');
+      for (const scene of Object.keys(results)) {
+        const ctx = new OfflineAudioContext(1, 44100, 44100);
+        const t = new Tracker(ctx);
+        t.start(scene);
+        clearInterval(t.timer);
+        const bus = t.output;
+        const pattern = results[scene];
+        if (t.result !== pattern) throw Error('wrong song');
+        t.schedule(0, .025 + 30 * (pattern.rows.length + .5) / pattern.bpm);
+        t.start(scene);
+        if (t.output !== bus || t.result !== results.between || t.row !== 1) throw Error('restart');
+        const audio = (await ctx.startRendering()).getChannelData(0);
+        const peak = audio.reduce((p,s)=>Math.max(p,Math.abs(s)),0);
+        if (!(peak > .002 && peak < .15)) throw Error(scene+' level '+peak);
+        t.stop(false);
+      }
+    }''')
     assert not errors, errors
-    print(browser.browser_type.name, 'menu and race music, mute, pause, opt-out, tempo and variations passed')
+    print(browser.browser_type.name, 'menu, race and results music, mute, pause, opt-out, tempo and variations passed')
     browser.close()
 
 

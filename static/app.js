@@ -1,3 +1,4 @@
+import { resultTrack } from './results-song.js'
 import { dogs, portraits } from './shared/dogs.js'
 import { RELAXED, roundOptions, suggestName } from './shared/game.js'
 import { LocalGame } from './shared/local.js'
@@ -71,11 +72,12 @@ function lockResults(locked, splashMs = 0) {
 function pauseInBackground() {
   if (screen === 'play' && room?.solo && (local || ready)) send('pause')
 }
-let musicTimer, playAt
+let musicTimer, playAt, resultMusic
 function syncMusic() {
   clearTimeout(musicTimer)
   if (document.hidden || !profile.music) return soundtrack(null)
   if (screen === 'home') return soundtrack('menu')
+  if (screen === 'result') return soundtrack(resultMusic)
   if (screen === 'play') {
     const wait = playAt - performance.now()
     if (wait <= 0) return soundtrack(Math.min(...room.players.map(p => p.left)))
@@ -204,6 +206,10 @@ function receive(m) {
     }
     const next = room?.paused ? 'paused' : room?.phase || 'home'
     if (next === 'play') playAt = performance.now() + room.delay
+    // Choose once, before anyone can leave and change the finishing order.
+    if (next === 'result' && (previous?.phase !== 'result' || previous.result.id !== room.result.id)) {
+      resultMusic = resultTrack(room, me)
+    }
     // Keep the latest Ready/seat update without cutting the celebration short.
     if (screen === 'finishing' && next === 'result' && room.result.id === previous?.result?.id) return
     if (next === 'result' && previous?.phase === 'play') {

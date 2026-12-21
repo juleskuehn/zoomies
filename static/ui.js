@@ -72,7 +72,7 @@ function updatePlayer() {
     music.start(track === 'menu' ? null : track)
   } else music?.stop(!document.hidden && !localStorage.mute && ctx?.state === 'running')
 }
-// 'menu', the smallest public Dogpile count, or null for silence.
+// Menu or result scene, the smallest public Dogpile count, or null for silence.
 export function soundtrack(next) {
   track = next
   if (next && !localStorage.mute && window.AudioContext) ensureAudio()

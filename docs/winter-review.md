@@ -28,6 +28,8 @@ For any later expansion, append sprite IDs in `shared/dogs.ts`, draw each portra
 
 ## Next ideas
 
+See [the neighbourhood conversation](neighbourhood.md) for character sketches and the next experiments.
+
 **Between hands, not a new race tune.** The finish transition stops the tracker and plays a win chime; results have no score. Try a short musical answer to the chime, a quiet menu variation under the between-hand tally and a distinct final podium ending. Start once per result, not on Ready updates or tab changes. Stop on Next round, mute or backgrounding. Keep the chime as an effect with Music off. Leave the [race composition](../music/README.md) to the owner.
 
 **Don't slow progression yet.** `shared/progress.ts` gives one XP per center card, positive score again, five for first out and 15 per completed daily quest. A 20-card first-out with one quest gives 60 XP, enough for all pairs in one hand. Each rank opens a duel through Nora at 700 XP; skill patches are separate. Show pair wins, duel medals and the next patch more prominently than a full XP bar at Park legend. Record hands to 50 and 700 XP before revisiting the curve. Medium feels near the owner's limit; leave all speeds unchanged.

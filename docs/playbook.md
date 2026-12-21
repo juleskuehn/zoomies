@@ -8,6 +8,8 @@ A living backlog for future sessions. **Build one experiment per commit.** Move 
 
 [Winter review and open ideas](winter-review.md). Try the [24-dog picker](#neighbourhood-dogs) on a small phone. [The Full Monty](winter-review.md#bonus-dogs-and-races) is ready for a race at 50 XP. The 6, vibration and 11s Dash target tested well. Watch the shorter Highlights list cycle back to the podium; tap anywhere to hold a view. Leave bot speed, XP thresholds and the in-round composition alone. Collect Ottawa park references now; no art change needed yet.
 
+[Unlock more of the neighbourhood](neighbourhood.md) — the full dialogue brainstorm, scene sketches, friendships, solo progression, Game Night, music and Dash percentile ideas.
+
 ## Design boundaries
 
 - The hand is working well, including all five Stacks in duels. Keep the single row. Playtest on a small landscape Android as well as a large one before revisiting reach or legibility. Distinguish wrong grabs from unreadable ranks.
@@ -28,7 +30,7 @@ Everything in the [playtest log](#playtest-log) is implemented, **not** validate
 
 - **Pick the address before people install.** Use a subdomain of a domain you own, e.g. `zoomies.example.ca`, on the current [Render service](https://render.com/docs/custom-domains). A different origin won't see the old PWA's local progress. [Free compute](https://render.com/docs/free) can still sleep. Open it yourself before scheduled sessions. Consider one paid instance only when cold starts spoil unscheduled games. Paid compute alone will not preserve in-memory rooms or leaderboards.
 - **Try two small groups.** Invite a few dog owners and a group with no connection to the dogs. Give each group the link, not a walkthrough. Can somebody host and get others into a game via QR? Note unprompted rematches, return visits and whether someone else organizes the next game. Ask what they would miss if it disappeared.
-- **If they want standings**, start with a room-only “Tonight at the park” tally across completed Bowls: wins and first-outs, separate from the current Bowl score. Reset on roster change or room close. If solo play wins out, try an opt-in Daily Dash board instead, grouped by day, deal version and layout. Times are client-reported; do not treat them as verified records. Defer public rankings, accounts and permanent storage.
+- **If they want standings**, start with a room-only “Tonight at the park” tally across completed Bowls: wins and first-outs, separate from the current Bowl score. Keep records across roster changes until the room closes. If solo play wins out, try an opt-in Daily Dash board instead, grouped by day, deal version and layout. Times are client-reported; do not treat them as verified records. Defer public rankings, accounts and permanent storage.
 - **If hosting starts costing money**, try one optional “Buy Nora a treat” link in Help, shared across games if useful. No interrupted rematches, paid advantages or ad screens. Compare contributions with actual costs before building a shop.
 
 ## Open bets

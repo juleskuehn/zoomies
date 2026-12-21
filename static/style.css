@@ -2011,7 +2011,7 @@ dialog:has(.bean-pause)::backdrop { background: #15142c45; }
 }
 .introductions .words { padding: 7px 9px 10px; }
 .introductions .words::before { top: auto; bottom: -8px; left: calc(50% - 6px); transform: rotate(-45deg); }
-.introductions .dog { width: min(88%, 40dvh, 168px); filter: drop-shadow(0 4px #11223888); }
+.introductions :is(.dog, .bean) { width: min(88%, 40dvh, 168px); filter: drop-shadow(0 4px #11223888); }
 .introductions:has(.quip:nth-child(3)) .quip { font-size: clamp(19px, 5vw, 28px); }
 .introductions:has(.quip:nth-child(3)) .words { padding-inline: 4px; }
 @media (max-height: 685px) {
@@ -2034,7 +2034,7 @@ dialog:has(.bean-pause)::backdrop { background: #15142c45; }
   }
   .results .words { padding: 2px 8px 5px; }
   .results .quip .dog { width: 52px; }
-  .introductions .dog { width: min(75%, 31dvh, 128px); }
+  .introductions :is(.dog, .bean) { width: min(75%, 31dvh, 128px); }
   .introductions .quip { font-size: min(7dvh, 27px); }
   .introductions:has(.quip:nth-child(3)) .quip { font-size: min(6.7dvh, 25px); }
 }

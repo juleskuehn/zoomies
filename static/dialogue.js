@@ -1,4 +1,5 @@
-import { esc, raceTitle } from './ui.js'
+import { esc } from './ui.js'
+import { coach } from './practice.js'
 import { portrait } from './results.js'
 
 // Before the whistle / first out / beaten. Keep lines short enough to read
@@ -28,6 +29,34 @@ const voices = {
   Hakka: ['Which way is the hill?', 'Right way after all!', 'I took a scenic detour.'],
   Barkley: ['I’m in! What are we doing?', 'Did you see? Did you see?', 'That was fun! Again!'],
   Toto: ['Everyone accounted for?', 'All in their places.', 'Right. Let’s regroup.'],
+}
+
+// A mid-Bowl line for each dog, separate from their first hello.
+const nextLap = {
+  Penny: 'Any more ones in there?',
+  Daisy: 'Throw it a bit further!',
+  Otis: 'Was that the whole break?',
+  Kylo: 'Still doing my warm-up!',
+  Howie: 'I was saving my legs.',
+  Nora: 'Let’s go the other way!',
+  Maddox: 'I’ll race my shadow.',
+  Helen: 'Back in line, everyone!',
+  Frankie: 'I’ll save you a spot.',
+  'Blonde Monty': 'Stick hunt at half-time?',
+  'Pom Monty': 'Make way! WIDE TURN!',
+  Monty: 'Not a curl out of place.',
+  Zepple: 'Next patrol starts now.',
+  Sunny: 'Found a sunny spot!',
+  Cleo: 'This hill has two sides!',
+  Willow: 'I heard a bag crinkle.',
+  Cocoa: 'My turn to chase you.',
+  'Lucy Loo': 'Shall we, darling?',
+  Lady: 'That puddle looks nice.',
+  Willa: 'One more sniff first.',
+  Sadie: 'Caught my breath. Ready!',
+  Hakka: 'This way. Pretty sure.',
+  Barkley: 'We get to do it AGAIN?',
+  Toto: 'All here? Off we go!',
 }
 
 // In the order the rivals are seated. Unlike the medals, scripts are keyed
@@ -63,13 +92,31 @@ function rotate(key, options) {
 function voice(p) {
   return voices[p.name === 'Black Monty' ? 'Monty' : p.name]
 }
+function bubble(face, name, line) {
+  return `<div class="quip">${face}<div class="words"><small>${esc(name)}</small>${esc(line)}</div></div>`
+}
 function say(dog, line, happy = false) {
-  return `<div class="quip">${portrait(dog, happy, null, false)}<div class="words"><small>${esc(dog.name)}</small>${esc(line)}</div></div>`
+  return bubble(portrait(dog, happy, null, false), dog.name, line)
 }
 
 export function introductions(room) {
   const dogs = room.players.filter(p => p.bot && voice(p))
-  if (!dogs.length || room.round !== 1) return ''
+  // Never put words in a human player's mouth. Bean starts all-human heats.
+  if (!dogs.length) {
+    const line = rotate('bean', ['Paws behind the line!', 'Ears up!', 'Tails out of the way!', 'Ready, pack?', 'Eyes on the Dogpile!'])
+    return bubble(coach, 'Bean', line)
+  }
+  if (room.round > 1) {
+    const dog = dogs[(room.round - 1) % dogs.length]
+    if (room.round === room.rounds) {
+      return say(dog, rotate('final', ['Last lap!', 'All the way to the gate!', 'Race you home!']))
+    }
+    if (room.round === 2) return say(dog, nextLap[dog.name] ?? voice(dog)[0])
+    if (room.round === 4) return say(dog, rotate('fourth', ['Still got some zoomies?', 'No time for a nap now!', 'Who moved the hill?']))
+    const ahead = room.players.every(p => p === dog || p.score < dog.score)
+    const tied = room.players.some(p => p !== dog && p.score === dog.score)
+    return say(dog, ahead ? 'Catch me if you can!' : tied ? 'Neck and neck!' : 'I can catch up!')
+  }
   if (room.monty) {
     const lines = rotate('monty', [
       ['I’m Monty.', 'I’m also Monty.', 'I’M MONTY!'],
@@ -94,7 +141,8 @@ export function introductions(room) {
 
 export function partingWords(room, me) {
   const dogs = room.players.filter(p => p.bot && voice(p))
-  if (!dogs.length || !room.winner) return ''
+  if (!dogs.length) return ''
+  if (!room.winner) return say(dogs[0], rotate('blocked', ['Did we bury the next card?', 'Even Fetch is tired!']))
   const mine = room.players.find(p => p.id === me)
   const won = room.winner === me
   const closest = Math.min(...dogs.map(p => p.left))
@@ -116,8 +164,5 @@ export function partingWords(room, me) {
   if (!lines.length || speaker.name === 'Willow') lines.unshift(signature)
   else lines.splice(1, 0, signature)
   lines.push(won ? 'Save me a rematch!' : 'That was a good chase!')
-  // Let ordinary games breathe; in races the rival always gets a last word.
-  if (!raceTitle(room)) lines.push('')
-  const line = rotate(`end:${speaker.name}:${won}`, lines)
-  return line ? say(speaker, line, !won) : ''
+  return say(speaker, rotate(`end:${speaker.name}:${won}`, lines), !won)
 }

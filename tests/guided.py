@@ -147,7 +147,7 @@ def learn(browser, url, auto, width, height):
         p.close()
         return
     tap('relaxed')
-    expect(p.locator('.quip')).to_have_count(0)
+    expect(p.locator('.introductions .words').first).to_be_visible()
     expect(p.locator('.coaching-table')).to_have_count(0)
     expect(p.locator('.reserve .count-badge')).to_have_text('10')
     assert p.evaluate("JSON.parse(sessionStorage['zoomies.quick.v1']).level === 3")

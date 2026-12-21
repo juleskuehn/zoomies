@@ -74,6 +74,7 @@ function pauseInBackground() {
   if (screen === 'play' && room?.solo && (local || ready)) send('pause')
 }
 let musicTimer, playAt, resultMusic
+let intro = ''
 function syncMusic() {
   clearTimeout(musicTimer)
   if (document.hidden || !profile.music) return soundtrack(null)
@@ -206,6 +207,7 @@ function receive(m) {
       else delete sessionStorage.roomCode
     }
     const next = room?.paused ? 'paused' : room?.phase || 'home'
+    if (next !== 'play' && next !== 'paused') intro = ''
     if (next === 'play') playAt = performance.now() + room.delay
     // Choose once, before anyone can leave and change the finishing order.
     if (next === 'result' && (previous?.phase !== 'result' || previous.result.id !== room.result.id)) {
@@ -236,8 +238,10 @@ function receive(m) {
     if (screen !== next || next !== 'play') {
       openScreen(next)
       if (next === 'play') {
-        const intro = local && !withBean() && !previous?.paused && !room.shuffling && room.delay > 2200
-          ? introductions(room) : ''
+        // A paused countdown resumes the same conversation. Shuffles have
+        // their own cue, and reconnecting mid-hand never starts a new one.
+        if (!room.delay || room.shuffling) intro = ''
+        else if (!previous?.paused || !intro) intro = introductions(room)
         board = new Board(main, send, me, { ...profile, count: m.hand.stacks.length, intro })
       }
     }

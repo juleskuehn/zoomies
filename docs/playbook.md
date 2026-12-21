@@ -62,7 +62,7 @@ Let a new player pick their own route from the home screen, a few Penny rematche
 
 ## Playtest log
 
-- **Neighbourhood voices:** race Penny, then a pair and the Monties. Rematch without leaving, try a matching portrait and a close finish. Do the voices in `static/dialogue.js` fit the real dogs? Can you still read the deal in time? Listen for lines that wear thin. Quick play has lighter chatter; Bean, multiplayer and active play stay quiet. [More ideas and the original sketches](neighbourhood.md).
+- **Neighbourhood voices:** race Penny, then a pair and the Monties. Rematch without leaving, try a matching portrait and a close finish. Do the voices in `static/dialogue.js` fit the real dogs? Can you still read the deal in time? Listen for lines that wear thin. Every regular 3–2–1 has a line. Play a five-round Bowl to hear the later laps. Bean calls the start for human-only tables. Keep active play, shuffles and multiplayer results free of chatter. [More ideas and the original sketches](neighbourhood.md).
 
 - **Results music:** compare a Bowl break, a joint win and a last-place finish. Can you hear the difference? Does the minor-key ending feel sympathetic or annoying? Try Ready during the fanfare.
 

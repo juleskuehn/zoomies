@@ -40,6 +40,7 @@ def play(url):
         for n in range(1, 6):
             tap(a, "start")
             expect(a.locator(".hand")).to_be_visible()
+            expect(a.locator('.introductions .words').first).to_be_visible()
             # begin() first sends the usual countdown. Refresh to receive the
             # test's already elapsed start, simulating a player rejoining.
             a.reload()

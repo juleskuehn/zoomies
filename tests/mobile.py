@@ -154,6 +154,8 @@ with game_server("mobile") as url, sync_playwright() as pw:
     tap(a, "start")
     a.locator(".table").wait_for()
     expect(a.locator('[data-op="pause"]')).to_have_count(0)
+    for page in (a, b):
+        expect(page.locator('.introductions small')).to_have_text('Bean')
     switch_apps(a)  # Multiplayer must remain live for the following moves.
     a.locator(".countdown").wait_for(state="detached")
 

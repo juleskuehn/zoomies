@@ -143,10 +143,12 @@ with sync_playwright() as pw:
     tap(offline, 'soloRounds:2')
     tap(offline, 'deal')
     for n in range(1, 6):
+        expect(offline.locator('.introductions .words')).to_be_visible()
         offline.locator('.countdown').wait_for(state='detached')
         offline.locator('.reserve').tap()
         offline.locator('.lane').first.tap()
         expect(offline.locator('.finish h2')).to_have_text('You win!')
+        expect(offline.locator('.results .words')).to_be_visible()
         expect(offline.locator('.park-reward')).to_have_count(int(n == 5))
         state = saved(offline)
         assert state['round'] == n and state['players'][0]['score'] == n

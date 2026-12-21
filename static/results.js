@@ -1,4 +1,4 @@
-import { esc, icon, signedPoints, raceTitle } from './ui.js'
+import { dog, esc, icon, signedPoints, raceTitle } from './ui.js'
 
 function portrait(p, happy, me, online = p.online) {
   const send = p.id !== me && online
@@ -279,4 +279,20 @@ function highlights(standings, dog, me) {
   // Keep every dog available for paw-fives and Ready checks, even without an award.
   return `<div class="highlights">${awards || '<p>No cards played</p>'}
     <div class="lineup">${standings.map(p => dog(p, true)).join('')}</div></div>`
+}
+
+// On demand only; independent of the current Bowl's rotating podium.
+export function gameNight(room, me) {
+  const rows = room.standings.map(p => {
+    const here = room.players.some(q => q.id === p.id)
+    const tags = [p.bot ? 'Bot' : p.id === me ? 'You' : '', here ? '' : 'Left'].filter(Boolean)
+    return `<tr><th scope="row"><div>${dog(p.avatar)}<span${p.id === me ? ' class="my-name"' : ''}>${esc(p.name)}
+      ${tags.length ? `<small>${tags.join(' · ')}</small>` : ''}</span></div></th>
+      <td>${p.wins}</td><td>${p.firsts}</td><td>${signedPoints(p.best)}</td></tr>`
+  }).join('')
+  return `<h2>Game Night</h2><div class="night">${rows ? `
+    <table aria-label="Session standings"><thead><tr><th>Player</th><th>Wins</th><th>First out</th><th>Best</th></tr></thead>
+    <tbody>${rows}</tbody></table>` : '<p>Finish a match to get on the board!</p>'}
+    <p>Completed games in this room only. Best is your highest round score.</p>
+    <p>One round: first out and top positive score share the win. Dog Bowl: highest total wins, including ties.</p></div>`
 }

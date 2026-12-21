@@ -30,7 +30,7 @@ Everything in the [playtest log](#playtest-log) is implemented, **not** validate
 
 - **Pick the address before people install.** Use a subdomain of a domain you own, e.g. `zoomies.example.ca`, on the current [Render service](https://render.com/docs/custom-domains). A different origin won't see the old PWA's local progress. [Free compute](https://render.com/docs/free) can still sleep. Open it yourself before scheduled sessions. Consider one paid instance only when cold starts spoil unscheduled games. Paid compute alone will not preserve in-memory rooms or leaderboards.
 - **Try two small groups.** Invite a few dog owners and a group with no connection to the dogs. Give each group the link, not a walkthrough. Can somebody host and get others into a game via QR? Note unprompted rematches, return visits and whether someone else organizes the next game. Ask what they would miss if it disappeared.
-- **If they want standings**, start with a room-only “Tonight at the park” tally across completed Bowls: wins and first-outs, separate from the current Bowl score. Keep records across roster changes until the room closes. If solo play wins out, try an opt-in Daily Dash board instead, grouped by day, deal version and layout. Times are client-reported; do not treat them as verified records. Defer public rankings, accounts and permanent storage.
+- **Daily Dash:** see [the percentile proposal](neighbourhood.md) before adding a public board.
 - **If hosting starts costing money**, try one optional “Buy Nora a treat” link in Help, shared across games if useful. No interrupted rematches, paid advantages or ad screens. Compare contributions with actual costs before building a shop.
 
 ## Open bets
@@ -54,6 +54,8 @@ Everything in the [playtest log](#playtest-log) is implemented, **not** validate
 Let a new player pick their own route from the home screen, a few Penny rematches, a full online Bowl and a timed Daily Dash. Ask what they noticed without pointing it out first. Record confusion and repeat plays here, not personal data. Before release run `npm test`, the relevant Playwright scripts in the README and a cached solo launch. Bump the shell on client changes.
 
 ## Playtest log
+
+- **Game Night:** finish a hosted Bowl and a single match in the same room. Open Game Night from setup or results. Can guests distinguish wins from first-outs and this Bowl from the whole evening? Check a disconnect and a change of host.
 
 ### Neighbourhood dogs
 

@@ -703,3 +703,42 @@ test('lobby greetings are human-only, throttled per sender and separate from res
   r.handle(b, { ...greet, round: r.round })
   assert.equal(a.events.length, 0)
 })
+
+test('Game Night records completed matches only, across reconnects, rematches and host changes', () => {
+  const a = human(), b = human('B')
+  const r = new Room(a, { code: 'PARK', rounds: 3 })
+  r.add(b)
+  r.addBot()
+  const bot = r.players[2]
+  function play(winner: Player, points: number[]) {
+    r.begin()
+    assert.equal(r.view().standings, undefined)
+    r.players.forEach((p, i) => {
+      p.hand.reserve = p === winner ? [] : [0, 1]
+      p.hand.played = points[i] + p.hand.reserve.length * 2
+    })
+    r.finish(winner.id)
+  }
+  play(b, [8, 10, 9])
+  r.resetSeries()
+  assert.deepEqual(r.view().standings, [])
+  play(a, [3, 1, -2])
+  play(a, [2, 1, -3])
+  play(b, [1, 4, -1])
+  const records = () => r.view().standings!.map(p => [p.id, p.wins, p.firsts, p.best])
+  assert.deepEqual(records(), [[a.id, 1, 2, 3], [b.id, 1, 1, 4], [bot.id, 0, 0, -1]])
+  b.receive = null
+  r.sync()
+  b.receive = () => {}
+  r.handle(b, { op: 'ready', round: 3 })
+  r.remove(a)
+  r.resetSeries()
+  r.rounds = 1
+  play(bot, [5, 3])
+  assert.deepEqual(records(), [[b.id, 2, 1, 5], [a.id, 1, 2, 3], [bot.id, 1, 1, 3]])
+  r.begin()
+  r.finish(null)
+  assert.deepEqual(records(), [[b.id, 2, 1, 5], [a.id, 1, 2, 3], [bot.id, 1, 1, 3]])
+  r.remove(b)
+  assert.deepEqual(new Room(b, { code: 'HILL' }).view().standings, [])
+})

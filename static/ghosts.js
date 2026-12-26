@@ -139,7 +139,7 @@ export class Ghosts {
     el.style.top = `${y}%`
     this.grid.append(el)
     const flight = same
-      ? fly(el.firstElementChild, current.el, null, 100)
+      ? fly(el.firstElementChild, current.el, null, drag.ms ?? 100)
       : this.launch(el.firstElementChild, id, drag.src, drag.ms ?? 150)
     this.hide(id)
     this.cards.set(id, { el, src: drag.src, card: drag.card, dst, flight })

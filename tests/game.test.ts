@@ -286,6 +286,31 @@ test('a stalled green 1 preview expires without playing or blocking a later drop
   assert.equal(r.lanes[5], 32)
 })
 
+test('two opening bots aim at distinct empty cells even if their original choice was taken', () => {
+  let t = 12
+  const a = human(), b = human('B'), c = new Player('C', 2, true), d = new Player('D', 3, true)
+  const r = new Room(a, { clock: () => t, random: () => 0 })
+  for (const p of [b, c, d]) r.add(p)
+  for (const [i, p] of r.players.entries()) p.hand = new Hand([6, i * 10], [[9], [29], [15]], [])
+  r.phase = 'play'
+  r.tick() // Both bots initially pick the top-left corner.
+  const due = c.due
+  r.move(a, 3, 3, 0, 0)
+  t = due - .25
+  r.tick()
+  const openings = [c, d].map(bot => {
+    const drag = bot.view().drag
+    assert(drag && 'dst' in drag)
+    assert.equal(r.lanes[drag.dst - 3], 0)
+    return drag.dst
+  })
+  assert.notEqual(openings[0], openings[1])
+  assert.equal(r.lanes.filter(Boolean).length, 1)
+  t = due + .01
+  r.tick()
+  assert.deepEqual(openings.map(dst => r.lanes[dst - 3]), [21, 31])
+})
+
 test('bot preview precedes commit without reserving the opening', () => {
   let t = 12
   const a = human(),
@@ -303,10 +328,18 @@ test('bot preview precedes commit without reserving the opening', () => {
   r.tick()
   assert.deepEqual(bot.drag, { src: 3, card: 30, dst, ms: 250 })
   assert(!r.lanes.some(Boolean))
+  const due = bot.due
+  t = due - .15
   r.move(a, 3, dst, 0, 0)
-  t = bot.due + 0.01
+  const redirected = bot.view().drag
+  assert(redirected && 'dst' in redirected)
+  assert.equal(redirected.ms, 150)
+  assert.equal(r.lanes[redirected.dst - 3], 0)
+  assert.equal(bot.due, due)
+  t = due + 0.01
   r.tick()
   assert.equal(bot.drag, null)
+  assert.equal(r.lanes[redirected.dst - 3], 31)
   assert.equal(r.lanes[dst - 3], 1)
   assert.equal(r.lanes.filter((v) => v === 31).length, 1)
 })

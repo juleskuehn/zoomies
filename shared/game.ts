@@ -44,7 +44,8 @@ export function profile(msg: Command) {
 
 type Reach = { src: number; card: number; started: number; dst: number | null }
 type Drag = { src: number; card: number } & ({ x: number; y: number } | { dst: number; ms: number })
-type Plan = 'draw' | { src: number; dst: number; card: number; version: number }
+type MovePlan = { src: number; dst: number; card: number; version: number }
+type Plan = 'draw' | MovePlan
 type GameEvent =
   | { kind: 'shuffle' }
   | { kind: 'draw'; who: string }
@@ -557,7 +558,16 @@ export class Room {
       return
     }
     const losers: string[] = []
-    if (dst >= p.hand.count && rank(card) > 1) {
+    if (dst >= p.hand.count && rank(card) === 1) {
+      // A player can take the spot mid-flight. Redirect the bot in this
+      // same update, before anyone sees its 1 covering the new pile.
+      const t = this.clock()
+      for (const q of this.players) {
+        if (q.bot && q.drag && q.plan && q.plan !== 'draw' && q.plan.dst === dst) {
+          this.previewBot(q, q.plan, t)
+        }
+      }
+    } else if (dst >= p.hand.count) {
       const t = this.clock()
       for (const q of this.players) {
         if (q.intent?.dst !== dst) continue
@@ -580,6 +590,25 @@ export class Room {
     if (!p.hand.reserve.length) this.finish(p.id)
     else this.updatePace(p === this.owner ? 'play' : 'bot')
     this.sync({ kind: 'move', who: p.id, card, src, dst, losers, run: dst >= p.hand.count ? p.run : 0 })
+  }
+
+  private previewBot(p: Player, plan: MovePlan, t: number) {
+    const { src, card } = plan
+    if (rank(card) === 1) {
+      // The spot chosen at planning time may no longer be empty. Steer
+      // around other bots' flights too, without reserving any real lanes.
+      const lanes = this.lanes.slice()
+      for (const q of this.players) {
+        if (q !== p && q.drag && 'dst' in q.drag) lanes[q.drag.dst - p.hand.count] = 1
+      }
+      const dst = nearestFree(lanes, plan.dst, p.hand.count)
+      if (dst < 0) {
+        p.drag = null
+        return
+      }
+      plan.dst = dst
+    }
+    p.drag = { src, dst: plan.dst, card, ms: Math.max(0, Math.round((p.due - t) * 1000)) }
   }
 
   botStep(p: Player) {
@@ -646,8 +675,7 @@ export class Room {
         remaining > 0 &&
         remaining <= BOT_REACH
       ) {
-        const { src, dst, card } = p.plan
-        p.drag = { src, dst, card, ms: Math.round(remaining * 1000) }
+        this.previewBot(p, p.plan, t)
         this.sync()
       }
       if (remaining < 0) {

@@ -260,6 +260,32 @@ test('only shared exposed cards are previewed', () => {
   assert.equal(a.view().drag, null)
 })
 
+test('a stalled green 1 preview expires without playing or blocking a later drop', () => {
+  const { a, b, r, time } = game()
+  r.phase = 'play'
+  a.hand = new Hand([8, 30], [[2], [15], [17]], [])
+  b.hand = new Hand([9, 31], [[8], [18], [28]], [])
+  const aim = { op: 'aim', round: 0, src: 3, dst: 8, x: 375, y: 375 }
+  r.handle(a, aim)
+  time.t += .8
+  r.handle(a, { ...aim, x: 376 })
+  time.t += .4
+  r.tick()
+  assert.equal(a.view().drag?.card, 30)
+  time.t += .8
+  r.tick()
+  assert.deepEqual(b.events.at(-1), { motion: a.id, drag: null, round: 0 })
+  assert.equal(a.view().drag, null)
+  assert.equal(r.lanes[5], 0)
+  assert(!b.hand.legal(3, 8, r.lanes))
+
+  // The player can still release after a long hold. Only then is the 2 legal.
+  r.handle(a, { op: 'move', round: 0, src: 3, dst: 8, card: 30, version: 0 })
+  assert.equal(r.lanes[5], 31)
+  r.handle(b, { op: 'move', round: 0, src: 3, dst: 8, card: 31, version: 31 })
+  assert.equal(r.lanes[5], 32)
+})
+
 test('bot preview precedes commit without reserving the opening', () => {
   let t = 12
   const a = human(),

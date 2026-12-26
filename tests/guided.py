@@ -97,6 +97,21 @@ def learn(browser, url, auto, width, height):
     bubble = p.locator('.bubble')
     expect(ask).to_contain_text('Start')
     expect(bubble).to_contain_text('Play the green 1 in the middle.')
+    if not auto:
+        # Stop the lesson on the first bot flight, before the move commits.
+        # Reading Bean's tip shouldn't leave a playable-looking 1 on the felt.
+        p.evaluate("""() => {
+          const grid = document.querySelector('.lanes')
+          const observer = new MutationObserver(() => {
+            if (!grid.querySelector('.remote-card')) return
+            observer.disconnect()
+            document.querySelector('.ask').click()
+          })
+          observer.observe(grid, {childList: true})
+        }""")
+        ask.tap()
+        expect(ask).to_contain_text('Resume', timeout=6500)
+        expect(p.locator('.lanes .face')).to_have_count(0)
     # Move while paused, choosing a different legal move from Bean's.
     src(0)
     src(1)

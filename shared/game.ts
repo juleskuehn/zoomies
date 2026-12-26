@@ -87,6 +87,7 @@ export class Player {
   hand!: Hand // dealt before entering play
   intent: Reach | null = null
   drag: Drag | null = null
+  previewUntil = 0
   plan: Plan | null = null
   due = 0
   receive: ((message: Update) => void) | null = null
@@ -473,6 +474,7 @@ export class Room {
       if (card != null) drag = { src, card, x, y }
     }
     if (!drag && !p.drag) return
+    if (drag) p.previewUntil = this.clock() + 1
     if (
       drag &&
       p.drag &&
@@ -625,11 +627,16 @@ export class Room {
     if (this.phase !== 'play' || this.pausedAt !== null || t < this.start) return
     this.easeBotWaits(t)
     for (const p of this.players) {
-      if (!p.bot && p.intent && t - p.intent.started > 3) {
-        p.intent = null
-        this.sync()
+      if (!p.bot) {
+        // Release may never arrive. A hovering 1 has no race intent, so it
+        // needs its own timeout. Hide only the preview, not the actual move.
+        if (p.drag && t >= p.previewUntil) this.preview(p, -1)
+        if (p.intent && t - p.intent.started > 3) {
+          p.intent = null
+          this.sync()
+        }
+        continue
       }
-      if (!p.bot) continue
       const remaining = p.due - t
       if (
         p.plan &&

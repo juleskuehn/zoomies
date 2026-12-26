@@ -74,6 +74,10 @@ export function guided(main, profile) {
   function explain(intro = false) {
     const { src, dst, text } = suggest(player.hand, room.lanes)
     waiting = true
+    // A browser animation keeps running when the lesson clock stops. Show
+    // only committed piles until the next tick can resume the bots' plans.
+    for (const bot of room.players) if (bot.bot) bot.drag = null
+    board.ghosts.clear()
     ask.lastElementChild.textContent = intro ? 'Start' : 'Resume'
     bubble.textContent = intro ? 'Let’s race! Play the green 1 in the middle.' : text
     bubble.hidden = false

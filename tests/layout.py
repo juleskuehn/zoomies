@@ -37,9 +37,9 @@ with sync_playwright() as pw:
         }
         board.update({players,lanes,delay:0},hand);
       };
-      window.reach = () => {
-        // Off-center human sample over the only legal red 3.
-        players[1].drag={src:3,card:3,x:506,y:770};
+      window.reach = (x=506, y=770) => {
+        // By default, an off-center sample over the only legal red 3.
+        players[1].drag={src:3,card:3,x,y};
         board.update({players,lanes,delay:0},hand);
       };
       window.land = () => {
@@ -273,6 +273,14 @@ with sync_playwright() as pw:
           same(sample(tap,210),target,'wrong tap target');
           preview(false);
           if(document.querySelector('.remote-card'))throw Error('stale preview');
+
+          // A 4 crossing the table isn't a play on the only matching 3.
+          reach(125,125);
+          if(document.querySelector('.remote-card'))throw Error('guessed a distant pile');
+          reach();
+          if(!document.querySelector('.remote-card'))throw Error('missing aimed card');
+          reach(125,125);
+          if(document.querySelector('.remote-card'))throw Error('preview survived leaving the pile');
 
           // Confirmation must not restart the travel, or flash a settled face.
           for(const t of [65,150]) {

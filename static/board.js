@@ -667,8 +667,11 @@ export class Board {
       this.highlight()
     }
     const aim = hover >= this.count ? hover : undefined
-    const grid = this.ghosts.grid.getBoundingClientRect()
-    const inside = aim != null || (x >= grid.left && x <= grid.right && y >= grid.top && y <= grid.bottom)
+    // Only a 1 can float freely over the felt. For 2–10, preview exactly
+    // the pile lit up on this phone, and clear it as soon as we move off.
+    const opening = rank(this.selected.card) === 1
+    const grid = opening && this.ghosts.grid.getBoundingClientRect()
+    const inside = aim != null || (opening && x >= grid.left && x <= grid.right && y >= grid.top && y <= grid.bottom)
     const now = performance.now()
     // Send precise target changes immediately, sampled positions in between.
     if (aim !== d.aim || inside !== d.inside || (inside && now - d.sent >= 80)) {
@@ -676,7 +679,7 @@ export class Board {
       d.sent = now
       d.aim = aim
       const sample = { src: this.selected.src, dst: aim ?? -1 }
-      if (aim != null && rank(this.selected.card) !== 1) {
+      if (aim != null && !opening) {
         // A near-edge sample may fall in an adjacent cell. Show opponents
         // the intended pile, including when several identical piles fit.
         sample.x = ((aim - this.count) % 4 + 0.5) * 250

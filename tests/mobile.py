@@ -255,6 +255,10 @@ with game_server("mobile") as url, sync_playwright() as pw:
     b.wait_for_timeout(110)
     touch(a, "End")
     check(b, 13, "Green 2")
+    # Even though 12 is now the only matching 1, B never aimed there.
+    # Check immediately, before the idle timeout could hide a false preview.
+    check(a, 13, "Green 2")
+    assert not a.locator(".remote-card").count()
     expect(b.locator(".held")).to_have_count(1)
     assert not a.evaluate("cues.includes('spark victory')")
     touch(b, "Move", cell(b, 13))

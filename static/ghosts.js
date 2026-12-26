@@ -110,17 +110,14 @@ export class Ghosts {
       this.hide(id)
       return
     }
-    // Bots send a destination. Humans send sampled finger positions, which
-    // can be far from the center even on the final sample. Aim at the pile,
-    // not the finger. With duplicate legal piles wait for an actual choice.
+    // Bots send a destination. For human drags, show only the sampled cell
+    // if it still fits. Never jump to a different pile after a lost race.
     let dst = drag.dst
     if (dst == null && rank(drag.card) > 1) {
-      const choices = this.targets(drag.card)
       const col = Math.min(3, Math.floor(drag.x / 250))
       const row = Math.min(3, Math.floor(drag.y / 250))
-      const hovered = this.count + row * 4 + col
-      dst = choices.length === 1 ? choices[0] : hovered
-      if (!choices.includes(dst)) return this.hide(id)
+      dst = this.count + row * 4 + col
+      if (!this.targets(drag.card).includes(dst)) return this.hide(id)
     }
     const cell = dst - this.count
     const x = dst == null ? drag.x / 10 : ((cell % 4) + 0.5) * 25

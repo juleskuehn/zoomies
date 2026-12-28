@@ -25,7 +25,7 @@ Open http://localhost:8080. Set `PORT` to change the port. For two players use i
 
 **Daily Dash** in Park League → Today is a 12-card time trial. Beat **10.00s** on 3 Stacks and 4 targets, or **11.00s** on 5 Stacks and 8 targets from Trail scout (level 3, 130 XP). Your first visit to Dash fixes the layout for the day. The first legal move starts the clock. Finish even if you miss the goal to see your margin and try again against your best on this device. Dash awards no XP.
 
-On HTTPS or localhost the app supports home-screen installation. In a browser, tap **?** on Home and expand **Add to home screen** below the rules. This section is hidden in standalone and fullscreen modes and is absent from the invitation form. On iPhone use Safari → Share → Add to Home Screen; in Chrome on Android use the browser menu → Install app / Add to Home screen. After the first complete download, **Play solo** and both lessons work offline. A same-tab reload restores a local championship with active play paused. Leaving clears that game; this is session recovery, not a permanent save. **Host a game** and **Join a game** require the server, even if you only add bots to a created room. Use a stable address for installation; a temporary tunnel can expire.
+On HTTPS or localhost the app supports home-screen installation. In a browser, tap **?** on Home and expand **Add to home screen** below the rules. This section is hidden in standalone and fullscreen modes and is absent from the invitation form. On iPhone use Safari → Share → Add to Home Screen; in Chrome on Android use the browser menu → Install app / Add to Home screen. Open Zoomies online once in the browser or installed app and let the download finish. The logo, park art, all dog portraits, font, sounds and game code are then available offline, including **Play solo**, the lessons, **Park League**, **Daily Dash** and **Settings**. An offline invite link opens the cached menu instead of joining a room. A same-tab reload restores a local championship with active play paused. Leaving clears that game; this is session recovery, not a permanent save. **Host a game** and **Join a game** require the server, even if you only add bots to a created room. Use a stable address for installation; a temporary tunnel can expire.
 
 ### Docker and phone testing
 
@@ -68,7 +68,7 @@ Visit `http://<host-LAN-IP>:8080` on the phone using the same Wi-Fi. Open the ho
 - `static/music.js` — Web Audio tracker. `static/menu-song.js` holds the 210 BPM score (eight rows per bar) and the four-pass arrangement. `static/samples.js` builds six reusable samples once; there is no streamed or pre-rendered soundtrack. `music/my-sweet-furry-pet-menu-210.mid` is an editable reference, not loaded by the game. The player schedules on the audio clock with 125 ms of lookahead. Use `setTempo(bpm)` for live tempo changes and `setLevel(part, gain)` for lead, bass, guitar or drums. Regular rounds use [an adaptive race score](music/README.md) after the countdown. Between rounds, `static/results-song.js` plays a quiet menu variation. A final victory or last place gets a short tune first. Turn off **Music** in Settings to silence all tunes without muting effects.
 - `static/` — native JS interface, CSS, service worker, generated art and the Jersey 10 font (see `static/OFL.txt`). The PNGs can be regenerated with `pip install pillow && python tools/art.py`.
 
-`npm start` builds then runs the server. For a standalone build use `npm run build`, followed by `node dist/server.js`. The browser imports the same compiled ES modules as the server, without a bundler. Include any new browser dependencies in `static/sw.js` and bump the shell cache name when changing the offline asset set.
+`npm start` builds then runs the server. For a standalone build use `npm run build`, followed by `node dist/server.js`. The browser imports the same compiled ES modules as the server, without a bundler. Include new game assets in `static/sw.js` and bump the shell cache name when changing the installed files. Artwork and fonts load from that cache first; pages and code use it as a fallback if the host sends an error or is unreachable.
 
 ```sh
 npm test    # compile and run the engine and championship tests
@@ -82,6 +82,7 @@ CHROMIUM=/usr/bin/chromium python tests/invitations.py
 CHROMIUM=/usr/bin/chromium python tests/mobile.py
 CHROMIUM=/usr/bin/chromium python tests/championship.py
 CHROMIUM=/usr/bin/chromium python tests/offline.py
+CHROMIUM=/usr/bin/chromium python tests/offline_assets.py
 CHROMIUM=/usr/bin/chromium python tests/league.py
 CHROMIUM=/usr/bin/chromium python tests/tricks.py
 CHROMIUM=/usr/bin/chromium python tests/guided.py
@@ -92,7 +93,7 @@ CHROMIUM=/usr/bin/chromium python tests/dash.py
 CHROMIUM=/usr/bin/chromium python tests/layout.py
 ```
 
-The mobile test covers room discovery, privacy, ownership, simultaneous matching 1s, exact drag targeting, contested drops, reconnection and the draw cycle. The championship test plays five controlled deals across Chromium and WebKit. The offline test checks local bots, connectivity changes, same-tab recovery and a cached launch with the server stopped.
+The mobile test covers room discovery, privacy, ownership, simultaneous matching 1s, exact drag targeting, contested drops, reconnection and the draw cycle. The championship test plays five controlled deals across Chromium and WebKit. The offline test checks local bots, connectivity changes, same-tab recovery and a cached launch with the server stopped. The offline asset test checks the complete game inventory, failed HTTP responses, fresh offline Settings, both logo variants and Daily Dash in Chromium and WebKit.
 
 ## Design notes
 

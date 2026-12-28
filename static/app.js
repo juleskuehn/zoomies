@@ -101,6 +101,14 @@ window.addEventListener('pageshow', syncMusic)
 // Only one transport can own the screen. Retire even a pending handshake
 // before dealing locally, and don't reconnect until the player leaves.
 function startLocal(game) {
+  // Choosing local play from an offline invite must not make a later reload
+  // skip the solo save or try to join the room when connectivity returns.
+  if (invite) {
+    invite = null
+    const url = new URL(location)
+    url.searchParams.delete('room')
+    history.replaceState({}, '', url)
+  }
   clearTimeout(retry)
   clearStartTimer()
   if (ws) {

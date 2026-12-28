@@ -91,6 +91,7 @@ with sync_playwright() as pw:
     expect(offline.locator('.rival')).to_have_count(2)
     tap(offline, 'home')
     assert not saved(offline)
+    offline.wait_for_function("document.querySelector('h1 picture img').naturalWidth === 210")
     tap(offline, 'create')
     expect(offline.locator('#toast')).to_contain_text('Play solo')
     tap(offline, 'quick')
@@ -138,6 +139,11 @@ with sync_playwright() as pw:
     tap(offline, 'close')
     offline.mouse.click(2, 220)
     expect(offline.locator('.welcome')).to_be_visible()
+    # Recreate the animated logo after a completed offline single-player game.
+    offline.wait_for_function("""() => {
+      const img = document.querySelector('h1 picture img')
+      return img.currentSrc.endsWith('/logo-animated.png') && img.naturalWidth === 210
+    }""")
     tap(offline, 'quick')
     offline.evaluate(quick_deal)
     tap(offline, 'soloRounds:2')
